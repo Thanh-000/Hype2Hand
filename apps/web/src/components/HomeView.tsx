@@ -24,6 +24,9 @@ import {
 } from "@/lib/format";
 import type { AuctionRoom, AuctionSummary, ShoppingCategory } from "@/lib/types";
 import { SmartPhoto } from "@/components/BrandMark";
+import { Blindbox3DViewer } from "@/components/three/Blindbox3DStageLoader";
+import { CollectorCard3D } from "@/components/ui/CollectorCard3D";
+import { TiltSurface } from "@/components/ui/TiltSurface";
 
 export function HomeView({ journal }: { journal: ReactNode }) {
   const [boxes, setBoxes] = useState<BlindboxViewModel[]>([]);
@@ -63,6 +66,7 @@ export function HomeView({ journal }: { journal: ReactNode }) {
 
   const liveRoom = rooms.find((r) => r.status === "live") ?? rooms[0] ?? null;
   const featuredAuction = auctions.find((a) => a.status === "live") ?? auctions[0] ?? null;
+  const heroBox = boxes[0] ?? null;
   const heroBid =
     featuredAuction?.current_bid_minor ?? featuredAuction?.starting_bid_minor ?? 418_000;
 
@@ -86,9 +90,14 @@ export function HomeView({ journal }: { journal: ReactNode }) {
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <Link
                 href="/blindbox"
-                className="h2h-btn inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-rust px-6 text-base font-medium text-paper hover:bg-rust-hover"
+                className="group h2h-btn h2h-hero-cta inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-rust px-6 text-base font-medium text-paper hover:bg-rust-hover"
               >
-                Khám phá Blindbox <ArrowRight size={18} aria-hidden="true" />
+                Khám phá Blindbox{" "}
+                <ArrowRight
+                  size={18}
+                  aria-hidden="true"
+                  className="transition-transform duration-200 group-hover:translate-x-1"
+                />
               </Link>
               <Link
                 href="/auctions"
@@ -114,24 +123,26 @@ export function HomeView({ journal }: { journal: ReactNode }) {
             </dl>
           </div>
 
-          <div className="relative overflow-hidden rounded-2xl border border-ink/12 bg-sand">
-            <SmartPhoto
-              src="/h2h-hero.png"
-              alt="Hộp Blindbox carton niêm phong kèm áo khoác denim vintage đã kiểm định"
-              ratio="aspect-[4/3] lg:aspect-[5/4]"
-              sizes="(max-width: 1024px) 100vw, 50vw"
-              priority
+          <div className="space-y-3">
+            <Blindbox3DViewer
+              title={heroBox?.name ?? "Blindbox Vintage Curated"}
+              subtitle="12 bước kiểm định · Công khai tỷ lệ"
+              priceLabel={formatMoney(heroBox?.price ?? 299_000)}
+              accentHex="#BF4520"
+              rarityLabel="Thẻ Lucky 64 · Secret 3.2%"
+              fallbackImage="/h2h-hero.png"
+              fallbackAlt="Hộp Blindbox carton niêm phong kèm áo khoác denim vintage đã kiểm định"
             />
             <Link
               href="/auctions"
-              className="group absolute right-4 bottom-4 left-4 flex items-center justify-between gap-3 rounded-xl bg-ink/95 p-4 text-paper shadow-lg backdrop-blur-xs transition-colors hover:bg-ink sm:left-auto sm:min-w-80"
+              className="group h2h-card flex items-center justify-between gap-3 rounded-xl bg-ink px-4 py-3.5 text-paper shadow-md hover:bg-ink/95"
             >
               <div className="min-w-0">
                 <p className="font-mono text-[13px] font-medium text-live">
                   {liveRoom?.status === "live" ? "● Đang đấu giá" : "● Sắp mở phiên"} ·{" "}
                   {rooms.length > 0 ? `${rooms.length} phòng` : "C2C Auction"}
                 </p>
-                <p className="mt-1 truncate text-base font-semibold text-paper">
+                <p className="mt-0.5 truncate text-base font-semibold text-paper">
                   {featuredAuction?.title ?? liveRoom?.title ?? "Phiên đấu giá đồ sưu tầm"}
                 </p>
                 <p className="mt-0.5 font-mono text-sm text-paper/80 tabular-nums">
@@ -141,7 +152,7 @@ export function HomeView({ journal }: { journal: ReactNode }) {
               <ArrowDownRight
                 size={22}
                 aria-hidden="true"
-                className="shrink-0 text-live transition-transform group-hover:translate-x-0.5 group-hover:translate-y-0.5"
+                className="shrink-0 text-live transition-transform duration-200 group-hover:translate-x-0.5 group-hover:translate-y-0.5"
               />
             </Link>
           </div>
@@ -182,33 +193,34 @@ export function HomeView({ journal }: { journal: ReactNode }) {
           ) : (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
               {boxes.slice(0, 5).map((item) => (
-                <Link
-                  key={item.id}
-                  href={`/blindbox?box=${encodeURIComponent(item.id)}`}
-                  className="group h2h-card flex flex-col overflow-hidden rounded-xl border border-ink/12 bg-surface"
-                >
-                  <SmartPhoto
-                    src={item.image}
-                    alt={item.name}
-                    ratio="aspect-[4/3]"
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 20vw"
-                    zoomOnHover
-                  />
-                  <div className="flex flex-1 flex-col p-4">
-                    <span className="inline-flex w-fit items-center gap-1 rounded-full bg-verified-soft px-2.5 py-0.5 text-[13px] font-medium text-verified-ink">
-                      <Gift size={13} aria-hidden="true" /> +01 vé đấu giá
-                    </span>
-                    <h3 className="mt-2.5 text-base font-semibold leading-snug text-ink">
-                      {item.name}
-                    </h3>
-                    <p className="mt-1 font-mono text-base font-semibold text-rust tabular-nums">
-                      {formatMoney(item.price)}
-                    </p>
-                    <p className="mt-auto pt-3 text-sm text-muted">
-                      Còn <span className="font-mono font-medium text-ink">{item.stock}</span> hộp
-                    </p>
-                  </div>
-                </Link>
+                <TiltSurface key={item.id} maxTilt={4.5} className="rounded-xl">
+                  <Link
+                    href={`/blindbox?box=${encodeURIComponent(item.id)}`}
+                    className="group h2h-card flex h-full flex-col overflow-hidden rounded-xl border border-ink/12 bg-surface"
+                  >
+                    <SmartPhoto
+                      src={item.image}
+                      alt={item.name}
+                      ratio="aspect-[4/3]"
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 20vw"
+                      zoomOnHover
+                    />
+                    <div className="flex flex-1 flex-col p-4">
+                      <span className="inline-flex w-fit items-center gap-1 rounded-full bg-verified-soft px-2.5 py-0.5 text-[13px] font-medium text-verified-ink">
+                        <Gift size={13} aria-hidden="true" /> +01 vé đấu giá
+                      </span>
+                      <h3 className="mt-2.5 text-base font-semibold leading-snug text-ink">
+                        {item.name}
+                      </h3>
+                      <p className="mt-1 font-mono text-base font-semibold text-rust tabular-nums">
+                        {formatMoney(item.price)}
+                      </p>
+                      <p className="mt-auto pt-3 text-sm text-muted">
+                        Còn <span className="font-mono font-medium text-ink">{item.stock}</span> hộp
+                      </p>
+                    </div>
+                  </Link>
+                </TiltSurface>
               ))}
             </div>
           )}
@@ -308,33 +320,37 @@ export function HomeView({ journal }: { journal: ReactNode }) {
         </div>
       </section>
 
-      {/* Screen 4: Circular Re-commerce Loop */}
-      <section className="border-y border-ink/10 bg-sand/70 py-14">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 px-4 sm:px-6 lg:flex-row lg:items-center lg:px-8">
+      {/* Screen 4: Circular Re-commerce Loop + Interactive 3D Collector Card */}
+      <section className="border-y border-ink/10 bg-sand/70 py-16">
+        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:px-8">
           <div className="max-w-2xl">
             <span className="inline-flex items-center gap-2 text-sm font-medium text-verified-ink">
-              <Recycle size={17} aria-hidden="true" /> Vòng đời tuần hoàn không lãng phí
+              <Recycle size={17} aria-hidden="true" /> Vòng đời tuần hoàn & Thẻ sưu tầm xác thực
             </span>
-            <h2 className="mt-2 text-3xl font-semibold tracking-tight text-ink">
+            <h2 className="mt-2 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
               Mở hộp chưa hợp gu? Đăng bán lại ngay trong một chạm.
             </h2>
             <p className="mt-3 text-base leading-relaxed text-muted">
-              Người mua Blindbox có thể chuyển thẳng sản phẩm sang sàn C2C với nhãn kiểm định Hype2Hand Curated, phí sàn minh bạch và hỗ trợ khấu trừ thuế tự động theo Nghị định 117/2025/NĐ-CP.
+              Mỗi hộp Blindbox đi kèm 01 thẻ Lucky 64 phát hành xác định theo mã đơn hàng và 01 vé vào phòng đấu giá miễn phí. Bạn cũng có thể chuyển thẳng món đồ sang sàn C2C với nhãn kiểm định Hype2Hand Curated và hỗ trợ khấu trừ thuế tự động theo Nghị định 117/2025/NĐ-CP.
             </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link
+                href="/account"
+                className="h2h-btn inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-ink px-6 text-base font-medium text-paper hover:bg-ink/90"
+              >
+                Mở ví & Đăng bán C2C <ArrowRight size={17} aria-hidden="true" />
+              </Link>
+              <Link
+                href="/policies"
+                className="h2h-btn inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-ink/20 bg-surface px-5 text-base font-medium text-ink hover:bg-paper"
+              >
+                <ShieldCheck size={17} aria-hidden="true" /> Xem chính sách Escrow
+              </Link>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href="/account"
-              className="h2h-btn inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-ink px-6 text-base font-medium text-paper hover:bg-ink/90"
-            >
-              Mở ví & Đăng bán C2C <ArrowRight size={17} aria-hidden="true" />
-            </Link>
-            <Link
-              href="/policies"
-              className="h2h-btn inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-ink/20 bg-surface px-5 text-base font-medium text-ink hover:bg-paper"
-            >
-              <ShieldCheck size={17} aria-hidden="true" /> Xem chính sách Escrow
-            </Link>
+
+          <div className="flex justify-center">
+            <CollectorCard3D />
           </div>
         </div>
       </section>

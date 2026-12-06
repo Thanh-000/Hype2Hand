@@ -18,6 +18,7 @@ import {
 } from "@/lib/format";
 import type { ShoppingCategory, ShoppingReviewListResponse } from "@/lib/types";
 import { Breadcrumbs, SmartPhoto } from "@/components/BrandMark";
+import { TiltSurface } from "@/components/ui/TiltSurface";
 
 type SortMode = "newest" | "price_asc" | "price_desc" | "rating";
 
@@ -377,9 +378,11 @@ function MarketplaceContent() {
             </div>
 
             <div className="grid gap-6 p-6 lg:grid-cols-2">
-              <div className="overflow-hidden rounded-xl border border-ink/10">
-                <SmartPhoto src={selected.image} alt={selected.title} ratio="aspect-[4/3]" sizes="50vw" />
-              </div>
+              <TiltSurface maxTilt={4.5} className="self-start rounded-xl">
+                <div className="overflow-hidden rounded-xl border border-ink/10 shadow-sm">
+                  <SmartPhoto src={selected.image} alt={selected.title} ratio="aspect-[4/3]" sizes="50vw" />
+                </div>
+              </TiltSurface>
 
               <div>
                 <div className="flex flex-wrap items-center gap-2">

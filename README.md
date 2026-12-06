@@ -52,11 +52,15 @@ hype2hand-personal/
   - Sửa `review_listing()` lưu đúng `before_data` và chuyển `status = "rejected"`; xác thực `category_id` tồn tại (`404`); cho phép tạo vận đơn cả với đơn COD đã xác nhận (`confirmed`) và chuyển `order.status = "ready_to_ship"`.
   - Bổ sung `GET /api/v1/buyer/recommerce-orders` và `GET /api/v1/shop/recommerce-orders`.
 
-## 3. Nâng cấp UI/UX (`apps/web` & `design-system/hype2hand/`)
+## 3. Nâng cấp UI/UX & 3D Web chuyên nghiệp (`apps/web` & `design-system/hype2hand/`)
 
-- **Typography chống AI-slop:** `Bricolage Grotesque` (Display) + `Be Vietnam Pro` (`16px`, `line-height: 1.6`) + `JetBrains Mono` (`tabular-nums`).
-- **Hệ màu trung tính cổ điển:** Alabaster (`#FAF9F6`), Soft Sand (`#F2F0EB`), Navy Slate (`#2D3142`), Rust Orange (`#BF4520`), Verified Emerald (`#1B7F5C`).
-- **Đa tuyến Next.js App Router:** `/`, `/blindbox`, `/auctions`, `/marketplace`, `/checkout`, `/account`, `/journal`, `/policies`, `/admin`.
+- **Chuẩn thiết kế hợp nhất 5 bộ kỹ năng (`design-system/hype2hand/3D_UIUX_STANDARD.md`):** Kết hợp `Taste-Skill 2.5.1` × `UI/UX Pro Max` × `Flaeren/immersive-3d-web` × `CloudAI-X/threejs-skills` × `3d-website-architect`.
+- **Sân khấu 3D WebGL PBR hộp Blindbox (`components/three/Blindbox3DStage.tsx`):**
+  - Mô hình 3D hộp Kraft rỗng 5 mặt chân thực (không dùng hình khối 3D vô nghĩa), texture sợi giấy Kraft + bump map sinh thủ tục, ánh sáng mềm studio bằng `RoomEnvironment` IBL (0 file `.glb`/`.hdr` nặng chặn tải trang), bản lề mở nắp 115° làm nổi thẻ sưu tầm `MeshPhysicalMaterial` (`iridescence` + `clearcoat`) và vé Free Pass bên trong.
+  - Kéo xoay 360° có quán tính giảm chấn, điều khiển phím mũi tên + `Space`/`R`, 3 điểm hotspot chiếu tọa độ 3D lên DOM (0 React re-render/frame), lazy-load qua `next/dynamic({ ssr: false })` để trang Checkout/Account/Admin không gánh 1 byte WebGL, tự tạm dừng khi cuộn khuất màn hình (`IntersectionObserver`) hoặc ẩn tab, hỗ trợ `prefers-reduced-motion` và nút chuyển ảnh tĩnh.
+- **Thẻ sưu tầm 3D Holographic lật 2 mặt (`components/ui/CollectorCard3D.tsx`):** Chuyển đổi 3 hạng thẻ (`Rare 25%`, `Legendary 12.5%`, `Secret 3.2%`), ánh phản chiếu theo con trỏ không gây re-render và lật 180° xem chứng nhận kiểm định 12 bước.
+- **Chiều sâu xúc giác & Vi tương tác nhất quán (`components/ui/TiltSurface.tsx`, `styles.css`):** Dùng chung đường cong `--ease-out-expo`, gạch chân điều hướng GPU `scaleX()`, ánh quét nhẹ riêng cho 1 nút Hero CTA duy nhất, và nghiêng 3D kiềm chế (`4°–4.5°`) trên thẻ Blindbox, bục trưng bày đấu giá và ảnh kiểm định đồ cũ.
+- **Typography & Hệ màu chống AI-slop:** `Bricolage Grotesque` + `Be Vietnam Pro` (`16px`) + `JetBrains Mono` (`tabular-nums`); Alabaster (`#FAF9F6`), Soft Sand (`#F2F0EB`), Navy Slate (`#2D3142`), Rust Orange (`#BF4520`), Verified Emerald (`#1B7F5C`).
 - **Đồng bộ nghiệp vụ FE ↔ BE:** Phí vận chuyển `30.000₫` (miễn phí đơn trên `500.000₫`), giỏ hàng thật (`CartProvider` + `CartDrawer`), khôi phục trạng thái vé đấu giá, sao kê Ví H²H trực tiếp từ API, và WCAG 2.2 AA.
 
 ## 4. Chạy & Kiểm thử cục bộ

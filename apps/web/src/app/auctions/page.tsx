@@ -18,6 +18,7 @@ import { useAuth } from "@/lib/auth";
 import { conditionLabel, formatMoney, safeImage } from "@/lib/format";
 import type { AuctionRoom, AuctionRoomLot } from "@/lib/types";
 import { Breadcrumbs, SmartPhoto } from "@/components/BrandMark";
+import { TiltSurface } from "@/components/ui/TiltSurface";
 
 function AuctionsContent() {
   const router = useRouter();
@@ -350,38 +351,45 @@ function AuctionsContent() {
 
           {/* Main Auction Console */}
           <div className="mt-6 grid gap-8 lg:grid-cols-[1.05fr_0.95fr]">
-            <article className="overflow-hidden rounded-2xl border border-ink/12 bg-surface">
-              <SmartPhoto
-                src={safeImage(activeLot?.image_url)}
-                alt={activeLot?.title ?? room.title}
-                ratio="aspect-[4/3]"
-                sizes="(max-width: 1024px) 100vw, 50vw"
-              />
-              <div className="p-6">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-verified-soft px-3 py-1 text-[13px] font-medium text-verified-ink">
-                    <ShieldCheck size={14} aria-hidden="true" /> Đã kiểm định bởi H²H
+            <TiltSurface maxTilt={4} className="rounded-2xl">
+              <article className="h-full overflow-hidden rounded-2xl border border-ink/12 bg-surface shadow-sm">
+                <div className="relative">
+                  <SmartPhoto
+                    src={safeImage(activeLot?.image_url)}
+                    alt={activeLot?.title ?? room.title}
+                    ratio="aspect-[4/3]"
+                    sizes="(max-width: 1024px) 100vw, 50vw"
+                  />
+                  <span className="absolute top-3.5 left-3.5 rounded-full border border-paper/20 bg-ink/88 px-3 py-1 font-mono text-[12px] font-medium text-paper backdrop-blur-xs">
+                    BỤC TRƯNG BÀY LÔ #{activeLot?.position ?? 1}
                   </span>
-                  {activeLot && (
-                    <span className="rounded-full bg-sand px-3 py-1 font-mono text-[13px] text-ink">
-                      {conditionLabel(activeLot.condition_code)}
+                </div>
+                <div className="p-6">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-verified-soft px-3 py-1 text-[13px] font-medium text-verified-ink">
+                      <ShieldCheck size={14} aria-hidden="true" /> Đã kiểm định bởi H²H
                     </span>
+                    {activeLot && (
+                      <span className="rounded-full bg-sand px-3 py-1 font-mono text-[13px] text-ink">
+                        {conditionLabel(activeLot.condition_code)}
+                      </span>
+                    )}
+                  </div>
+
+                  <h2 className="mt-3 text-2xl font-semibold text-ink">
+                    {activeLot?.title ?? "Chưa có lô đang mở"}
+                  </h2>
+                  <p className="mt-2 text-base leading-relaxed text-muted">
+                    {activeLot?.description || room.description || "Sản phẩm độc bản được kiểm định kỹ trước khi đưa lên sàn."}
+                  </p>
+                  {activeLot?.seller_name && (
+                    <p className="mt-3 text-sm text-muted">
+                      Người đăng bán: <strong className="text-ink">{activeLot.seller_name}</strong>
+                    </p>
                   )}
                 </div>
-
-                <h2 className="mt-3 text-2xl font-semibold text-ink">
-                  {activeLot?.title ?? "Chưa có lô đang mở"}
-                </h2>
-                <p className="mt-2 text-base leading-relaxed text-muted">
-                  {activeLot?.description || room.description || "Sản phẩm độc bản được kiểm định kỹ trước khi đưa lên sàn."}
-                </p>
-                {activeLot?.seller_name && (
-                  <p className="mt-3 text-sm text-muted">
-                    Người đăng bán: <strong className="text-ink">{activeLot.seller_name}</strong>
-                  </p>
-                )}
-              </div>
-            </article>
+              </article>
+            </TiltSurface>
 
             {/* Dark Auction Bidding Panel — clean, zero debug buttons */}
             <aside className="flex flex-col rounded-2xl bg-ink p-6 text-paper">

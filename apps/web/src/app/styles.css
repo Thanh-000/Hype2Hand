@@ -20,6 +20,10 @@
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
+:root {
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 @layer base {
   html {
     background-color: #FAF9F6;
@@ -66,7 +70,7 @@
   font-size: 0.9375rem;
   font-weight: 600;
   text-decoration: none;
-  transition: transform 150ms ease-out;
+  transition: transform 200ms var(--ease-out-expo);
 }
 
 .skip-link:focus {
@@ -80,7 +84,7 @@
 @keyframes h2h-enter {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
@@ -89,37 +93,137 @@
 }
 
 .h2h-enter {
-  animation: h2h-enter 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: h2h-enter 440ms var(--ease-out-expo) both;
 }
 
+/* Consistent site-wide nav underline (GPU scaleX, zero layout reflow) */
+.h2h-nav-link {
+  position: relative;
+}
+
+.h2h-nav-link::after {
+  content: "";
+  position: absolute;
+  right: 12px;
+  bottom: 6px;
+  left: 12px;
+  height: 2px;
+  background-color: var(--color-rust);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 280ms var(--ease-out-expo);
+}
+
+.h2h-nav-link:hover::after,
+.h2h-nav-link:focus-visible::after,
+.h2h-nav-link[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+
+/* Tactile card hover & focus-visible parity */
 .h2h-card {
-  transition: transform 180ms ease-out, border-color 180ms ease-out, box-shadow 180ms ease-out;
+  transition:
+    transform 240ms var(--ease-out-expo),
+    border-color 220ms var(--ease-out-expo),
+    box-shadow 240ms var(--ease-out-expo);
 }
 
-.h2h-card:hover {
-  transform: translateY(-2px);
+.h2h-card:hover,
+.h2h-card:focus-visible {
+  transform: translateY(-3px);
   border-color: rgba(191, 69, 32, 0.45);
-  box-shadow: 0 8px 24px -12px rgba(45, 49, 66, 0.14);
+  box-shadow: 0 14px 30px -14px rgba(45, 49, 66, 0.18);
 }
 
+/* Tactile button feedback with crisp press feel */
 .h2h-btn {
-  transition: background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out, transform 120ms ease-out;
+  transition:
+    background-color 200ms var(--ease-out-expo),
+    border-color 200ms var(--ease-out-expo),
+    color 200ms var(--ease-out-expo),
+    box-shadow 200ms var(--ease-out-expo),
+    transform 140ms var(--ease-out-expo);
 }
 
 .h2h-btn:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: scale(0.975);
+}
+
+/* Restrained single-hero-CTA ambient sheen sweep (reserved for 1 element per screen) */
+.h2h-hero-cta {
+  position: relative;
+  overflow: hidden;
+}
+
+.h2h-hero-cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 32%,
+    rgba(255, 250, 244, 0.24) 50%,
+    transparent 68%
+  );
+  background-size: 220% 100%;
+  animation: h2h-cta-shine 4.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes h2h-cta-shine {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* 3D Card Flip mechanics */
+.h2h-flip-scene {
+  perspective: 1100px;
+}
+
+.h2h-flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 640ms var(--ease-out-expo);
+}
+
+.h2h-flip-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.h2h-flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.h2h-flip-back {
+  transform: rotateY(180deg);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .h2h-enter {
     animation: none;
   }
+  .h2h-nav-link::after,
   .h2h-card,
   .h2h-btn,
-  .skip-link {
+  .skip-link,
+  .h2h-flip-inner {
     transition: none;
   }
+  .h2h-hero-cta::after {
+    display: none;
+    animation: none;
+  }
   .h2h-card:hover,
+  .h2h-card:focus-visible,
   .h2h-btn:active:not(:disabled) {
     transform: none;
   }

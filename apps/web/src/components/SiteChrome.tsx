@@ -131,10 +131,8 @@ function SiteHeader() {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`relative inline-flex min-h-11 items-center rounded-md px-3 text-[15px] font-medium transition-colors ${
-                  active
-                    ? "text-rust after:absolute after:right-3 after:bottom-1.5 after:left-3 after:h-0.5 after:bg-rust"
-                    : "text-ink hover:text-rust"
+                className={`h2h-nav-link inline-flex min-h-11 items-center rounded-md px-3 text-[15px] font-medium transition-colors ${
+                  active ? "text-rust" : "text-ink hover:text-rust"
                 }`}
               >
                 {item.label}

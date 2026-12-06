@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, Check, Gift, ShieldCheck, ShoppingBag } from "lucide-react";
+import { ArrowRight, Box, Check, Gift, Image as ImageIcon, ShieldCheck, ShoppingBag } from "lucide-react";
 import { listBlindboxes } from "@/lib/api";
 import { useCart } from "@/lib/cart";
 import {
@@ -11,6 +11,11 @@ import {
   type BlindboxViewModel,
 } from "@/lib/format";
 import { Breadcrumbs, SmartPhoto } from "@/components/BrandMark";
+import { Blindbox3DViewer } from "@/components/three/Blindbox3DStageLoader";
+import { CollectorCard3D } from "@/components/ui/CollectorCard3D";
+import { TiltSurface } from "@/components/ui/TiltSurface";
+
+const BOX_ACCENTS = ["#BF4520", "#1B7F5C", "#2D3142", "#9E3616", "#145D45"];
 
 function BlindboxContent() {
   const router = useRouter();
@@ -21,6 +26,7 @@ function BlindboxContent() {
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState("");
   const [selectedSkuId, setSelectedSkuId] = useState("");
+  const [viewMode, setViewMode] = useState<"3d" | "photo">("3d");
   const [photoIdx, setPhotoIdx] = useState(0);
   const [addedBanner, setAddedBanner] = useState("");
 
@@ -60,6 +66,11 @@ function BlindboxContent() {
     if (!currentBox) return null;
     return currentBox.skus.find((s) => s.id === selectedSkuId) ?? currentBox.skus[0] ?? null;
   }, [currentBox, selectedSkuId]);
+
+  const currentBoxIndex = useMemo(
+    () => Math.max(0, boxes.findIndex((b) => b.id === currentBox?.id)),
+    [boxes, currentBox]
+  );
 
   const selectBox = (box: BlindboxViewModel) => {
     setSelectedId(box.id);
@@ -115,34 +126,35 @@ function BlindboxContent() {
             {boxes.map((item) => {
               const active = currentBox?.id === item.id;
               return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => selectBox(item)}
-                  aria-pressed={active}
-                  className={`group h2h-card flex flex-col overflow-hidden rounded-xl border text-left ${
-                    active
-                      ? "border-rust bg-surface ring-2 ring-rust/20"
-                      : "border-ink/12 bg-surface"
-                  }`}
-                >
-                  <SmartPhoto
-                    src={item.image}
-                    alt={item.name}
-                    ratio="aspect-[4/3]"
-                    sizes="(max-width: 640px) 100vw, 20vw"
-                    zoomOnHover
-                  />
-                  <div className="flex flex-1 flex-col p-4">
-                    <h2 className="text-base font-semibold text-ink">{item.name}</h2>
-                    <p className="mt-1 font-mono text-base font-semibold text-rust tabular-nums">
-                      {formatMoney(item.price)}
-                    </p>
-                    <p className="mt-auto pt-2 text-sm text-muted">
-                      Còn <span className="font-mono text-ink">{item.stock}</span> hộp
-                    </p>
-                  </div>
-                </button>
+                <TiltSurface key={item.id} maxTilt={4.5} className="rounded-xl">
+                  <button
+                    type="button"
+                    onClick={() => selectBox(item)}
+                    aria-pressed={active}
+                    className={`group h2h-card flex h-full w-full flex-col overflow-hidden rounded-xl border text-left ${
+                      active
+                        ? "border-rust bg-surface ring-2 ring-rust/20"
+                        : "border-ink/12 bg-surface"
+                    }`}
+                  >
+                    <SmartPhoto
+                      src={item.image}
+                      alt={item.name}
+                      ratio="aspect-[4/3]"
+                      sizes="(max-width: 640px) 100vw, 20vw"
+                      zoomOnHover
+                    />
+                    <div className="flex flex-1 flex-col p-4">
+                      <h2 className="text-base font-semibold text-ink">{item.name}</h2>
+                      <p className="mt-1 font-mono text-base font-semibold text-rust tabular-nums">
+                        {formatMoney(item.price)}
+                      </p>
+                      <p className="mt-auto pt-2 text-sm text-muted">
+                        Còn <span className="font-mono text-ink">{item.stock}</span> hộp
+                      </p>
+                    </div>
+                  </button>
+                </TiltSurface>
               );
             })}
           </div>
@@ -153,32 +165,77 @@ function BlindboxContent() {
               className="mt-10 grid gap-8 rounded-2xl border border-ink/12 bg-surface p-6 sm:p-8 lg:grid-cols-2"
             >
               <div>
-                <div className="overflow-hidden rounded-xl border border-ink/10">
-                  <SmartPhoto
-                    src={currentBox.gallery[Math.min(photoIdx, currentBox.gallery.length - 1)] ?? currentBox.image}
-                    alt={currentBox.name}
-                    ratio="aspect-[4/3]"
-                    sizes="(max-width: 1024px) 100vw, 50vw"
-                  />
-                </div>
-                {currentBox.gallery.length > 1 && (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {currentBox.gallery.slice(0, 3).map((_, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => setPhotoIdx(idx)}
-                        aria-pressed={photoIdx === idx}
-                        className={`h2h-btn min-h-11 rounded-lg px-4 text-sm font-medium ${
-                          photoIdx === idx
-                            ? "bg-ink text-paper"
-                            : "border border-ink/20 bg-paper text-ink hover:bg-sand"
-                        }`}
-                      >
-                        {idx === 0 ? "Hộp niêm phong" : `Ảnh mẫu #${idx}`}
-                      </button>
-                    ))}
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex rounded-lg border border-ink/12 bg-paper p-1" role="tablist" aria-label="Chế độ xem hộp Blindbox">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={viewMode === "3d"}
+                      onClick={() => setViewMode("3d")}
+                      className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors ${
+                        viewMode === "3d" ? "bg-ink text-paper" : "text-ink hover:bg-sand"
+                      }`}
+                    >
+                      <Box size={15} aria-hidden="true" /> Hộp 3D tương tác
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={viewMode === "photo"}
+                      onClick={() => setViewMode("photo")}
+                      className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors ${
+                        viewMode === "photo" ? "bg-ink text-paper" : "text-ink hover:bg-sand"
+                      }`}
+                    >
+                      <ImageIcon size={15} aria-hidden="true" /> Ảnh chụp thực tế
+                    </button>
                   </div>
+                  <span className="font-mono text-[13px] text-muted">
+                    {viewMode === "3d" ? "Xoay 360° · Mở nắp xem thẻ" : `${currentBox.gallery.length} ảnh mẫu`}
+                  </span>
+                </div>
+
+                {viewMode === "3d" ? (
+                  <Blindbox3DViewer
+                    title={currentBox.name}
+                    subtitle={`Phân loại: ${currentSku.label} · Còn ${currentSku.stock} hộp`}
+                    priceLabel={formatMoney(currentSku.price)}
+                    accentHex={BOX_ACCENTS[currentBoxIndex % BOX_ACCENTS.length]}
+                    rarityLabel={`Giá trị ${formatMoney(currentBox.range[0])}+`}
+                    fallbackImage={currentBox.image}
+                    fallbackAlt={currentBox.name}
+                    compact
+                  />
+                ) : (
+                  <>
+                    <div className="overflow-hidden rounded-xl border border-ink/10">
+                      <SmartPhoto
+                        src={currentBox.gallery[Math.min(photoIdx, currentBox.gallery.length - 1)] ?? currentBox.image}
+                        alt={currentBox.name}
+                        ratio="aspect-[4/3]"
+                        sizes="(max-width: 1024px) 100vw, 50vw"
+                      />
+                    </div>
+                    {currentBox.gallery.length > 1 && (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {currentBox.gallery.slice(0, 3).map((_, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => setPhotoIdx(idx)}
+                            aria-pressed={photoIdx === idx}
+                            className={`h2h-btn min-h-11 rounded-lg px-4 text-sm font-medium ${
+                              photoIdx === idx
+                                ? "bg-ink text-paper"
+                                : "border border-ink/20 bg-paper text-ink hover:bg-sand"
+                            }`}
+                          >
+                            {idx === 0 ? "Hộp niêm phong" : `Ảnh mẫu #${idx}`}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </>
                 )}
 
                 <div className="mt-5 rounded-xl bg-sand p-4 text-sm leading-relaxed text-ink">
@@ -303,6 +360,36 @@ function BlindboxContent() {
               </div>
             </section>
           )}
+
+          {/* Interactive 3D Collector Card Showcase */}
+          <section className="mt-12 grid items-center gap-8 rounded-2xl border border-ink/12 bg-sand/70 p-6 sm:p-8 lg:grid-cols-[1.15fr_0.85fr]">
+            <div>
+              <p className="text-sm font-medium text-rust">Tặng kèm trong mỗi đơn Blindbox đã thanh toán</p>
+              <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+                Thẻ sưu tầm Lucky 64 Foil · Tỷ lệ xác định SHA-256
+              </h2>
+              <p className="mt-2.5 text-base leading-relaxed text-muted">
+                Di chuột để quan sát ánh kim loại trên bề mặt thẻ hoặc chạm để lật xem mặt sau hồ sơ kiểm định 12 bước. Hệ thống phân bổ ngẫu nhiên minh bạch theo trọng số: 50% Normal, 25% Rare, 12.5% Legendary, 9.3% Ultra Legendary và 3.2% Secret.
+              </p>
+              <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-ink/12 pt-5">
+                <div>
+                  <dt className="text-[13px] text-muted">Tổng bộ thẻ</dt>
+                  <dd className="mt-0.5 font-mono text-base font-semibold text-ink">64 thiết kế</dd>
+                </div>
+                <div>
+                  <dt className="text-[13px] text-muted">Vé đấu giá</dt>
+                  <dd className="mt-0.5 font-mono text-base font-semibold text-verified-ink">+01 Free Pass</dd>
+                </div>
+                <div>
+                  <dt className="text-[13px] text-muted">Phân bổ thẻ</dt>
+                  <dd className="mt-0.5 font-mono text-base font-semibold text-ink">SHA-256</dd>
+                </div>
+              </dl>
+            </div>
+            <div className="flex justify-center">
+              <CollectorCard3D />
+            </div>
+          </section>
         </>
       )}
     </div>
