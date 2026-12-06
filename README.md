@@ -1,41 +1,86 @@
-# Hype2Hand — Personal Redesign & Engineering Hardening Edition
+# Hype2Hand — Personal Redesign & Backend Engineering Edition
 
-Repository độc lập (tách hoàn toàn khỏi luồng nhóm chính) nâng cấp toàn diện **UI/UX** theo khung chuẩn kết hợp **`Leonxlnx/taste-skill` (`tasteskill 2.5.1`)** và **`nextlevelbuilder/ui-ux-pro-max-skill`**, đồng thời khắc phục triệt để các lỗi **P0/P1** ở cả Backend (FastAPI) và Frontend (Next.js 16 + Tailwind CSS v4).
+Repository cá nhân độc lập (tách hoàn toàn khỏi luồng nhóm chính) nâng cấp toàn diện **UI/UX** theo khung chuẩn kết hợp **`Leonxlnx/taste-skill` (`tasteskill 2.5.1`)** và **`nextlevelbuilder/ui-ux-pro-max-skill`**, đồng thời rà soát, chuẩn hóa kiến trúc và gia cố **Backend (FastAPI + SQLAlchemy 2 + PostgreSQL/SQLite)** kèm bộ kiểm thử tự động toàn diện.
 
-## 1. Hệ thống Thiết kế Thống nhất (`design-system/hype2hand/`)
+## 1. Cấu trúc Repository gọn sạch
 
-- **`MASTER.md` / `tokens.json` / `tokens.css`**: Sinh tự động từ `ui-ux-pro-max-skill`.
-- **`UNIFIED_TASTE_PROMAX_SPEC.md`**: Chuẩn hóa kết hợp hai bộ quy tắc:
-  - **Typography chống AI-slop:** Thay `Plus Jakarta Sans` (bị cấm trong Taste-Skill) bằng **`Bricolage Grotesque`** (Display 500–700) + **`Be Vietnam Pro`** (Body nền `16px`, `line-height: 1.6`, không chữ nội dung `< 13px`) + **`JetBrains Mono`** (`tabular-nums`).
-  - **Hệ màu trung tính cổ điển:** Alabaster (`#FAF9F6`), Soft Sand (`#F2F0EB`), Navy Slate (`#2D3142`), Rust Orange (`#BF4520`, kiểm soát diện tích nhấn), Verified Emerald (`#1B7F5C`) — 0% màu tím/lavender AI slop.
-  - **Bố cục chuẩn First Screen & Đa tuyến thực sự:** Bỏ dải thông báo trên header, bỏ nút floating dev con mắt, xóa toàn bộ nhãn bài tập (`PART 3.3`, `LOT_PREVIEW`, `LOT_BIDDING`); tách thành **9 route Next.js App Router độc lập**: `/`, `/blindbox`, `/auctions`, `/marketplace`, `/checkout`, `/account`, `/journal`, `/policies`, `/admin`.
-  - **Khả năng truy cập (WCAG 2.2 AA) & Vi tương tác:** Duy nhất 1 `<h1>` mỗi trang, có `skip-link`, `CartDrawer` với live-region nguyên tử (`role="status" aria-atomic="true"`), Form Checkout có Focusable Error Summary + `aria-describedby` + `onBlur` validation, `AuthDialog` đóng bằng `Esc` + nút hiện/ẩn mật khẩu, vi tương tác `180–220ms` tôn trọng `prefers-reduced-motion`.
+```text
+hype2hand-personal/
+├── apps/
+│   ├── api/                  # FastAPI Backend (modular domain routers + Alembic + Pytest)
+│   │   ├── app/
+│   │   │   ├── admin/        # RBAC authorization check endpoints
+│   │   │   ├── auction/      # Standalone + sequential auction rooms, bids, settlement & scheduler
+│   │   │   ├── blindbox/     # Blindbox catalog, guest carts, checkout, collector cards
+│   │   │   ├── core/         # Shipping rules, fail-open Redis cache + prefix invalidation, reservation sweeper
+│   │   │   ├── db/           # SQLAlchemy 2 models & conditional PostgreSQL/SQLite session factory
+│   │   │   ├── identity/     # PBKDF2-SHA256 auth, bearer sessions, RBAC dependencies
+│   │   │   ├── shopping/     # Secondhand C2C/recommerce catalog, cart, checkout & verified reviews
+│   │   │   ├── storefront/   # H2H Wallet (row-locked ledger), Session Passes & Journal engagement
+│   │   │   └── workflows/    # Seller onboarding, moderation audit, inventory, shipments, ops maintenance
+│   │   ├── alembic/          # Database migrations
+│   │   ├── scripts/          # Idempotent demo & collector card seeders
+│   │   ├── tests/            # 11 pytest modules covering DB contracts, MVPs, hardening & seeded E2E smoke
+│   │   └── pyproject.toml    # Pytest configuration
+│   └── web/                  # Next.js 16 (App Router) + Tailwind CSS v4 frontend
+├── design-system/
+│   └── hype2hand/            # Unified Design System (MASTER.md, tokens.json, tokens.css, spec)
+└── docs/
+    ├── architecture/         # ERD, System Architecture, User Flows
+    └── deploy/               # Render rollout guide
+```
 
-## 2. Các lỗi P0/P1 đã khắc phục so với bản gốc
+## 2. Nâng cấp & Gia cố Backend (`apps/api`)
 
-### Backend (`apps/api/app/`)
-- **`storefront/wallet.py`**: Bổ sung khóa dòng `SELECT ... FOR UPDATE` trong `get_or_create_wallet(..., for_update=True)` cho `credit()` và `debit()` (chống race condition / double-spend).
-- **`shopping/router.py`**: Chặn payment bypass đơn `wallet` ở `/confirm`; kiểm tra quá hạn `payment_due_at`; chặn đánh giá toàn khoảng trắng; tối ưu N+1 query (`_product_payloads_bulk`) giảm ~800 câu SQL xuống 5 câu/trang.
-- **`blindbox/router.py`**: Chặn `wallet` ở `/simulate`; kiểm tra quá hạn `payment_due_at`; bổ sung kiểm tra tồn kho ở `PATCH /carts/{id}/items/{sku_id}`.
-- **`auction/router.py`**: Không hoàn nhầm tiền cọc vào phòng cho người thắng lô khi đóng phòng (`_room_advance`); chặn người bán tự đấu giá món hàng của mình (`place_bid`).
-- **`workflows/router.py`**: Chuyển `order.status = "ready_to_ship"` sau khi tạo vận đơn; lưu đúng `before_data` và trạng thái `rejected` khi duyệt tin; khử N+1 query ở `shop_inventory`.
-- **`storefront/router.py` & `identity/auth.py`**: Cập nhật `view_count` nguyên tử ở cấp SQL; bắt `IntegrityError` ở like/subscribe; chặn chuỗi toàn khoảng trắng.
+### Bảo mật, Tính toàn vẹn tài chính & Concurrency
+- **Khóa dòng ví & giao dịch (`storefront/wallet.py`):** `SELECT ... FOR UPDATE` trên `get_or_create_wallet(..., for_update=True)` trong `credit()` và `debit()` ngăn double-spend và lệch số dư.
+- **Chặn payment bypass (`blindbox/router.py`, `shopping/router.py`):** Chặn đơn `payment_method == "wallet"` ở `/payment-attempts/{id}/simulate` và `/shopping/orders/{id}/confirm` (`409 Conflict`), bắt buộc đi qua endpoint `/pay-wallet`.
+- **Kiểm soát hết hạn & tự động giải phóng giữ chỗ tồn kho (`core/reservations.py`, `auction/scheduler.py`, `workflows/router.py`):**
+  - Kiểm tra nghiêm `payment_due_at` trên tất cả endpoint thanh toán/xác nhận (kể cả COD).
+  - Bộ quét `release_expired_reservations()` tự động hủy đơn quá hạn ở cả 3 kênh (Blindbox, Secondhand, Auction), trả `reserved_qty` / `reserved_quantity` về kho, cập nhật `InventoryReservation` & `PaymentAttempt` thành `expired`, chạy định kỳ trong scheduler và có endpoint `POST /api/v1/admin/maintenance/release-expired-reservations` (RBAC `SHOP_OPERATOR` / `ADMIN`).
+- **Hoàn thiện vòng đời tài chính Đấu giá (`auction/router.py`):**
+  - Chặn người bán tự đặt giá trên món hàng của mình (`403`).
+  - Chuẩn hóa hoàn cọc vào phòng 5%: tự động hoàn khi đóng phòng cho người tham gia và người thắng đã hoàn tất cọc sản phẩm 10% (`status == "sold"`), nhưng **giữ lại** đối với người thắng chưa nộp cọc sản phẩm (`awaiting_product_deposit`).
+  - Bổ sung `GET /api/v1/auctions/orders/me` và `POST /api/v1/auctions/orders/{order_id}/pay-wallet` (idempotent) để người thắng thanh toán số dư còn lại bằng Ví H²H.
+- **Khóa cạnh tranh giỏ hàng & thanh toán:** Khóa `Cart`, `ShopOrder`, `PaymentAttempt`, `AuctionRoomParticipant` bằng `with_for_update()` và rollback sạch khi có ngoại lệ.
 
-### Frontend (`apps/web/src/`)
-- **Đồng bộ 100% phí vận chuyển với Backend (`lib/format.ts`):** `30.000₫`, miễn phí cho đơn trên `500.000₫` (khớp `apps/api/app/core/shipping.py`).
-- **Giỏ hàng thật (`lib/cart.tsx`) & `CartDrawer`:** Lưu trữ món bền vững, tăng/giảm số lượng, xóa món và thanh toán đa sản phẩm.
-- **Sàn đấu giá nâng cấp (`app/auctions/page.tsx`):** Chuyển đổi cả 5 phòng đấu giá, khôi phục trạng thái vé sau khi tải lại trang (`getMyAuctionRoomParticipation`), hiển thị đúng bước giá `minimum_increment_minor` từ máy chủ.
-- **Tài khoản thật (`app/account/page.tsx`):** Tải lịch sử đơn hàng (`listBuyerOrders`) và sao kê Ví H²H (`listWalletTransactions`) trực tiếp từ API.
-- **Tạp chí thông minh (`app/journal-cards.tsx`):** Chỉ ghi nhận lượt xem khi người đọc thực sự mở bài viết (không bắn 5 request `POST /view` tự động khi mở trang chủ).
-- **Bảo mật cấu hình (`next.config.ts`):** Thay wildcard `remotePatterns: **` bằng danh sách host HTTPS hợp lệ.
+### Hiệu năng, Cache & Chất lượng dữ liệu
+- **Khử toàn diện truy vấn N+1:** Tối ưu truy vấn hàng loạt (`in_` / `GROUP BY` / `outerjoin`) trên `shopping/router.py` (`_product_payloads_bulk`, `get_shopping_cart`), `blindbox/router.py` (`list_products`, `list_collector_collection`), `auction/router.py` (`list_auctions`, `list_auction_rooms`, `get_auction_room`), và `workflows/router.py` (`shop_inventory`).
+- **Xóa cache tự động (`core/cache.py`):** Bổ sung `delete_prefix("blindbox:catalog:")` fail-open, tự động làm mới cache danh mục mỗi khi tồn kho Blindbox biến động.
+- **Ràng buộc dữ liệu & nghiệp vụ vận hành (`identity/auth.py`, `workflows/router.py`, `storefront/router.py`):**
+  - Chặn chuỗi toàn khoảng trắng và email sai định dạng; cập nhật `view_count` nguyên tử ở cấp SQL; bắt `IntegrityError` ở like/subscribe.
+  - Sửa `review_listing()` lưu đúng `before_data` và chuyển `status = "rejected"`; xác thực `category_id` tồn tại (`404`); cho phép tạo vận đơn cả với đơn COD đã xác nhận (`confirmed`) và chuyển `order.status = "ready_to_ship"`.
+  - Bổ sung `GET /api/v1/buyer/recommerce-orders` và `GET /api/v1/shop/recommerce-orders`.
 
-## 3. Chạy cục bộ
+## 3. Nâng cấp UI/UX (`apps/web` & `design-system/hype2hand/`)
+
+- **Typography chống AI-slop:** `Bricolage Grotesque` (Display) + `Be Vietnam Pro` (`16px`, `line-height: 1.6`) + `JetBrains Mono` (`tabular-nums`).
+- **Hệ màu trung tính cổ điển:** Alabaster (`#FAF9F6`), Soft Sand (`#F2F0EB`), Navy Slate (`#2D3142`), Rust Orange (`#BF4520`), Verified Emerald (`#1B7F5C`).
+- **Đa tuyến Next.js App Router:** `/`, `/blindbox`, `/auctions`, `/marketplace`, `/checkout`, `/account`, `/journal`, `/policies`, `/admin`.
+- **Đồng bộ nghiệp vụ FE ↔ BE:** Phí vận chuyển `30.000₫` (miễn phí đơn trên `500.000₫`), giỏ hàng thật (`CartProvider` + `CartDrawer`), khôi phục trạng thái vé đấu giá, sao kê Ví H²H trực tiếp từ API, và WCAG 2.2 AA.
+
+## 4. Chạy & Kiểm thử cục bộ
+
+### Backend (FastAPI + Pytest)
 
 ```bash
-# Frontend (Next.js 16)
+cd apps/api
+python -m venv .venv
+# Windows PowerShell:
+.\.venv\Scripts\pip.exe install -r requirements-dev.txt
+.\.venv\Scripts\pytest.exe -v
+# Chạy API server cục bộ (SQLite hoặc PostgreSQL qua DATABASE_URL):
+.\.venv\Scripts\uvicorn.exe app.main:app --reload --port 8000
+```
+
+### Frontend (Next.js 16)
+
+```bash
 cd apps/web
 npm install
+npm run lint
+npm run build
 npm run dev
 ```
 
-Mặc định Frontend proxy `/api/:path*` tới `https://e-commerce-7l62.onrender.com` (hoặc cấu hình `API_PROXY_TARGET` trỏ về backend cục bộ của bạn).
+Mặc định Frontend proxy `/api/:path*` tới biến môi trường `API_PROXY_TARGET` (ví dụ `http://127.0.0.1:8000` khi chạy cục bộ).

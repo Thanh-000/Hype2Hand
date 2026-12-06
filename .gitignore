@@ -1,15 +1,4 @@
-# Course materials, source documents, and generated text extractions
-/tai-lieu/
-
-# Local-only workspace configuration and generated conversion state
-/.doc2md.json
-/.vscode/
-/.github/copilot-instructions.md
-
-# Local skill packages are not application source
-/skill/
-
-# JavaScript build output and dependencies
+# Dependencies & JavaScript build outputs
 node_modules/
 .next/
 .vercel/
@@ -19,11 +8,13 @@ build/
 coverage/
 .turbo/
 *.tsbuildinfo
+
+# Local SQLite databases
 *.db
 *.sqlite
 *.sqlite3
 
-# Python environments, bytecode, and test/lint caches
+# Python environments, bytecode, and caches
 .venv/
 venv/
 __pycache__/
@@ -32,22 +23,14 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 
-# Local secrets (commit an .env.example with placeholders if needed)
+# Environment secrets
 .env
 .env.*
 !.env.example
 
-# OS/editor temporary files
+# Editor & OS files
+.vscode/
 .DS_Store
 Thumbs.db
 *.swp
 *.swo
-
-# Local attachment image, never commit
-/apps/web/image.png
-apps/Hype2Hand Re-commerce.zip
-
-# Report deliverables are kept locally and uploaded to Overleaf only
-/bao-cao-3.2-3.3/
-/main.pdf
-/agent.md
