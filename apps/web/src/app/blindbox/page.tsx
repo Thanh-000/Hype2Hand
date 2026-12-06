@@ -12,8 +12,8 @@ import {
 } from "@/lib/format";
 import { Breadcrumbs, SmartPhoto } from "@/components/BrandMark";
 import { Blindbox3DViewer } from "@/components/three/Blindbox3DStageLoader";
+import { BlindboxSpotlightCarousel } from "@/components/ui/BlindboxSpotlightCarousel";
 import { CollectorCard3D } from "@/components/ui/CollectorCard3D";
-import { TiltSurface } from "@/components/ui/TiltSurface";
 
 const BOX_ACCENTS = ["#BF4520", "#1B7F5C", "#2D3142", "#9E3616", "#145D45"];
 const BOX_MASCOTS = [
@@ -129,45 +129,23 @@ function BlindboxContent() {
         </div>
       ) : (
         <>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5" role="list">
-            {boxes.map((item) => {
-              const active = currentBox?.id === item.id;
-              return (
-                <TiltSurface key={item.id} maxTilt={4.5} className="rounded-xl">
-                  <button
-                    type="button"
-                    onClick={() => selectBox(item)}
-                    aria-pressed={active}
-                    className={`group h2h-card flex h-full w-full flex-col overflow-hidden rounded-xl border text-left backdrop-blur-md ${
-                      active
-                        ? "border-rust bg-surface/92 ring-2 ring-rust/20"
-                        : "border-paper/70 bg-surface/80"
-                    }`}
-                  >
-                    <SmartPhoto
-                      src={item.image}
-                      alt={item.name}
-                      ratio="aspect-[4/3]"
-                      sizes="(max-width: 640px) 100vw, 20vw"
-                      zoomOnHover
-                    />
-                    <div className="flex flex-1 flex-col p-4">
-                      <h2 className="text-base font-semibold text-ink">{item.name}</h2>
-                      <p className="mt-1 font-mono text-base font-semibold text-rust tabular-nums">
-                        {formatMoney(item.price)}
-                      </p>
-                      <p className="mt-auto pt-2 text-sm text-muted">
-                        Còn <span className="font-mono text-ink">{item.stock}</span> hộp
-                      </p>
-                    </div>
-                  </button>
-                </TiltSurface>
-              );
-            })}
+          <div className="mt-6">
+            <BlindboxSpotlightCarousel
+              boxes={boxes}
+              activeId={currentBox?.id}
+              mode="select"
+              onSelect={(box) => selectBox(box)}
+              onInspectStudio={() => {
+                document
+                  .getElementById("blindbox-studio-panel")
+                  ?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }}
+            />
           </div>
 
           {currentBox && currentSku && (
             <section
+              id="blindbox-studio-panel"
               aria-labelledby="selected-box-title"
               className="mt-10 grid gap-8 rounded-2xl border border-paper/70 bg-surface/80 p-6 shadow-sm backdrop-blur-md sm:p-8 lg:grid-cols-2"
             >

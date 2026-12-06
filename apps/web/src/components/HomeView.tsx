@@ -6,7 +6,6 @@ import {
   ArrowDownRight,
   ArrowRight,
   Gavel,
-  Gift,
   Recycle,
   ShieldCheck,
   Sparkles,
@@ -23,10 +22,9 @@ import {
   type BlindboxViewModel,
 } from "@/lib/format";
 import type { AuctionRoom, AuctionSummary, ShoppingCategory } from "@/lib/types";
-import { SmartPhoto } from "@/components/BrandMark";
 import { Blindbox3DViewer } from "@/components/three/Blindbox3DStageLoader";
+import { BlindboxSpotlightCarousel } from "@/components/ui/BlindboxSpotlightCarousel";
 import { CollectorCard3D } from "@/components/ui/CollectorCard3D";
-import { TiltSurface } from "@/components/ui/TiltSurface";
 
 export function HomeView({ journal }: { journal: ReactNode }) {
   const [boxes, setBoxes] = useState<BlindboxViewModel[]>([]);
@@ -191,38 +189,7 @@ export function HomeView({ journal }: { journal: ReactNode }) {
               ))}
             </div>
           ) : (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
-              {boxes.slice(0, 5).map((item) => (
-                <TiltSurface key={item.id} maxTilt={4.5} className="rounded-xl">
-                  <Link
-                    href={`/blindbox?box=${encodeURIComponent(item.id)}`}
-                    className="group h2h-card flex h-full flex-col overflow-hidden rounded-xl border border-paper/70 bg-surface/82 shadow-xs backdrop-blur-md"
-                  >
-                    <SmartPhoto
-                      src={item.image}
-                      alt={item.name}
-                      ratio="aspect-[4/3]"
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 20vw"
-                      zoomOnHover
-                    />
-                    <div className="flex flex-1 flex-col p-4">
-                      <span className="inline-flex w-fit items-center gap-1 rounded-full bg-verified-soft px-2.5 py-0.5 text-[13px] font-medium text-verified-ink">
-                        <Gift size={13} aria-hidden="true" /> +01 vé đấu giá
-                      </span>
-                      <h3 className="mt-2.5 text-base font-semibold leading-snug text-ink">
-                        {item.name}
-                      </h3>
-                      <p className="mt-1 font-mono text-base font-semibold text-rust tabular-nums">
-                        {formatMoney(item.price)}
-                      </p>
-                      <p className="mt-auto pt-3 text-sm text-muted">
-                        Còn <span className="font-mono font-medium text-ink">{item.stock}</span> hộp
-                      </p>
-                    </div>
-                  </Link>
-                </TiltSurface>
-              ))}
-            </div>
+            <BlindboxSpotlightCarousel boxes={boxes.slice(0, 5)} mode="link" />
           )}
         </div>
       </section>

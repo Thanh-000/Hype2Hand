@@ -1,8 +1,27 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, Search, ShieldCheck, ShoppingBag, Star, X } from "lucide-react";
+import {
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Disc3,
+  Gamepad2,
+  Gem,
+  Heart,
+  Lamp,
+  LayoutGrid,
+  Puzzle,
+  Search,
+  ShieldCheck,
+  Shirt,
+  ShoppingBag,
+  Sparkles,
+  Star,
+  Watch,
+  X,
+} from "lucide-react";
 import {
   createShoppingReview,
   listShoppingCategories,
@@ -22,11 +41,47 @@ import { TiltSurface } from "@/components/ui/TiltSurface";
 
 type SortMode = "newest" | "price_asc" | "price_desc" | "rating";
 
+function getCategoryMeta(name: string) {
+  const lower = name.toLowerCase();
+  if (lower.includes("công nghệ") || lower.includes("máy game")) {
+    return { short: "Tech & Retro", Icon: Gamepad2 };
+  }
+  if (lower.includes("gốm") || lower.includes("decor")) {
+    return { short: "Gốm & Decor", Icon: Lamp };
+  }
+  if (lower.includes("kỷ vật") || lower.includes("phong thủy")) {
+    return { short: "Kỷ vật & Quà", Icon: Sparkles };
+  }
+  if (lower.includes("thú cưng")) {
+    return { short: "Thú cưng", Icon: Heart };
+  }
+  if (lower.includes("sách") || lower.includes("cassette")) {
+    return { short: "Sách & Cassette", Icon: Disc3 };
+  }
+  if (lower.includes("thời trang") || lower.includes("streetwear")) {
+    return { short: "Vintage 2Hand", Icon: Shirt };
+  }
+  if (lower.includes("trang sức")) {
+    return { short: "Trang sức", Icon: Gem };
+  }
+  if (lower.includes("túi") || lower.includes("denim")) {
+    return { short: "Túi Denim / Da", Icon: ShoppingBag };
+  }
+  if (lower.includes("đồ chơi") || lower.includes("mô hình")) {
+    return { short: "Đồ chơi Retro", Icon: Puzzle };
+  }
+  if (lower.includes("đồng hồ") || lower.includes("kính mắt")) {
+    return { short: "Đồng hồ & Kính", Icon: Watch };
+  }
+  return { short: name.length > 18 ? `${name.slice(0, 17)}…` : name, Icon: Sparkles };
+}
+
 function MarketplaceContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { token, openAuth } = useAuth();
   const { addItem, openDrawer } = useCart();
+  const catRailRef = useRef<HTMLDivElement>(null);
 
   const [categories, setCategories] = useState<ShoppingCategory[]>([]);
   const [products, setProducts] = useState<MarketProductViewModel[]>([]);
@@ -163,101 +218,180 @@ function MarketplaceContent() {
         </p>
       </header>
 
-      <div className="mt-8 flex flex-col gap-4 rounded-xl border border-ink/12 bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            setOffset(0);
-            setAppliedSearch(searchInput.trim());
-          }}
-          className="flex flex-1 items-center gap-2"
-          role="search"
-        >
-          <label htmlFor="market-search" className="sr-only">
-            Tìm sản phẩm trên sàn đồ cũ
-          </label>
-          <div className="relative flex-1">
-            <Search
-              size={17}
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"
-            />
-            <input
-              id="market-search"
-              type="search"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Tìm theo tên món đồ…"
-              className="min-h-11 w-full rounded-lg border border-ink/20 bg-paper py-2 pr-3 pl-10 text-base text-ink"
-            />
-          </div>
-          <button
-            type="submit"
-            className="h2h-btn min-h-11 rounded-lg bg-rust px-4 text-sm font-medium text-paper hover:bg-rust-hover"
-          >
-            Tìm
-          </button>
-        </form>
-
-        <label className="inline-flex items-center gap-2 text-sm font-medium text-ink">
-          Sắp xếp:
-          <select
-            value={sort}
-            onChange={(e) => {
+      {/* Unified Frosted-Glass Search + Single-Row Editorial Category Dock */}
+      <section
+        aria-label="Tìm kiếm và lọc danh mục sản phẩm"
+        className="mt-8 overflow-hidden rounded-2xl border border-paper/80 bg-surface/82 shadow-[0_14px_38px_-18px_rgba(45,49,66,0.22)] backdrop-blur-md"
+      >
+        <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
               setOffset(0);
-              setSort(e.target.value as SortMode);
+              setAppliedSearch(searchInput.trim());
             }}
-            className="min-h-11 rounded-lg border border-ink/20 bg-paper px-3 text-sm font-normal text-ink"
+            className="flex flex-1 items-center gap-2"
+            role="search"
           >
-            <option value="newest">Mới nhất</option>
-            <option value="price_asc">Giá thấp đến cao</option>
-            <option value="price_desc">Giá cao đến thấp</option>
-            <option value="rating">Đánh giá cao nhất</option>
-          </select>
-        </label>
-      </div>
+            <label htmlFor="market-search" className="sr-only">
+              Tìm sản phẩm trên sàn đồ cũ
+            </label>
+            <div className="relative flex-1">
+              <Search
+                size={17}
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"
+              />
+              <input
+                id="market-search"
+                type="search"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Tìm áo khoác vintage, máy ảnh film, gốm sứ, đồng hồ cổ…"
+                className="min-h-11 w-full rounded-xl border border-ink/15 bg-paper/90 py-2 pr-3 pl-10 text-[15px] text-ink placeholder:text-muted/80"
+              />
+            </div>
+            <button
+              type="submit"
+              className="h2h-btn min-h-11 rounded-xl bg-rust px-5 text-sm font-semibold text-paper shadow-xs hover:bg-rust-hover"
+            >
+              Tìm kiếm
+            </button>
+          </form>
 
-      <div className="mt-4 flex flex-wrap gap-2" aria-label="Lọc theo danh mục">
-        <button
-          type="button"
-          onClick={() => {
-            setOffset(0);
-            setActiveCategory("");
-          }}
-          aria-pressed={activeCategory === ""}
-          className={`min-h-10 rounded-full px-4 text-sm font-medium whitespace-nowrap transition-colors ${
-            activeCategory === ""
-              ? "bg-ink text-paper"
-              : "border border-ink/15 bg-surface text-ink hover:bg-sand"
-          }`}
-        >
-          Tất cả
-        </button>
-        {categories.map((cat) => (
+          <label className="inline-flex shrink-0 items-center gap-2 text-sm font-medium text-ink">
+            <span className="text-muted">Sắp xếp:</span>
+            <select
+              value={sort}
+              onChange={(e) => {
+                setOffset(0);
+                setSort(e.target.value as SortMode);
+              }}
+              className="min-h-11 rounded-xl border border-ink/15 bg-paper/90 px-3.5 text-sm font-medium text-ink"
+            >
+              <option value="newest">Mới nhất</option>
+              <option value="price_asc">Giá thấp đến cao</option>
+              <option value="price_desc">Giá cao đến thấp</option>
+              <option value="rating">Đánh giá cao nhất</option>
+            </select>
+          </label>
+        </div>
+
+        {/* Compact Single-Row Horizontal Icon Category Strip (zero messy multi-row pill pile) */}
+        <div className="relative flex items-center border-t border-ink/10 bg-paper/45 px-2 py-2.5 sm:px-3">
           <button
-            key={cat.id}
+            type="button"
+            aria-label="Cuộn danh mục sang trái"
+            onClick={() => catRailRef.current?.scrollBy({ left: -260, behavior: "smooth" })}
+            className="h2h-btn mr-1.5 hidden size-8 shrink-0 place-items-center rounded-full border border-ink/12 bg-surface/90 text-ink shadow-xs hover:bg-surface sm:grid"
+          >
+            <ChevronLeft size={16} aria-hidden="true" />
+          </button>
+
+          <div
+            ref={catRailRef}
+            className="h2h-no-scrollbar flex flex-1 items-center gap-2 overflow-x-auto scroll-smooth py-0.5"
+            role="tablist"
+            aria-label="Lọc theo danh mục"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeCategory === ""}
+              onClick={() => {
+                setOffset(0);
+                setActiveCategory("");
+              }}
+              className={`h2h-btn inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl px-3.5 text-[13px] font-semibold whitespace-nowrap ${
+                activeCategory === ""
+                  ? "bg-ink text-paper shadow-sm"
+                  : "border border-ink/12 bg-surface/85 text-ink hover:border-rust/40 hover:bg-surface"
+              }`}
+            >
+              <LayoutGrid
+                size={15}
+                aria-hidden="true"
+                className={activeCategory === "" ? "text-live" : "text-rust"}
+              />
+              <span>Tất cả</span>
+            </button>
+
+            {categories.map((cat) => {
+              const selectedCat = activeCategory === cat.slug;
+              const { short, Icon } = getCategoryMeta(cat.name);
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  role="tab"
+                  title={cat.name}
+                  aria-label={`${cat.name} (${cat.product_count} sản phẩm)`}
+                  aria-selected={selectedCat}
+                  onClick={() => {
+                    setOffset(0);
+                    setActiveCategory(cat.slug);
+                  }}
+                  className={`h2h-btn inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl px-3.5 text-[13px] font-medium whitespace-nowrap ${
+                    selectedCat
+                      ? "bg-ink text-paper shadow-sm"
+                      : "border border-ink/12 bg-surface/85 text-ink hover:border-rust/40 hover:bg-surface"
+                  }`}
+                >
+                  <Icon
+                    size={15}
+                    aria-hidden="true"
+                    className={selectedCat ? "text-live" : "text-rust/85"}
+                  />
+                  <span>{short}</span>
+                  <span
+                    className={`rounded-md px-1.5 py-0.5 font-mono text-[11px] tabular-nums ${
+                      selectedCat
+                        ? "bg-paper/15 text-amber-200"
+                        : "bg-ink/6 text-muted"
+                    }`}
+                  >
+                    {cat.product_count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            aria-label="Cuộn danh mục sang phải"
+            onClick={() => catRailRef.current?.scrollBy({ left: 260, behavior: "smooth" })}
+            className="h2h-btn ml-1.5 hidden size-8 shrink-0 place-items-center rounded-full border border-ink/12 bg-surface/90 text-ink shadow-xs hover:bg-surface sm:grid"
+          >
+            <ChevronRight size={16} aria-hidden="true" />
+          </button>
+        </div>
+      </section>
+
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
+        <p>
+          Hiển thị <strong className="font-mono text-ink">{products.length}</strong> /{" "}
+          <strong className="font-mono text-ink">{total}</strong> sản phẩm
+          {activeCategory
+            ? ` trong nhóm “${categories.find((c) => c.slug === activeCategory)?.name ?? activeCategory}”`
+            : ""}
+          {appliedSearch ? ` cho từ khóa “${appliedSearch}”` : ""}.
+        </p>
+        {(activeCategory || appliedSearch) && (
+          <button
             type="button"
             onClick={() => {
+              setActiveCategory("");
+              setSearchInput("");
+              setAppliedSearch("");
               setOffset(0);
-              setActiveCategory(cat.slug);
             }}
-            aria-pressed={activeCategory === cat.slug}
-            className={`min-h-10 rounded-full px-4 text-sm font-medium whitespace-nowrap transition-colors ${
-              activeCategory === cat.slug
-                ? "bg-ink text-paper"
-                : "border border-ink/15 bg-surface text-ink hover:bg-sand"
-            }`}
+            className="inline-flex items-center gap-1 rounded-full border border-ink/15 bg-surface/85 px-3 py-1 text-xs font-medium text-rust hover:bg-surface"
           >
-            {cat.name} ({cat.product_count})
+            <X size={13} aria-hidden="true" /> Xóa bộ lọc
           </button>
-        ))}
+        )}
       </div>
-
-      <p className="mt-5 text-sm text-muted">
-        Hiển thị <strong className="font-mono text-ink">{products.length}</strong> /{" "}
-        <strong className="font-mono text-ink">{total}</strong> sản phẩm
-        {appliedSearch ? ` cho từ khóa “${appliedSearch}”` : ""}.
-      </p>
 
       {loading ? (
         <div className="mt-5 grid gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4" aria-busy="true">
@@ -288,7 +422,7 @@ function MarketplaceContent() {
               key={item.id}
               type="button"
               onClick={() => setSelected(item)}
-              className="group h2h-card flex flex-col overflow-hidden rounded-xl border border-ink/12 bg-surface text-left"
+              className="group h2h-card flex flex-col overflow-hidden rounded-xl border border-paper/75 bg-surface/84 text-left shadow-xs backdrop-blur-md"
             >
               <SmartPhoto
                 src={item.image}
