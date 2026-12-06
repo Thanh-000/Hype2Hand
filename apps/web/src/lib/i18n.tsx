@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 
 export type Locale = "vi" | "en";
 
@@ -46,8 +47,8 @@ const ROUTE_TITLES: Record<string, { vi: string; en: string }> = {
     en: "Verified Secondhand Marketplace · Hype2Hand",
   },
   "/journal": {
-    vi: "Tạp chí H²H · Hype2Hand",
-    en: "H²H Editorial Journal · Hype2Hand",
+    vi: "Tạp chí H²H — Chuyện đồ cũ & Chuẩn kiểm định · Hype2Hand",
+    en: "H²H Editorial Journal — Thrift Stories & Standards · Hype2Hand",
   },
   "/policies": {
     vi: "An toàn & Chính sách · Hype2Hand",
@@ -61,10 +62,15 @@ const ROUTE_TITLES: Record<string, { vi: string; en: string }> = {
     vi: "Thanh toán Escrow 48h · Hype2Hand",
     en: "48h Escrow Checkout · Hype2Hand",
   },
+  "/admin": {
+    vi: "Bảng điều khiển vận hành · Hype2Hand",
+    en: "Operations Console · Hype2Hand",
+  },
 };
 
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>("vi");
+  const pathname = usePathname();
 
   useEffect(() => {
     try {
@@ -80,12 +86,17 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = locale;
-    const path = window.location.pathname;
-    const match = ROUTE_TITLES[path];
-    if (match) {
+    const match = ROUTE_TITLES[pathname];
+    if (!match) return;
+    document.title = match[locale];
+    // Re-apply after Next.js head manager finishes client-route metadata update
+    const rafId = window.requestAnimationFrame(() => {
       document.title = match[locale];
-    }
-  }, [locale]);
+    });
+    return () => {
+      window.cancelAnimationFrame(rafId);
+    };
+  }, [locale, pathname]);
 
   const setLocale = useCallback((next: Locale) => {
     setLocaleState(next);

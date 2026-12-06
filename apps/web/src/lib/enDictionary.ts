@@ -1,13 +1,17 @@
 /**
  * Comprehensive Vietnamese -> English translation dictionary & pattern matcher
- * for seamless full-site VI / EN bilingual switching across static UI and API labels.
+ * for seamless 100% VI / EN bilingual switching across static UI, split JSX text nodes,
+ * dynamic attributes, and live backend database content.
  */
 
 const EXACT_MAP: Record<string, string> = {
-  // Navigation, Brand & Chrome
+  // =========================================================================
+  // 1. Navigation, Brand, Chrome, Cart Drawer, Breadcrumbs & Global UI
+  // =========================================================================
   "Đồ cũ kiểm định & đấu giá": "Verified Thrift & Auctions",
   "Trang chủ": "Home",
   "Blindbox": "Blindbox",
+  "Blindbox 2Hand": "2Hand Blindbox",
   "Đấu giá": "Auctions",
   "Sàn đồ cũ": "Marketplace",
   "Đồ cũ": "Thrift",
@@ -17,11 +21,21 @@ const EXACT_MAP: Record<string, string> = {
   "Đăng xuất": "Sign Out",
   "Tìm kiếm": "Search",
   "Tài khoản H²H": "H²H Account",
+  "Tài khoản & Ví H²H": "Account & H²H Wallet",
   "Ví & Đơn hàng": "Wallet & Orders",
   "Bảng quản trị": "Admin Console",
   "Đăng nhập tài khoản": "Sign in to account",
   "Chuyển đến nội dung chính": "Skip to main content",
+  "Đường dẫn trang": "Breadcrumb navigation",
+  "Menu tài khoản": "Account menu",
+  "Đóng menu": "Close menu",
+  "Mở menu điều hướng": "Open navigation menu",
+  "Điều hướng nhanh di động": "Mobile quick navigation",
+  "Tìm sản phẩm đồ cũ hoặc chủ đề": "Search secondhand items or themes",
+  "Tìm áo khoác vintage, máy ảnh film, đồ sưu tầm…":
+    "Search vintage jackets, film cameras, collectibles…",
   "Giỏ hàng của bạn": "Your Cart",
+  "Đóng giỏ hàng": "Close cart",
   "Giỏ hàng đang trống": "Your cart is empty",
   "Chọn hộp Blindbox kiểm định hoặc một món đồ cũ độc bản để bắt đầu.":
     "Pick a verified Blindbox or a one-of-a-kind secondhand find to begin.",
@@ -29,6 +43,9 @@ const EXACT_MAP: Record<string, string> = {
   "Xem sàn đồ cũ": "Browse Marketplace",
   "Đơn hàng đã đủ điều kiện miễn phí vận chuyển (trên 500.000₫).":
     "Your order qualifies for free shipping (over 500,000₫).",
+  "Mua thêm": "Add",
+  "để được miễn phí vận chuyển (phí chuẩn 30.000₫).":
+    "more for free shipping (standard fee 30,000₫).",
   "Tạm tính": "Subtotal",
   "Vận chuyển": "Shipping",
   "Phí vận chuyển": "Shipping Fee",
@@ -48,10 +65,19 @@ const EXACT_MAP: Record<string, string> = {
     "A verified secondhand platform combining curated B2C Blindboxes and transparent C2C auctions protected by 48-hour Escrow.",
   "Tuân thủ Nghị định 117/2025/NĐ-CP và Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15.":
     "Compliant with Decree 117/2025/ND-CP and Personal Data Protection Law 91/2025/QH15.",
-  "Tìm áo khoác vintage, máy ảnh film, đồ sưu tầm…":
-    "Search vintage jackets, film cameras, collectibles…",
+  "Không tìm thấy trang bạn yêu cầu": "Page Not Found",
+  "Đường dẫn có thể đã thay đổi hoặc sản phẩm đã kết thúc giao dịch.":
+    "The link may have changed or this item has already sold.",
+  "Quay về trang chủ": "Back to Home",
+  "Đang khởi tạo mô hình hộp Blindbox 3D": "Initializing 3D Blindbox studio model",
+  "Đang tải 3D Studio…": "Loading 3D Studio…",
+  "Đang khởi tạo mô hình Khiên Escrow 3D…": "Initializing 3D Escrow Shield model…",
+  "Hộp Blindbox carton niêm phong kèm áo khoác denim vintage đã kiểm định":
+    "Sealed kraft Blindbox paired with a verified vintage denim jacket",
 
-  // Home Hero & Sections
+  // =========================================================================
+  // 2. HomeView Hero & Sections
+  // =========================================================================
   "Sàn đồ cũ kiểm định cho người trẻ tại Việt Nam":
     "Verified secondhand marketplace for collectors in Vietnam",
   "Đồ cũ tuyển chọn, mở hộp và đấu giá minh bạch.":
@@ -66,6 +92,7 @@ const EXACT_MAP: Record<string, string> = {
   "7 ngày": "7 days",
   "Thẻ HypeFox · Secret 3.2%": "HypeFox Card · Secret 3.2%",
   "Cửa hàng B2C": "B2C Storefront",
+  "Cửa hàng B2C tuyển chọn": "Curated B2C Storefront",
   "Công khai tỷ lệ vật phẩm 100%, lọc đúng cỡ áo và tặng kèm 01 Free Session Pass vào phòng đấu giá.":
     "100% disclosed drop odds, true-size filtering, and 01 complimentary Free Session Pass per box.",
   "Xem tất cả Blindbox": "View all Blindboxes",
@@ -93,17 +120,55 @@ const EXACT_MAP: Record<string, string> = {
     "Upcoming auction sessions are being prepared.",
   "Phiên đấu giá đồ sưu tầm": "Collectibles Auction Session",
 
-  // Blindbox & 3D Stage & Collector Card
+  // =========================================================================
+  // 3. Blindbox Storefront, 3D Stage, Spotlight Carousel & CollectorCard3D
+  // =========================================================================
   "Blindbox đồ cũ công khai tỷ lệ": "Verified Blindboxes with Disclosed Odds",
   "Mỗi hộp chứa sản phẩm đã vệ sinh, chấm điểm Cond và cam kết giá trị tham khảo tối thiểu 110% giá bán kèm 01 vé vào phòng đấu giá miễn phí.":
     "Each box holds a sanitized, Cond-graded item guaranteed at 110%+ reference value plus 01 free auction room pass.",
+  "Đang tải danh mục Blindbox…": "Loading Blindbox catalog…",
+  "Chế độ xem hộp Blindbox": "Blindbox view mode",
+  "Hộp 3D tương tác": "Interactive 3D Box",
+  "Ảnh chụp thực tế": "Real Studio Photos",
+  "Xoay 360° · Mở nắp xem thẻ": "Drag 360° · Unbox & Reveal Card",
+  "Hộp niêm phong": "Sealed Box",
+  "Chứng nhận HypeVerified & vệ sinh": "HypeVerified & Sanitized Certification",
+  "Sản phẩm bên trong là đồ 2hand đã qua sử dụng, được kiểm tra bề mặt, đo số đo thực tế, vệ sinh và dán mã QR kiểm định trước khi đóng hộp.":
+    "Each box contains a pre-loved item inspected for wear, accurately measured, UV-sanitized, and sealed with a QR inspection passport.",
+  "Giá trị tham khảo": "Est. retail value",
+  "Chọn phân loại / cỡ:": "Select variant / size:",
+  "Tiêu chuẩn": "Standard",
+  "Bảng tỷ lệ nhóm vật phẩm (Tổng 100%)": "Disclosed Drop Odds Table (Total 100%)",
+  "Tạm hết hàng": "Out of Stock",
+  "Thêm vào giỏ": "Add to Cart",
+  "Thêm vào giỏ hàng": "Add to Cart",
+  "Chọn kích cỡ": "Select Size",
+  "Tỷ lệ công khai": "Disclosed Odds",
+  "Hoàn tiền 100% trong 7 ngày nếu phát hiện lỗi rách hoặc ố không đúng mô tả.":
+    "100% refund within 7 days if undisclosed tears, stains, or defects are found.",
+  "Tặng kèm trong mỗi đơn Blindbox đã thanh toán":
+    "Included with every paid Blindbox order",
+  "Thẻ sưu tầm Lucky 64 Foil · Tỷ lệ xác định SHA-256":
+    "Lucky 64 Foil Collector Card · Deterministic SHA-256 Odds",
+  "Di chuột để quan sát ánh kim loại trên bề mặt thẻ hoặc chạm để lật xem mặt sau hồ sơ kiểm định 12 bước. Hệ thống phân bổ ngẫu nhiên minh bạch theo trọng số: 50% Normal, 25% Rare, 12.5% Legendary, 9.3% Ultra Legendary và 3.2% Secret.":
+    "Hover to inspect the prismatic foil sheen or tap to flip and view the 12-step verification certificate on the back. Transparent weighted allocation: 50% Normal, 25% Rare, 12.5% Legendary, 9.3% Ultra Legendary, and 3.2% Secret.",
+  "Tổng bộ thẻ": "Card Set Size",
+  "64 thiết kế": "64 designs",
+  "Vé đấu giá": "Auction Pass",
+  "Phân bổ thẻ": "Card Allocation",
+  "Khám phá hộp 3D": "Explore 3D Box",
   "Mở hộp 3D này": "Open 3D Box",
+  "Xem hộp 3D": "View 3D Box",
   "Xem chi tiết": "View Details",
   "Mở hộp xem thẻ": "Unbox & Reveal Card",
   "Đóng niêm phong": "Reseal Box",
   "Đóng": "Close",
+  "Đóng chú thích": "Close callout",
   "Ảnh tĩnh": "Static Photo",
+  "Chuyển sang ảnh chụp tĩnh": "Switch to static photo",
+  "Đặt lại góc nhìn 3D": "Reset 3D camera view",
   "Mô hình 3D": "3D Model",
+  "Hộp Blindbox Hype2Hand niêm phong": "Sealed Hype2Hand Blindbox",
   "Dấu niêm phong H²H": "H²H Tamper Seal",
   "Huy hiệu niêm phong kim loại chống mở 1 lần, gắn liền hồ sơ kiểm định 12 bước.":
     "Single-use metallic tamper seal linked directly to the 12-step inspection passport.",
@@ -113,6 +178,16 @@ const EXACT_MAP: Record<string, string> = {
   "Thẻ HypeFox + Free Pass": "HypeFox Card + Free Pass",
   "Mở hộp nhận ngẫu nhiên 1/64 thẻ linh vật HypeFox Foil cùng 01 vé vào phòng đấu giá.":
     "Reveal 1 of 64 foil HypeFox mascot collector cards plus 01 free auction pass.",
+  "Điểm kiểm định": "Inspect Points",
+  "Bộ sưu tập Blindbox tự dịch chuyển — kéo ngang, bấm ảnh hoặc chọn chấm để xem hộp":
+    "Auto-shifting Blindbox spotlight — drag, click a card, or use dots to browse boxes",
+  "Xem hộp Blindbox trước": "Previous Blindbox",
+  "Xem hộp Blindbox tiếp theo": "Next Blindbox",
+  "Chọn nhanh hộp Blindbox": "Quick select Blindbox",
+  "Tuyển chọn kiểm định 12 bước · kèm 01 vé đấu giá":
+    "12-step verified curation · includes 01 free auction pass",
+
+  // Blindbox Titles, Taglines, Series, Odds Labels & Full DB Descriptions
   "Áo khoác gió, bomber vintage & hoodie tuyển chọn":
     "Curated windbreakers, vintage bombers & hoodies",
   "Công nghệ Retro": "Retro Tech",
@@ -125,62 +200,310 @@ const EXACT_MAP: Record<string, string> = {
   "Giày sneaker cổ điển đã vệ sinh khử khuẩn UV":
     "Classic sneakers UV-sanitized & Cond-graded",
   "Công nghệ Hiện đại": "Modern Tech",
+  "Chuột công thái học, bàn phím cơ & phụ kiện số":
+    "Ergonomic mice, mechanical keyboards & digital gear",
   "Thiết bị làm việc & phụ kiện công nghệ tuyển chọn":
     "Curated workspace gear & verified tech accessories",
-  "Thêm vào giỏ": "Add to Cart",
-  "Thêm vào giỏ hàng": "Add to Cart",
-  "Chọn kích cỡ": "Select Size",
-  "Tỷ lệ công khai": "Disclosed Odds",
+  "Tủ Đồ 2Hand Tuyển Chọn": "Curated 2Hand Wardrobe",
+  "Mạch Điện Thập Niên 90": "90s Retro Circuits",
+  "Kỷ Vật & Năng Lượng Tái Sinh": "Reborn Keepsakes & Artifacts",
+  "Kim Loại Tái Sinh": "Reborn Metals",
+  "Ký Ức Tuổi Thơ 90s": "90s Childhood Nostalgia",
+  "Denim & Da Tái Sinh": "Reborn Denim & Leather",
+  "Thời Gian Cổ Điển": "Classic Timepieces",
+  "Gốm Cũ & Không Gian Xanh": "Heritage Ceramics & Green Living",
+  "Lưu Trữ Thanh Âm & Chữ Nghĩa": "Archive of Sound & Print",
+  "Boss Xanh Bền Vững": "Eco-Friendly Pet Goods",
+
+  // All 20 Blindbox Odds Labels
+  "Áo khoác gió / Bomber Vintage · Cond ≥ 8.5": "Windbreaker / Vintage Bomber · Cond ≥ 8.5",
+  "Hoodie / Sweatshirt thương hiệu": "Branded Hoodie / Sweatshirt",
+  "Sơ mi Flannel / Denim dày": "Heavy Flannel / Denim Shirt",
+  "Jacket Limited · Cond 9.5": "Limited Jacket · Cond 9.5",
+  "Máy ảnh film 35mm": "35mm Film Camera",
+  "Máy nghe nhạc MP3 bỏ túi": "Pocket MP3 Music Player",
+  "Radio FM mini": "Mini FM Radio",
+  "Máy cassette cầm tay": "Portable Cassette Player",
+  "Đồng hồ đeo tay vintage": "Vintage Wristwatch",
+  "Mô hình xe kim loại": "Die-Cast Metal Car Model",
+  "Bộ huy hiệu tráng men": "Enamel Pin Set",
+  "Tượng mini phiên bản giới hạn": "Limited-Edition Mini Figurine",
+  "Sneaker canvas cổ thấp": "Low-Top Canvas Sneakers",
+  "Sneaker da phối màu": "Colorblock Leather Sneakers",
+  "Sneaker runner retro": "Retro Runner Sneakers",
+  "Sneaker cổ cao phối màu hiếm": "Rare Colorway High-Top Sneakers",
+  "Chuột không dây": "Wireless Mouse",
+  "Hub USB‑C đa cổng": "Multi-Port USB-C Hub",
+  "Hub USB-C đa cổng": "Multi-Port USB-C Hub",
+  "Tai nghe Bluetooth": "Bluetooth Headphones",
+  "Bàn phím cơ mini": "Compact Mechanical Keyboard",
+
+  // All 5 Full Blindbox Descriptions (exact DB strings)
+  "Hộp bí ẩn Streetwear & Vintage gồm một món đồ 2hand đã kiểm định trong nhóm Tủ Đồ 2Hand Tuyển Chọn. Đây không phải hàng nguyên seal: mỗi hộp là một món đã qua sử dụng, được vệ sinh, ghi nhận khuyết điểm và phân hạng tình trạng trước khi niêm phong hộp giấy tái chế. Tỷ lệ nhận từng nhóm vật phẩm: Áo khoác gió / Bomber Vintage · Cond ≥ 8.5 40% · Hoodie / Sweatshirt thương hiệu 30% · Sơ mi Flannel / Denim dày 20% · Jacket Limited · Cond 9.5 10%. Kèm 01 Free Session Pass và 01 thẻ sưu tầm ngẫu nhiên.":
+    "The Streetwear & Vintage Blindbox contains one verified pre-loved piece from our Curated 2Hand Wardrobe. Not factory-new: every item is cleaned, flaw-logged, and Cond-graded before sealing in recycled kraft. Drop odds: Windbreaker / Vintage Bomber (Cond ≥ 8.5) 40% · Branded Hoodie / Sweatshirt 30% · Heavy Flannel / Denim Shirt 20% · Limited Jacket (Cond 9.5) 10%. Includes 01 Free Session Pass and 01 random collector card.",
+  "Hộp bí ẩn Công nghệ Retro gồm một món đồ 2hand đã kiểm định trong nhóm Mạch Điện Thập Niên 90. Đây không phải hàng nguyên seal: mỗi hộp là một món đã qua sử dụng, được vệ sinh, ghi nhận khuyết điểm và phân hạng tình trạng trước khi niêm phong hộp giấy tái chế. Tỷ lệ nhận từng nhóm vật phẩm: Máy ảnh film 35mm 45% · Máy nghe nhạc MP3 bỏ túi 30% · Radio FM mini 15% · Máy cassette cầm tay 10%. Kèm 01 Free Session Pass và 01 thẻ sưu tầm ngẫu nhiên.":
+    "The Retro Tech Blindbox contains one verified pre-loved device from our 90s Retro Circuits collection. Not factory-new: every piece is circuit-tested, cleaned, flaw-logged, and Cond-graded before sealing in recycled kraft. Drop odds: 35mm Film Camera 45% · Pocket MP3 Player 30% · Mini FM Radio 15% · Portable Cassette Player 10%. Includes 01 Free Session Pass and 01 random collector card.",
+  "Hộp bí ẩn Sưu tầm Độc bản gồm một món đồ 2hand đã kiểm định trong nhóm Kỷ Vật & Năng Lượng Tái Sinh. Đây không phải hàng nguyên seal: mỗi hộp là một món đã qua sử dụng, được vệ sinh, ghi nhận khuyết điểm và phân hạng tình trạng trước khi niêm phong hộp giấy tái chế. Tỷ lệ nhận từng nhóm vật phẩm: Đồng hồ đeo tay vintage 35% · Mô hình xe kim loại 30% · Bộ huy hiệu tráng men 25% · Tượng mini phiên bản giới hạn 10%. Kèm 01 Free Session Pass và 01 thẻ sưu tầm ngẫu nhiên.":
+    "The One-of-a-Kind Collectibles Blindbox contains one verified pre-loved find from Reborn Keepsakes & Artifacts. Not factory-new: every piece is cleaned, flaw-logged, and Cond-graded before sealing in recycled kraft. Drop odds: Vintage Wristwatch 35% · Die-Cast Metal Car 30% · Enamel Pin Set 25% · Limited Mini Figurine 10%. Includes 01 Free Session Pass and 01 random collector card.",
+  "Hộp bí ẩn Sneaker Cổ Điển gồm một món đồ 2hand đã kiểm định trong nhóm Tủ Đồ 2Hand Tuyển Chọn. Đây không phải hàng nguyên seal: mỗi hộp là một món đã qua sử dụng, được vệ sinh, ghi nhận khuyết điểm và phân hạng tình trạng trước khi niêm phong hộp giấy tái chế. Tỷ lệ nhận từng nhóm vật phẩm: Sneaker canvas cổ thấp 40% · Sneaker da phối màu 30% · Sneaker runner retro 20% · Sneaker cổ cao phối màu hiếm 10%. Kèm 01 Free Session Pass và 01 thẻ sưu tầm ngẫu nhiên.":
+    "The Classic Sneakers Blindbox contains one verified pre-loved pair from our Curated 2Hand Wardrobe. Not factory-new: every pair is UV-sanitized, flaw-logged, and Cond-graded before sealing in recycled kraft. Drop odds: Low-Top Canvas 40% · Colorblock Leather 30% · Retro Runner 20% · Rare High-Top Colorway 10%. Includes 01 Free Session Pass and 01 random collector card.",
+  "Hộp bí ẩn Công nghệ Hiện đại gồm một món đồ 2hand đã kiểm định trong nhóm Mạch Điện Thập Niên 90. Đây không phải hàng nguyên seal: mỗi hộp là một món đã qua sử dụng, được vệ sinh, ghi nhận khuyết điểm và phân hạng tình trạng trước khi niêm phong hộp giấy tái chế. Tỷ lệ nhận từng nhóm vật phẩm: Chuột không dây 40% · Hub USB‑C đa cổng 30% · Tai nghe Bluetooth 20% · Bàn phím cơ mini 10%. Kèm 01 Free Session Pass và 01 thẻ sưu tầm ngẫu nhiên.":
+    "The Modern Tech Blindbox contains one verified pre-loved accessory from our Curated Tech line. Not factory-new: every item is tested, UV-sanitized, flaw-logged, and Cond-graded before sealing in recycled kraft. Drop odds: Wireless Mouse 40% · Multi-Port USB-C Hub 30% · Bluetooth Headphones 20% · Compact Mechanical Keyboard 10%. Includes 01 Free Session Pass and 01 random collector card.",
+
+  // CollectorCard3D Mascot Tiers & Back Certificate
+  "Cáo Kiểm Định": "Inspector Fox",
+  "Kính lúp 12 bước · Hộp Kraft chuẩn": "12-Step Loupe · Standard Kraft Box",
+  "Cáo Nhiếp Ảnh 35mm": "35mm Analog Fox",
+  "Áo Denim Vintage · Máy film cổ điển": "Vintage Denim · Classic Film Camera",
+  "Cáo Đấu Giá Vinyl": "Vinyl Auctioneer Fox",
+  "Búa gõ phiên C2C · Bomber di sản": "C2C Gavel · Heritage Bomber",
+  "Cáo Lưu Trữ Di Sản": "Heritage Archivist Fox",
+  "Vòng lăng kính · Kho báu sưu tầm": "Prism Ring · Rare Vault Finds",
+  "Vua Mở Hộp H²H": "H²H Unboxing Sovereign",
+  "Áo choàng ngọc trai · Vương miện Secret": "Pearl Cloak · Secret Crown",
+  "Chọn 1 trong 5 hạng thẻ linh vật HypeFox": "Select 1 of 5 HypeFox mascot card rarities",
+  "Lật về mặt trước thẻ sưu tầm 3D": "Flip to front of 3D collector card",
+  "Lật xem chứng nhận kiểm định mặt sau thẻ 3D": "Flip to view 12-step certificate on card back",
+  "+1 Vé": "+1 Pass",
+  "Chạm để lật": "Tap to flip",
   "Chạm để lật xem mặt sau": "Tap to flip card",
   "Chạm thẻ để xem hồ sơ": "Tap card for dossier",
-  "Điểm kiểm định": "Inspect Points",
-  "Giá hiện tại": "Current bid",
-  "Giỏ": "Cart",
-  "Hiển thị": "Showing",
-  "sản phẩm.": "items.",
-  "sản phẩm": "items",
-  "Tái chế": "Upcycled",
-  "Chọn đúng món độc bản với tồn kho thực tế, ảnh soi khuyết điểm cận cảnh và đánh giá khóa riêng cho người đã mua.":
-    "Pick one-of-a-kind finds with real stock counts, macro flaw photos, and verified-buyer-only reviews.",
-  "Tìm áo khoác vintage, máy ảnh film, gốm sứ, đồng hồ cổ…":
-    "Search vintage jackets, film cameras, ceramics, vintage watches…",
-  "Quy trình thanh toán & Escrow 48 giờ tương tác":
-    "Interactive 48-Hour Payment & Escrow Flow",
-  "Bấm chọn từng bước để xem trực quan 3D ai đang giữ tiền cùng quyền lợi của người mua & người bán.":
-    "Select each step to visualize in 3D who holds the funds alongside buyer & seller safeguards.",
-  "Giải ngân & khấu trừ thuế 1,5%": "Payout & 1.5% Tax Withholding",
-  "Tự động chuyển Ví Người bán": "Auto-transfer to Seller Wallet",
-  "Người mua kiểm nghiệm thực tế": "Buyer physical verification",
-  "Đối chiếu tình trạng & số đo thực tế trong 48h":
-    "Verify condition & real measurements within 48h",
-  "Đồng hồ 48 giờ chỉ bắt đầu chạy sau khi đơn vị vận chuyển xác nhận giao hàng thành công đến tay người mua.":
-    "The 48-hour clock only starts once the carrier confirms physical delivery to the buyer.",
-  "Bảo vệ người bán": "Seller Protection",
-  "BẢO VỆ NGƯỜI BÁN": "SELLER PROTECTION",
-  "Bảo vệ người mua": "Buyer Protection",
-  "BẢO VỆ NGƯỜI MUA": "BUYER PROTECTION",
-  "Quét tem QR Passport đối chiếu hồ sơ 12 bước; có 48 giờ bấm khiếu nại ngay nếu sai mô tả.":
-    "Scan the QR Passport to match the 12-step report; file an instant dispute within 48h if mismatched.",
-  "Hồ sơ kiểm định gốc & ảnh chụp trước đóng gói bảo vệ người bán trước khiếu nại sai sự thật.":
-    "Original inspection logs and pre-packing photos shield sellers from false disputes.",
-  "Giá trị món hàng giả định": "Simulated Item Value",
-  "Miễn phí (đơn > 500k)": "Free (orders > 500k)",
-  "Người mua thanh toán": "Buyer Pays",
-  "Khấu trừ thuế người bán (1,5%)": "Seller Tax Withholding (1.5%)",
-  "Thực nhận Ví Người bán (sau 48h)": "Seller Net Payout (after 48h)",
-  "Kiểm định 12 bước & Tiêu chuẩn chấm điểm Cond":
-    "12-Step Verification & Cond Grading Standards",
-  "Đóng gói Kraft không rác nhựa & Tem QR chống mở":
-    "Zero-Plastic Kraft Packaging & Tamper-Evident QR Seal",
-  "Linh vật kiểm định HypeFox Lab": "HypeFox Lab Inspector Mascot",
-  "Chính sách hoàn tiền & Giải quyết tranh chấp SLA":
-    "Refund Policy & Dispute Resolution SLA",
-  "Gửi khiếu nại": "File a Dispute",
+  "CHỨNG NHẬN HYPEVERIFIED": "HYPEVERIFIED CERTIFICATE",
+  "Hồ sơ kiểm định 12 bước & ảnh cận cảnh": "12-step inspection passport & macro photos",
+  "Vệ sinh khử khuẩn UV + niêm phong Kraft": "UV sanitization + tamper-proof Kraft seal",
+  "Phân bổ ngẫu nhiên xác định bằng SHA-256": "Deterministic SHA-256 rarity allocation",
+  "Bảo vệ Escrow 48h & hoàn tiền 7 ngày": "48h Escrow shield & 7-day refund guarantee",
+  "Lật mặt trước": "Flip to front",
+  "Bộ 64 thẻ may mắn Hype2Hand với lời chúc và thiết kế khác nhau theo độ hiếm.":
+    "A set of 64 Hype2Hand Lucky collector cards featuring unique artwork and wishes across five rarity tiers.",
 
-  // Auction Lobby & Entered Auction Room
+  // All 64 Lucky 64 Collector Card Titles (DB collector_card_templates.title)
+  "Mầm Bình Yên": "Seed of Peace",
+  "Ánh Dần Nở": "Blooming Light",
+  "Con Đường Riêng": "Own Path",
+  "Tâm Sáng": "Luminous Heart",
+  "Nắng Sau Cơn Mưa": "Sun After Rain",
+  "Nhịp Tim Nhẹ": "Gentle Heartbeat",
+  "Ngọn Gió Mới": "Fresh Breeze",
+  "Bình Minh Tức Thì": "Sudden Dawn",
+  "Khoảnh Khắc Tươi": "Bright Moment",
+  "Bản Thân Yên Ổn": "Quiet Stillness",
+  "Dấu Chân Nhỏ": "Small Footprints",
+  "Điều Tốt Đang Về": "Good Things Coming",
+  "Chạm Tay Ước Mơ": "Touching Dreams",
+  "Làn Gió Dễ Thương": "Kind Wind",
+  "Cánh Chim Hơi Ấm": "Warm Wings",
+  "Giấc Mơ Thực Dụng": "Grounded Dream",
+  "Một Bản Cũ Xinh": "Lovely Old Edition",
+  "Ngày Mới Không Vội": "Unhurried New Day",
+  "Bông Hoa Kiên Trì": "Steadfast Bloom",
+  "Đèn Trong Tim": "Lantern Within",
+  "Đường Về Quê": "Road Home",
+  "Mặt Trời Lạ Lùng": "Wondrous Sun",
+  "Vì Sao Nhỏ": "Little Star",
+  "Nhạc Của Mây": "Music of Clouds",
+  "Cá Chép Bản Lĩnh": "Brave Koi",
+  "Màu Xanh Hy Vọng": "Emerald of Hope",
+  "Dáng Đứng Của Gió": "Posture of Wind",
+  "Câu Chuyện Màu Sáng": "Bright Story",
+  "Túi Tâm Hồn": "Pocket of Soul",
+  "Tỏa Sáng Tự Tin": "Radiant Confidence",
+  "Mượn Lại Bình Yên": "Borrowed Calm",
+  "Rời Bóng Có Nắng": "Out of the Shade",
+  "Người Gieo Mầm": "The Sower",
+  "Tia Sáng Thần Kỳ": "Wondrous Ray",
+  "Về Phía Tích Cực": "Toward the Bright Side",
+  "Cuộc Chơi May Mắn": "Lucky Game",
+  "Nắng Dưới Làn Tóc": "Sunlight in Hair",
+  "Thì Ra Mình Đẹp": "Quietly Radiant",
+  "Cơ Hội Đến Chậm": "Patient Chance",
+  "Giữ Chỗ Cho Mơ": "Room to Dream",
+  "Ngôi Sao Bản Lĩnh": "Resilient Star",
+  "Chìa Khóa Mở Đường": "Key to the Way",
+  "Chuyến Xe Cuối Ngày": "Last Ride Home",
+  "Trái Tim Có Bản Đồ": "Mapped Heart",
+  "Cánh Cửa Mỏng Manh": "Delicate Door",
+  "Giấc Ngủ Ngọt Ngào": "Sweet Slumber",
+  "Cầu Vồng Sau Lạnh": "Rainbow After Chill",
+  "Khi Em Dám Tin": "When You Dare Believe",
+  "Trạng Thái Bình An": "State of Grace",
+  "Con Sóng Không Lo": "Carefree Wave",
+  "Phượng Hoàng Nhỏ": "Little Phoenix",
+  "Biên Niên Niềm Tin": "Chronicle of Faith",
+  "Thả Bóng Mình Ra": "Release Your Shadow",
+  "Sức Mạnh Của Dịu Dàng": "Strength of Gentleness",
+  "Mặt Trăng Dẫn Đường": "Guiding Moon",
+  "Người Hóa Ánh Sáng": "Keeper of Light",
+  "Ngọn Lửa Tĩnh Lặng": "Still Flame",
+  "Kho Báu Năm Tháng": "Treasure of Years",
+  "Vũ Trụ Đang Lắng Nghe": "Listening Universe",
+  "Tia Chớp Nhẹ Nhàng": "Gentle Lightning",
+  "Màu Hoàng Hôn": "Sunset Hue",
+  "Sự Tái Sinh Của Tâm Hồn": "Rebirth of the Soul",
+  "Lời Hẹn Với Chính Mình": "Promise to Self",
+  "Thời Gian Chọn Đúng": "Perfect Timing",
+  "Hạt Sương Vĩnh Hằng": "Eternal Dewdrop",
+  "Thánh Thể May Mắn": "Emblem of Fortune",
+  "Phúc Hậu Của Lòng Tin": "Blessing of Trust",
+  "Điều Vĩ Đại Trong Yên Ổn": "Greatness in Calm",
+
+  // All 64 Lucky 64 Collector Card Wish Messages (DB collector_card_templates.wish_message)
+  "Hôm nay, mỗi bước nhỏ của bạn đều đang đưa bạn đến gần điều tốt đẹp.":
+    "Today, every small step brings you closer to something wonderful.",
+  "Đừng hoảng sợ với tốc độ của mình; nảy mầm cũng cần thời gian.":
+    "Don't fear your own pace; even sprouting takes time.",
+  "Con đường riêng đáng tin vì ở đó dấu chân vẫn còn nguyên vẹn.":
+    "Your own path is trustworthy because your footprints remain intact there.",
+  "Một trái tim dịu lại có thể nhìn thấy điều sáng hơn.":
+    "A softened heart can see brighter things ahead.",
+  "Cơn mưa rồi sẽ qua, còn nắng sẽ nhớ tìm đến bạn.":
+    "The rain will pass, and the sunshine will remember to find you.",
+  "Nhịp sống chậm lại không nghĩa là bạn đang đứng yên.":
+    "Slowing down never means standing still.",
+  "Tết này và mọi ngày sau, hãy để gió mới khơi thông đám mây.":
+    "This season and every day after, let a fresh breeze clear the clouds.",
+  "Bình minh không hứa điều lớn; nó chỉ hứa bạn có thể bắt đầu lại.":
+    "Dawn doesn't promise grand miracles; it simply promises you can begin again.",
+  "Hãy lưu giữ khoảnh khắc đang ấm và chia nó cho một người.":
+    "Keep the warm moment close and share it with someone dear.",
+  "Bạn không cần hoàn hảo để xứng đáng có một ngày an ổn.":
+    "You don't need to be perfect to deserve a peaceful day.",
+  "Dấu chân nhỏ hôm nay có thể trở thành con đường lớn mai sau.":
+    "Today's small footprints can become tomorrow's wide road.",
+  "Điều tốt đẹp không bao giờ đến muộn; nó đến đúng lúc bạn sẵn sàng.":
+    "Good things never arrive late; they arrive right when you are ready.",
+  "Ước mơ chỉ cần hai bàn tay cùng tin vào nó.":
+    "A dream only needs two hands willing to believe in it.",
+  "Lòng tốt là một thứ may mắn luôn mang theo được.":
+    "Kindness is a form of good fortune you can always carry.",
+  "Sự ấm áp không nhất thiết đến từ lửa mà từ cách ta nhìn nhau.":
+    "Warmth doesn't have to come from fire—it comes from how we see each other.",
+  "Giấc mơ thực tế cũng là giấc mơ, miễn nó vẫn khiến bạn muốn lớn lên.":
+    "A practical dream is still a dream, so long as it makes you want to grow.",
+  "Trò chuyện với quá khứ nhưng đừng quên mua vé cho tương lai.":
+    "Converse with the past, but never forget to buy a ticket for the future.",
+  "Ngày mới hãy đi nhẹ, để thấy đời vẫn có màu.":
+    "Walk lightly into the new day and notice how vivid life still is.",
+  "Kiên trì là khi hoa nở không làm ầm ĩ mà chỉ tiếp tục sống.":
+    "Perseverance is how a flower blooms quietly—simply by continuing to live.",
+  "Ngọn đèn trong tim không bao giờ cần thành phố để sáng.":
+    "The lantern in your heart never needs a city to shine.",
+  "Về nhà trong lòng mình, bạn sẽ không bao giờ lạc.":
+    "Come home to yourself, and you will never be lost.",
+  "Mặt trời có thể trễ nhưng ánh sáng chưa từng quên bạn.":
+    "The sun may linger, yet light has never forgotten you.",
+  "Cứ là vì sao nhỏ; trong bóng tối vẫn có người cần bạn lấp lánh.":
+    "Just be a little star; someone in the dark still needs your sparkle.",
+  "Mây cũng biết đổi nhạc, vì sao bạn không cho mình một sáng tác mới.":
+    "Even the clouds change their tune—why not compose something new for yourself?",
+  "Tính bền bỉ thắng mọi may rủi trong cuộc đời.":
+    "Steadiness outlasts every turn of luck in life.",
+  "Xanh hy vọng không phai chỉ vì một ngày xám.":
+    "The green of hope never fades over a single gray day.",
+  "Gió thổi không báo trước, nhưng dáng đứng có thể dịu dàng.":
+    "The wind blows unannounced, yet your stance can stay graceful.",
+  "Mỗi câu chuyện đều đáng kể nếu bạn kể bằng sự chân thật.":
+    "Every story matters when told with honesty.",
+  "Tâm hồn không có túi nhưng luôn chứa đủ điều thân thương.":
+    "The soul has no pockets, yet it always holds everything dear.",
+  "Tự tin bắt đầu khi bạn thôi xin phép người khác để là chính mình.":
+    "Confidence begins the moment you stop asking permission to be yourself.",
+  "Bình yên có thể mượn một lát nhưng phải tự nuôi nó mỗi ngày.":
+    "Calm can be borrowed for a moment, but must be tended each day.",
+  "Khi bóng tối rút lui, ánh nắng không ồn ào mà tự tới.":
+    "When shadows retreat, sunlight arrives without making a sound.",
+  "Hạt mầm nhỏ nhất cũng mang được cả một khu rừng.":
+    "Even the tiniest seed carries an entire forest within.",
+  "Tia sáng thần kỳ đôi khi chính là một câu hỏi đúng.":
+    "A wondrous beam of light is sometimes simply the right question.",
+  "Điều tích cực không hại; nó khiến bạn có thêm đường.":
+    "Positivity never harms; it opens another path forward.",
+  "May mắn ủng hộ người không ngần ngại thử lại.":
+    "Luck favors those unafraid to try once more.",
+  "Nắng dưới tóc là cách thế giới nhắc bạn bạn đang được yêu thương.":
+    "Sunlight touching your hair is the world's quiet reminder that you are loved.",
+  "Bạn đẹp nhất trong khoảnh khắc biết mình đủ.":
+    "You shine brightest in the moment you know you are enough.",
+  "Cơ hội đôi khi đến chậm vì nó đang chuẩn bị sân khấu đúng.":
+    "Opportunity sometimes arrives late because it is setting the right stage.",
+  "Mơ vừa đủ xa để thấy, vừa đủ gần để bắt đầu.":
+    "Dream far enough to see ahead, yet close enough to begin.",
+  "Bản lĩnh là phép màu của những người chịu đứng dậy sau rơi.":
+    "Courage is the quiet magic of those who rise again after falling.",
+  "Chìa khóa của cánh cửa mới có thể nằm trong câu chuyện cũ.":
+    "The key to a new door may already rest inside an old story.",
+  "Cuối ngày, nhịp xe vẫn sẽ đưa bạn về một điều đáng trông đợi.":
+    "At day's end, the last ride still carries you toward something worth awaiting.",
+  "Trái tim có bản đồ riêng; hãy tin các điểm dừng của nó.":
+    "The heart holds its own map; trust the stops along its way.",
+  "Cánh cửa mỏng manh vẫn mở nếu bạn có can đảm gõ.":
+    "Even a delicate door opens when you have the courage to knock.",
+  "Giấc ngủ là cách cơ thể ôm lấy những điều chưa thành lời.":
+    "Sleep is how the body holds everything left unspoken.",
+  "Cầu vồng không giận khi trời lạnh; nó chỉ chờ đúng lúc.":
+    "A rainbow never resents the chill; it simply waits for the right moment.",
+  "Niềm tin bắt đầu khi một người vẫn tin mình sau khi trời tối.":
+    "Faith begins when you still believe in yourself after nightfall.",
+  "Bình an là trạng thái có thể nuôi, không cần mua.":
+    "Peace is a state you can cultivate—never something you have to buy.",
+  "Con sóng không lo biển mênh mông; nó chỉ đủ sức trong một nhịp.":
+    "A wave never frets over the vast ocean; it gives its all to one rhythm.",
+  "Phượng hoàng không quay lại nguyên vẹn; nó trở thành một bản thân rực rỡ hơn.":
+    "The phoenix never returns unchanged; it rises more radiant than before.",
+  "Niềm tin không viết thành kịch bản mà thành từng trang vượt qua.":
+    "Belief isn't written as a script—it's written page by page as you endure.",
+  "Khi bạn thả bóng mình ra, thế giới mới thấy bạn là ai.":
+    "Only when you step out of your shadow does the world see who you truly are.",
+  "Dịu dàng cũng là sức mạnh vì nó không đập tan mà giữ lại.":
+    "Gentleness is strength too—it preserves instead of breaking.",
+  "Đêm không đen khi mặt trăng còn nhớ dẫn đường.":
+    "Night is never pitch-black while the moon still remembers to guide you.",
+  "Người hóa ánh sáng trước hết đã tự nhận ra mình đang cháy.":
+    "Those who become light first realized the spark already burning within.",
+  "Ngọn lửa tĩnh lặng đủ sức nấu chín ước mơ.":
+    "A quiet flame holds enough warmth to bring any dream to life.",
+  "Kho báu nằm trong năm tháng bạn không buông.":
+    "The real treasure lives in the years you refused to let go.",
+  "Vũ trụ lắng nghe nhưng đôi khi mong bạn nói với chính mình trước.":
+    "The universe listens, though sometimes it hopes you speak kindly to yourself first.",
+  "Tia chớp nhanh qua mà để lại một khoảnh khắc không ai quên.":
+    "Lightning passes in an instant yet leaves an unforgettable spark.",
+  "Hoàng hôn không kết thúc, nó chỉ trao cho đêm một lời chào.":
+    "Sunset isn't an ending—it simply greets the night.",
+  "Tâm hồn tái sinh mỗi lần bạn chọn tha thứ cho chính mình.":
+    "The soul is reborn every time you choose to forgive yourself.",
+  "Lời hẹn với mình là lời hứa an toàn nhất.":
+    "A promise made to yourself is the safest vow of all.",
+  "Thời gian chưa bao giờ sai người; nó chỉ giúp người ta đủ chín.":
+    "Time never picks the wrong person; it simply lets us grow ready.",
+  "Hạt sương nhỏ nhưng mang đầy trời mây trong mình.":
+    "A tiny dewdrop still reflects the entire sky and clouds within.",
+  "May mắn gặp người biết giữ trọn điều mình nhận.":
+    "Fortune stays with those who cherish what they receive.",
+  "Lòng tin có thể gieo phúc, không chỉ mong phước.":
+    "Trust plants its own blessings rather than waiting for luck alone.",
+  "Trong yên ổn có những điều vĩ đại đang lớn lên bằng sự bền lâu.":
+    "Within quiet stillness, great things grow through steady patience.",
+
+  // =========================================================================
+  // 4. Auctions Lobby, 3D Ring Carousel & Entered Room Theater
+  // =========================================================================
+  "Sảnh vòng xoay đấu giá": "3D Auction Lobby",
+  "Sảnh vòng xoay": "Auction Lobby",
+  "Đấu giá tuần tự theo lô · Chọn phòng trên vòng xoay 3D":
+    "Sequential-lot auctions · Browse rooms on the 3D carousel ring",
   "Sảnh phòng đấu giá đồ sưu tầm": "Collectibles Auction Lobby",
+  "Kéo xoay vòng 3D để xem trước các phòng đấu giá đang mở, chọn phòng phù hợp rồi bấm vào phòng riêng để xem toàn bộ 4 lô, mở cổng vé và trả giá trực tiếp.":
+    "Drag the 3D carousel ring to preview open auction rooms, then enter any room to inspect all 4 lots, unlock your ticket gate, and bid live.",
   "Kéo xoay vòng 3D để xem trước các phòng đấu giá đang mở, chọn phòng phù hợp rồi bấm vào phòng riêng để mở cổng vé và trả giá trực tiếp.":
     "Drag the 3D carousel ring to preview open rooms, then enter a room to unlock your ticket gate and bid live.",
+  "Hiện chưa có phòng đấu giá nào đang mở.": "No auction rooms are currently open.",
+  "Vòng xoay 3D chọn phòng đấu giá": "3D auction room selector ring",
+  "Kéo ngang hoặc dùng phím mũi tên trái phải để điều chỉnh vòng chọn phòng đấu giá, nhấn Enter để vào phòng":
+    "Drag horizontally or use left/right arrow keys to rotate the 3D auction ring, press Enter to enter the room",
+  "Xoay sang phòng trước": "Rotate to previous room",
+  "Xoay sang phòng tiếp theo": "Rotate to next room",
+  "Chọn nhanh phòng đấu giá": "Quick select auction room",
   "Gốm & Di sản": "Ceramics & Heritage",
   "Cổ vật gốm men lam, trang sức bạc & đồ sưu tầm độc bản":
     "Blue-glaze ceramics, sterling silver & heirloom finds",
@@ -189,6 +512,8 @@ const EXACT_MAP: Record<string, string> = {
     "Mechanical bodies, vintage lenses & analog photo gear",
   "Máy chơi game cầm tay, bàn phím cơ & thiết bị âm thanh cổ":
     "Retro handhelds, mechanical keyboards & classic audio",
+  "Giày sneaker cổ điển, áo khoác vintage đã vệ sinh khử khuẩn UV":
+    "Classic sneakers & vintage jackets UV-sanitized & verified",
   "Đồng hồ & Phụ kiện": "Watches & Accessories",
   "Đồng hồ kim cổ điển, kính gọng và túi da kiểm định 12 bước":
     "Classic analog watches, frames & 12-step leather bags",
@@ -196,43 +521,159 @@ const EXACT_MAP: Record<string, string> = {
   "Cọc vào phòng": "Room Deposit",
   "Hoàn cọc 100% nếu không thắng · Escrow 48h":
     "100% deposit refund if outbid · 48h Escrow",
-  "Quay lại sảnh phòng": "Back to Lobby",
+  "Phòng đấu giá đồ sưu tầm": "Collectibles Auction Room",
+  "Bốn lô đồ sưu tầm được đấu lần lượt. Người tham gia cọc vào phòng, cọc được hoàn sau khi phòng kết thúc; người thắng mỗi lô cọc sản phẩm trước khi phòng mở lô tiếp theo.":
+    "Four curated collectible lots auctioned sequentially. Participants place a refundable room entry deposit; each lot winner confirms their lot deposit before the room advances to the next lot.",
+  "Đang đấu trực tiếp": "Live Bidding",
+  "Phiên đã kết thúc": "Session Ended",
+  "Phòng sắp mở": "Opening Soon",
+  "Chuyển nhanh sang phòng đấu giá khác": "Quick switch to another auction room",
+  "Đã mở cổng vé": "Entry Unlocked",
+  "Danh sách 4 lô sản phẩm trong phòng đấu giá": "List of 4 sequential lots in this auction room",
   "Đang đấu": "Live",
   "Đã chốt": "Sold",
+  "Đã kết": "Ended",
   "Hết lượt": "Ended",
   "Chờ": "Queued",
   "Đang chờ lượt": "Awaiting Turn",
+  "Đang xem trước": "Previewing",
+  "Phóng to ảnh sản phẩm để kiểm tra chi tiết": "Zoom lot photo to inspect details",
   "Soi chi tiết": "Zoom Inspect",
+  "Chưa có lô đang mở": "No active lot yet",
+  "Sản phẩm độc bản được kiểm định kỹ tình trạng trước khi đưa lên sàn.":
+    "One-of-a-kind collectible thoroughly inspected and Cond-graded before listing.",
   "Tình trạng": "Condition",
   "12 bước QR": "12-Step QR",
+  "Người ký gửi:": "Consigned by:",
+  "Người đăng bán:": "Listed by:",
   "Giá dẫn đầu hiện tại": "Current Leading Bid",
   "Giá khởi điểm": "Starting Bid",
+  "Bước giá tối thiểu:": "Min increment:",
+  "Đếm ngược hồi gõ": "Hammer Countdown",
+  "Đã chốt búa": "Hammer Down · Sold",
+  "Chuyển sang lô tiếp theo": "Advancing to next lot",
   "Đã hết lượt": "Lot Ended",
   "Chờ mở lượt": "Waiting to Open",
+  "Đặt tối thiểu": "Place Min Bid",
   "Đặt giá tối thiểu": "Place Min Bid",
+  "+1 bước": "+1 step",
+  "+2 bước": "+2 steps",
+  "Tham gia trả giá minh bạch": "Transparent Live Bidding",
+  "Đăng nhập để tham gia phòng": "Sign In to Enter Room",
+  "Mở khóa quyền trả giá": "Unlock Bidding Access",
+  "1. Nạp nhanh 200.000₫ vào Ví H²H": "1. Quick Top-Up 200,000₫ to H²H Wallet",
+  "Đang nạp ví…": "Topping up wallet…",
+  "Đang mở phòng…": "Unlocking room…",
+  "Dùng 01 Free Pass · Mở khóa ngay": "Use 01 Free Pass · Unlock Now",
+  "Chọn mức trả giá nhanh:": "Quick bid increments:",
+  "● Sẵn sàng trả giá": "● Ready to Bid",
+  "Mọi lượt trả giá đã xác nhận không thể rút lại. Hệ thống tự động chặn người bán tự đẩy giá.":
+    "All confirmed bids are binding and cannot be retracted. Anti-shill safeguards automatically block self-bidding.",
+  "Phiên đấu giá đã khép lại": "Auction Session Closed",
+  "Bạn đã giữ chỗ hợp lệ trong phòng": "Your Seat in This Room Is Confirmed",
+  "Cảm ơn bạn đã tham gia phiên đấu giá. Nếu không thắng lô nào, bạn có thể rút lại 100% tiền cọc ngay bên dưới.":
+    "Thank you for joining this auction. If you did not win any lot, claim your 100% deposit refund below.",
+  "+ Nạp demo 200k": "+ Top-up 200k Demo",
+  "Thanh toán bảo vệ Escrow 48h · Hoàn tiền 7 ngày nếu phát hiện lỗi ẩn.":
+    "48h Escrow payment protection · 7-day refund for undisclosed defects.",
+  "Đóng ảnh phóng to": "Close zoomed photo",
+  "Đang tải phòng đấu giá…": "Loading auction rooms…",
+  "Quay lại sảnh phòng": "Back to Lobby",
   "Lịch sử gõ búa & trả giá": "Hammer & Bid History",
   "Chưa có lượt trả giá nào cho lô hiện tại.": "No bids placed on this lot yet.",
-  "Người đăng bán:": "Listed by:",
   "Đã kiểm định bởi H²H": "Verified by H²H",
   "Mở cổng vé bằng Free Pass": "Unlock with Free Pass",
   "Mở cổng bằng cọc ví": "Unlock with Wallet Deposit",
   "Ví H²H của bạn": "Your H²H Wallet",
-  "+ Nạp demo 200k": "+ Top-up 200k Demo",
-  "Bước giá tối thiểu:": "Min increment:",
+  "Đã dùng 01 Free Session Pass — quyền trả giá trong phòng đã được mở khóa.":
+    "01 Free Session Pass redeemed — live bidding access unlocked for this room.",
+  "Không thể mở cổng vé vào phòng.": "Unable to unlock auction room entry.",
+  "Đặt giá không thành công.": "Unable to place bid.",
+  "Đã nạp thêm 200.000₫ demo vào Ví H²H.": "Added 200,000₫ demo balance to H²H Wallet.",
+  "Không thể nạp ví.": "Unable to top up wallet.",
+  "Tiền cọc vào phòng đã được hoàn trước đó.": "Your room entry deposit was already refunded.",
+  "Không thể hoàn cọc phiên.": "Unable to refund session deposit.",
 
-  // Marketplace
+  // =========================================================================
+  // 5. Marketplace Page & Categories & Reviews
+  // =========================================================================
   "Sàn đồ cũ đã kiểm định": "Verified Secondhand Marketplace",
+  "Chọn đúng món độc bản với tồn kho thực tế, ảnh soi khuyết điểm cận cảnh và đánh giá khóa riêng cho người đã mua.":
+    "Pick one-of-a-kind finds with real stock counts, macro flaw photos, and verified-buyer-only reviews.",
   "Hơn 200 món đồ tuyển chọn đã đo kích thước thật, chụp ảnh lỗi thực tế và bảo vệ thanh toán Escrow 48 giờ.":
     "200+ curated finds with true measurements, disclosed flaw photos, and 48-hour Escrow protection.",
-  "Tất cả": "All",
+  "Tìm kiếm và lọc sản phẩm sàn đồ cũ": "Search and filter secondhand marketplace items",
+  "Tìm sản phẩm trên sàn đồ cũ": "Search items on the marketplace",
+  "Tìm áo khoác vintage, máy ảnh film, gốm sứ, đồng hồ cổ…":
+    "Search vintage jackets, film cameras, ceramics, vintage watches…",
+  "Tìm tên sản phẩm, mã hàng, chất liệu…": "Search item name, SKU, material…",
   "Sắp xếp:": "Sort:",
+  "Sắp xếp sản phẩm": "Sort items",
   "Mới nhất": "Newest",
   "Giá thấp đến cao": "Price: Low to High",
   "Giá cao đến thấp": "Price: High to Low",
   "Đánh giá cao nhất": "Highest Rated",
   "Bộ lọc": "Filters",
   "Xóa lọc": "Clear Filters",
+  "Xóa bộ lọc": "Clear Filters",
   "Lọc nâng cao": "Advanced Filters",
+  "Cuộn danh mục sang trái": "Scroll categories left",
+  "Cuộn danh mục sang phải": "Scroll categories right",
+  "Lọc theo danh mục": "Filter by category",
+  "Tất cả": "All",
+  "Thu gọn": "Collapse",
+  "Mọi tình trạng": "All Conditions",
+  "Đồ Tái chế": "Upcycled",
+  "Mọi giá": "All Prices",
+  "Chỉ hiện hàng còn sẵn": "In-stock items only",
+  "Không tìm thấy sản phẩm khớp bộ lọc hiện tại.":
+    "No items match your current filters.",
+  "Thử mở rộng khoảng giá, chuyển sang “Mọi tình trạng” hoặc xóa từ khóa tìm kiếm.":
+    "Try broadening your price range, switching to “All Conditions”, or clearing your search query.",
+  "Đặt lại toàn bộ bộ lọc": "Reset All Filters",
+  "Freeship > 500k": "Free Ship > 500k",
+  "Giỏ": "Cart",
+  "+ Giỏ": "+ Cart",
+  "Đã thêm": "Added",
+  "Hết hàng": "Sold Out",
+  "Hiện đã hết hàng": "Currently Out of Stock",
+  "Trang trước": "Previous",
+  "Trang sau": "Next",
+  "HypeVerified 12 bước": "12-Step HypeVerified",
+  "Đóng chi tiết sản phẩm": "Close item details",
+  "Phóng to ảnh sản phẩm": "Zoom product photo",
+  "Thông tin chi tiết và đánh giá sản phẩm": "Item details and verified buyer reviews",
+  "Mô tả & Khuyết điểm": "Details & Flaw Log",
+  "Mô tả & tình trạng": "Description & Condition",
+  "Công khai khuyết điểm thực tế": "Upfront Flaw Disclosure",
+  "Phụ kiện đi kèm": "Included Items",
+  "Đánh giá người mua đã xác thực": "Verified Buyer Reviews",
+  "Đánh giá từ người mua": "Buyer Reviews",
+  "Chưa có": "None yet",
+  "Chưa có đánh giá nào.": "No reviews yet.",
+  "Gửi đánh giá (chỉ mở cho tài khoản đã mua sản phẩm này)":
+    "Write a review (verified purchasers only)",
+  "Chọn số sao": "Select star rating",
+  "Nhận xét về tình trạng thực tế và đóng gói…":
+    "Share notes on actual condition and packaging…",
+  "Đang gửi…": "Submitting…",
+  "Gửi đánh giá xác thực": "Submit Verified Review",
+  "Gửi đánh giá": "Submit Review",
+  "Đăng nhập bằng tài khoản đã mua sản phẩm để gửi đánh giá.":
+    "Sign in with a verified purchaser account to post a review.",
+  "Đánh giá cần ít nhất 2 ký tự hiển thị.": "Review must contain at least 2 characters.",
+  "Đã ghi nhận đánh giá xác thực người mua.": "Your verified buyer review has been posted.",
+  "Không thể gửi đánh giá.": "Unable to submit review.",
+  "Mua ngay": "Buy Now",
+  "Đang tải sàn đồ cũ…": "Loading marketplace…",
+  "Tái chế": "Upcycled",
+  "Tái chế · 9/10": "Upcycled · 9/10",
+  "Mới · 10/10": "New · 10/10",
+  "Đồ cũ tuyển chọn": "Curated Secondhand",
+  "Đã vệ sinh và kiểm định trước khi đăng bán.":
+    "Sanitized and 12-step verified prior to listing.",
+
+  // Category Full Names & Short Pills
   "Công nghệ & Máy game Retro cũ": "Retro Tech & Consoles",
   "Gốm sứ & Decor tái chế": "Ceramics & Upcycled Decor",
   "Hộp Kỷ vật, Phong thủy & Quà tái sinh": "Keepsakes & Reborn Gifts",
@@ -251,38 +692,90 @@ const EXACT_MAP: Record<string, string> = {
   "Túi Denim / Da": "Denim & Leather Bags",
   "Đồ chơi Retro": "Retro Toys",
   "Đồng hồ & Kính": "Watches & Eyewear",
-  "Vintage & Streetwear": "Vintage & Streetwear",
-  "+ Giỏ": "+ Cart",
-  "Đã thêm": "Added",
-  "Xem nhanh": "Quick View",
-  "Ảnh thực tế": "Real Photos",
-  "Phóng to": "Zoom",
-  "Mô tả & tình trạng": "Description & Condition",
-  "Đánh giá từ người mua": "Buyer Reviews",
-  "Chưa có đánh giá nào.": "No reviews yet.",
-  "Gửi đánh giá": "Submit Review",
-  "Trang trước": "Previous",
-  "Trang sau": "Next",
-  "Freeship > 500k": "Free Shipping > 500k",
-  "Tìm tên sản phẩm, mã hàng, chất liệu…":
-    "Search item name, SKU, material…",
 
-  // Journal
+  // Verified Buyer Reviews (DB recommerce_reviews.comment)
+  "Đóng gói kỹ, đúng mô tả và tình trạng như ảnh. Sẽ quay lại mua tiếp.":
+    "Carefully packed, exactly as described and pictured. Will definitely buy again.",
+  "Món đồ đẹp hơn mong đợi, chỉ có một vết xước nhỏ đúng như phần khuyết điểm.":
+    "Even nicer in person than expected, with only the tiny scratch transparently shown in the flaw log.",
+  "Giao nhanh, hồ sơ kiểm định rõ ràng. Đáng tiền trong tầm giá.":
+    "Fast shipping and super clear inspection passport. Great value for the price.",
+
+  // =========================================================================
+  // 6. Journal Page, Masthead, Reader Modal, All 5 DB Posts & 3 DB Comments
+  // =========================================================================
+  "HÀ NỘI": "HANOI",
+  "HÀ NỘI · 2026 ·": "HANOI · 2026 ·",
+  "ẤN PHẨM CHUYÊN SÂU": "IN-DEPTH ISSUES",
   "Chuyện đồ cũ & chuẩn kiểm định.": "Thrift Stories & Verification Standards.",
   "Chuyện đồ cũ và quy trình kiểm định": "Thrift Stories & Verification Standards",
+  "Hồ sơ biên tập về thang chấm điểm Cond 12 bước, quy trình đóng gói không rác nhựa và nghệ thuật định giá đấu giá tuần tự.":
+    "Editorial dispatches on our 12-step Cond grading scale, zero-plastic kraft packaging, and the craft of sequential collectible auctions.",
   "Tất cả ấn phẩm": "All Issues",
   "Kiểm định Cond": "Cond Grading",
   "Bền vững": "Sustainability",
   "Đấu giá C2C": "C2C Auctions",
   "Sưu tầm & Blindbox": "Collecting & Blindbox",
+  "Lọc chuyên mục tạp chí": "Filter editorial topics",
   "Đã theo dõi số mới": "Subscribed to Issues",
   "Đăng ký nhận số mới": "Subscribe to New Issues",
+  "Hiện chưa có bài viết nào trong chuyên mục này.":
+    "No editorial stories in this category yet.",
   "Ban Biên Tập H²H": "H²H Editorial Desk",
+  "Ban Biên Tập Hype2Hand": "Hype2Hand Editorial Desk",
+  "Đọc bài tiêu điểm": "Read Cover Story",
+  "Đọc trọn bài": "Read Full Story",
   "Đọc trọn bài viết": "Read Full Story",
   "Đọc ngay": "Read Story",
-  "Đọc bài tiêu điểm": "Read Cover Story",
+  "Thảo luận": "Discussions",
+  "Ấn phẩm 2026": "2026 Issue",
+  "Đóng trình đọc bài viết": "Close article reader",
+  "Thích bài viết": "Like Story",
+  "Chưa có bình luận nào. Hãy chia sẻ góc nhìn của bạn về chủ đề này.":
+    "No comments yet. Share your thoughts on this topic.",
+  "Viết bình luận": "Write a comment",
+  "Chia sẻ nhận xét hoặc câu hỏi của bạn…": "Share your thoughts or questions…",
+  "Gửi": "Post",
+  "Không tải được bình luận.": "Unable to load comments.",
+  "Đăng nhập để thích bài viết.": "Sign in to like this story.",
+  "Không thể cập nhật lượt thích.": "Unable to update like.",
+  "Đăng nhập để đăng ký nhận bài mới.": "Sign in to subscribe to new issues.",
+  "Không thể cập nhật đăng ký.": "Unable to update subscription.",
+  "Đăng nhập để gửi bình luận.": "Sign in to post a comment.",
+  "Bình luận cần ít nhất 2 ký tự hiển thị.": "Comment must be at least 2 characters.",
+  "Không thể gửi bình luận.": "Unable to post comment.",
 
-  // Policies Center & 3D Trust Shield
+  // All 5 Journal Posts (DB journal_posts.title & body)
+  "Cond 9/10 nghĩa là gì?": "What Does Cond 9/10 Really Mean?",
+  "Cond là thang điểm tình trạng được H²H dùng để mô tả món đồ cũ. Điểm càng cao thì hao mòn càng ít. Mỗi tin đăng đều kèm ảnh thật, mô tả khuyết điểm và số đo thực tế để người mua so sánh trước khi quyết định.":
+    "Cond is the condition grading scale H²H uses to describe pre-loved pieces. The higher the score, the lighter the wear. Every listing includes real studio photos, a transparent flaw log, and verified physical measurements so buyers can decide with complete clarity.",
+  "Đóng gói một món đồ cũ mà không tạo thêm rác":
+    "Packaging a Secondhand Find Without Creating Extra Waste",
+  "H²H dùng hộp kraft tái chế, giấy gói từ tồn kho và tem niêm phong có mã kiểm định. Mục tiêu là bảo vệ món đồ trên đường vận chuyển mà vẫn giữ số lớp vật liệu ở mức tối thiểu.":
+    "H²H uses 100% recycled kraft cartons, deadstock wrapping paper, and tamper-evident QR verification seals. Our goal is to keep every piece protected in transit while minimizing packaging layers and eliminating single-use plastic.",
+  "Đấu giá tuần tự: vì sao mỗi lô chỉ mở một lần?":
+    "Sequential Auctions: Why Every Lot Opens Only Once",
+  "Phòng đấu giá H²H mở từng lô theo thứ tự. Người thắng lô trước hoàn tất cọc sản phẩm rồi phòng mới chuyển sang lô kế tiếp. Cách làm này giữ nhịp phiên rõ ràng và tránh việc người mua phải theo dõi quá nhiều lô cùng lúc.":
+    "H²H auction rooms open one lot at a time in sequence. Once the winning bidder settles the lot deposit, the room advances cleanly to the next lot—keeping the floor focused so collectors never have to juggle competing timers at once.",
+  "Bên trong một hộp Blindbox H²H có gì?": "What's Inside an H²H Curated Blindbox?",
+  "Mỗi hộp là một món đồ cũ hoặc tái chế đã được phân hạng, vệ sinh và niêm phong. Tỷ lệ nhận từng nhóm vật phẩm được công bố ngay trên trang sản phẩm, và mọi hộp đều có thẻ kiểm định đi kèm.":
+    "Every box holds a Cond-graded, UV-sanitized pre-loved or upcycled find sealed in recycled kraft. Drop odds for every product tier are disclosed upfront on the storefront, and every box arrives with a verification passport and Lucky 64 card.",
+  "Chuyện đồ cũ: chiếc áo khoác đi qua ba vòng đời":
+    "Thrift Chronicles: The Workwear Jacket Across Three Lifetimes",
+  "Một chiếc áo workwear cũ có thể đi từ tủ đồ của người đầu tiên, qua xưởng kiểm định H²H, đến tủ đồ của người thứ hai. Điều làm nên khác biệt không phải tuổi món đồ mà là hồ sơ kiểm định đi kèm: tình trạng, số đo, khuyết điểm và cách vệ sinh.":
+    "A vintage workwear jacket can travel from its first owner's closet, through the H²H verification lab, and into its next life. What sets it apart isn't its age—it's the complete inspection dossier accompanying it: condition grade, true measurements, flaw notes, and sanitization history.",
+
+  // All 3 Journal Comments (DB journal_comments.body)
+  "Bài viết rất rõ, mình thích cách H²H công khai khuyết điểm thay vì che đi.":
+    "Super clear breakdown—I love how H²H discloses flaws upfront instead of hiding them.",
+  "Đọc xong mới hiểu vì sao nên xem kỹ phần Cond và ảnh thật trước khi mua.":
+    "Reading this really showed why checking the Cond grade and macro photos matters before buying.",
+  "Mong có thêm bài về cách bảo quản đồ vintage sau khi nhận hàng.":
+    "Would love a follow-up guide on caring for vintage pieces once they arrive!",
+
+  // =========================================================================
+  // 7. PoliciesCenter & TrustShield3DStage (100% Complete Coverage)
+  // =========================================================================
   "HYPE2HAND TRUST & SAFETY · NĐ 117/2025 · LUẬT 91/2025":
     "HYPE2HAND TRUST & SAFETY · DECREE 117/2025 · LAW 91/2025",
   "An toàn giao dịch, kiểm định 12 bước & bảo chứng 3D minh bạch.":
@@ -290,12 +783,16 @@ const EXACT_MAP: Record<string, string> = {
   "Mọi đơn hàng Blindbox B2C, Sàn đồ cũ và Phòng đấu giá C2C đều vận hành dưới cùng một lá chắn bảo vệ: khóa tiền Escrow 48 giờ, công khai lỗi thực tế và hoàn 100% khi sai cam kết.":
     "Every B2C Blindbox, Marketplace order, and C2C Auction runs under one unified shield: 48-hour Escrow hold, upfront flaw disclosure, and 100% refund when promises aren't met.",
   "Khám phá sàn đồ cũ": "Explore Marketplace",
+  "Mục lục chính sách an toàn": "Trust & safety sections",
+  "Bốn cam kết cốt lõi": "Four core trust pillars",
   "Escrow 48h & Phí": "48h Escrow & Fees",
   "Kiểm định 12 bước": "12-Step Inspection",
   "Thang chấm Cond": "Cond Grading Scale",
   "Hoàn tiền & Tranh chấp": "Refunds & Disputes",
   "Bảo mật & Pháp lý": "Security & Legal",
   "Hỏi đáp nhanh": "Quick FAQ",
+
+  // TrustShield3DStage
   "3D Vault · Khóa bảo chứng 48h": "3D Vault · 48h Escrow Shield",
   "Tạm giữ tiền an toàn cho tới khi đối chiếu thực tế.":
     "Funds stay safely locked until you inspect the physical item.",
@@ -307,7 +804,13 @@ const EXACT_MAP: Record<string, string> = {
   "3D Cipher · PBKDF2-SHA256 & TLS": "3D Cipher · PBKDF2-SHA256 & TLS",
   "Bảo vệ dữ liệu cá nhân & chống gian lận đấu giá.":
     "Personal data encryption & anti-shill auction integrity.",
+  "Đặt lại góc xoay khiên 3D": "Reset 3D shield camera angle",
+  "Linh vật HypeFox kiểm định 12 bước": "HypeFox 12-step verification mascot",
+  "Mô hình khiên bảo mật Escrow 3D xoay 360 độ": "Interactive 360-degree 3D Escrow security shield",
+  "Chế độ hiển thị khiên 3D": "3D shield visualization mode",
   "Kéo xoay 360°": "Drag 360°",
+
+  // Trust KPIs
   "48 Giờ": "48 Hours",
   "Tạm giữ tiền Escrow": "Escrow Funds Hold",
   "Tiền đơn C2C & đấu giá được khóa an toàn để bạn đối chiếu hàng thực tế trước khi giải ngân.":
@@ -323,64 +826,302 @@ const EXACT_MAP: Record<string, string> = {
   "Khấu trừ thuế minh bạch": "Transparent Tax Withholding",
   "Tự động kê khai & khấu trừ thuế người bán đúng quy định Nghị định 117/2025/NĐ-CP.":
     "Automatic seller tax filing & 1.5% withholding under Decree 117/2025/ND-CP.",
+
+  // Escrow 4-Step Flow
   "Cơ chế bảo chứng dòng tiền": "Escrow Flow & Fee Architecture",
-  "Hành trình tiền Escrow 48h & Bộ tính thuế tự động":
-    "48h Escrow Journey & Live Tax Simulator",
-  "Bấm vào từng bước để xem quyền lợi của người mua, trách nhiệm người bán và tính thử tiền thực nhận C2C.":
-    "Click any step to inspect buyer protections, seller duties, and estimate C2C net payout.",
+  "Quy trình thanh toán & Escrow 48 giờ tương tác":
+    "Interactive 48-Hour Payment & Escrow Flow",
+  "Bấm chọn từng bước để xem trực quan 3D ai đang giữ tiền cùng quyền lợi của người mua & người bán.":
+    "Select each step to visualize in 3D who holds the funds alongside buyer & seller safeguards.",
+  "Các bước thanh toán Escrow": "Escrow payment steps",
   "Xác nhận đơn & niêm phong": "Order Confirmed & Sealed",
+  "Hệ thống Hype2Hand": "Hype2Hand System",
+  "Niêm phong hộp Kraft & tem QR định danh": "Kraft box sealing & QR passport tag",
+  "Xem đủ ảnh lỗi thực tế, điểm Cond và phí vận chuyển (miễn phí từ 500.001₫).":
+    "Review full flaw photos, Cond grade, and shipping fee (free above 500,000₫).",
+  "Đóng gói bằng hộp Kraft tái chế, giữ nguyên tem QR niêm phong trước khi giao vận chuyển.":
+    "Pack in recycled Kraft boxes and preserve the tamper-evident QR seal prior to carrier pickup.",
+  "Người mua chọn Ví H²H, COD hoặc VietQR. Hệ thống khóa số lượng tồn kho theo phiên để tránh đặt trùng món độc bản.":
+    "Buyers choose H²H Wallet, COD, or VietQR. Inventory locks atomically to prevent double-purchasing one-of-a-kind finds.",
   "Khóa tiền trong kho Escrow": "Funds Locked in Escrow Vault",
+  "Tài khoản bảo chứng Escrow": "Escrow Vault Account",
+  "Bảo chứng dòng tiền & đấu giá minh bạch": "Protected payment custody & fair bidding",
+  "Người bán chưa thể rút tiền khi hàng còn đang vận chuyển — loại bỏ rủi ro ôm tiền.":
+    "Sellers cannot withdraw funds while items are in transit—eliminating non-delivery risk.",
+  "Được đảm bảo người mua đã thanh toán/đặt cọc hợp lệ trước khi gửi món đồ giá trị cao.":
+    "Sellers receive confirmed payment/deposit assurance before dispatching high-value collectibles.",
+  "Với đơn Ví H²H & đơn thắng đấu giá C2C, tiền được tách riêng bằng cơ chế row-level locking cho tới khi bàn giao thành công.":
+    "For H²H Wallet and C2C winning auction orders, funds are segregated with row-level locking until physical handover succeeds.",
   "48 giờ kiểm tra & đối chiếu QR": "48h Physical & QR Inspection",
-  "Giải ngân tự động hoặc Hoàn 100%": "Auto Release or 100% Refund",
+  "Người mua kiểm nghiệm thực tế": "Buyer Physical Verification",
+  "Đối chiếu tình trạng & số đo thực tế trong 48h":
+    "Verify physical condition & measurements within 48h",
+  "Quét tem QR Passport đối chiếu hồ sơ 12 bước; có 48 giờ bấm khiếu nại ngay nếu sai mô tả.":
+    "Scan the QR Passport to match the 12-step report; file an instant dispute within 48h if mismatched.",
+  "Hồ sơ kiểm định gốc & ảnh chụp trước đóng gói bảo vệ người bán trước khiếu nại sai sự thật.":
+    "Original inspection logs and pre-packing photos shield sellers from false disputes.",
+  "Đồng hồ 48 giờ chỉ bắt đầu chạy sau khi đơn vị vận chuyển xác nhận giao hàng thành công đến tay người mua.":
+    "The 48-hour clock only starts once the carrier confirms physical delivery to the buyer.",
+  "Giải ngân & khấu trừ thuế 1,5%": "Payout & 1.5% Tax Withholding",
+  "Tự động chuyển Ví Người bán": "Auto-Transfer to Seller Wallet",
+  "Hoàn tất giải ngân & chứng từ thuế NĐ 117/2025":
+    "Completed payout & Decree 117/2025 tax voucher",
+  "Nhận chứng từ giao dịch minh bạch và mở quyền đánh giá xác thực (Verified Buyer Review).":
+    "Receive a verified transaction receipt and unlock Verified Buyer Review access.",
+  "Nhận tự động 98,5% tiền hàng về Ví H²H kèm chứng từ khấu trừ thuế theo NĐ 117/2025/NĐ-CP.":
+    "Automatically receive 98.5% net proceeds to H²H Wallet along with Decree 117/2025/ND-CP tax documentation.",
+  "Hết 48 giờ không có tranh chấp (hoặc ngay khi người mua xác nhận hài lòng), tiền giải ngân tức thì và hoàn 100% cọc cho người không thắng phiên.":
+    "Once 48 hours pass dispute-free (or upon buyer confirmation), funds release instantly and 100% of deposits refund to non-winning bidders.",
+  "Quyền lợi người mua": "Buyer Protection",
+  "Bảo vệ người bán": "Seller Protection",
+  "Bảo vệ người mua": "Buyer Protection",
+
+  // Escrow Tax Simulator
   "Tính thử phí & thuế C2C": "C2C Fee & Tax Simulator",
-  "Giá bán dự kiến": "Estimated Sale Price",
-  "Giá trị giao dịch": "Order Amount",
-  "Phí nền tảng H²H": "H²H Platform Fee",
-  "Thuế khấu trừ (1,5%)": "Tax Withholding (1.5%)",
-  "Thực nhận về Ví H²H": "Net Payout to H²H Wallet",
-  "Đóng gói 3D & Kiểm định chuẩn": "3D Packaging & Lab Inspection",
-  "Quy trình 12 bước kiểm định & vệ sinh UV": "12-Step Inspection & UV Sanitization",
-  "Mỗi món đồ đều được đo đạc, soi cận cảnh, khử khuẩn UV-C và cấp QR Passport trước khi lên sàn.":
-    "Every piece is measured, macro-inspected, UV-C sanitized, and issued a QR Passport.",
-  "Thang chấm điểm tình trạng Cond": "Condition (Cond) Grading Scale",
-  "Chọn cấp độ để xem ảnh mẫu 3D, mức độ hoàn thiện và tiêu chuẩn công khai lỗi.":
-    "Select a grade to preview 3D studio specimens, integrity bar, and flaw-disclosure standards.",
-  "Độ hoàn thiện ngoại quan": "Cosmetic Integrity",
-  "Hoàn tiền 100% & Giải quyết tranh chấp": "100% Refund SLA & Dispute Resolution",
+  "NĐ 117/2025": "Decree 117/2025",
+  "Giá trị món hàng giả định": "Simulated Item Value",
+  "Miễn phí (đơn > 500k)": "Free (orders > 500k)",
+  "Người mua thanh toán": "Buyer Pays",
+  "Khấu trừ thuế người bán (1,5%)": "Seller Tax Withholding (1.5%)",
+  "Thực nhận Ví Người bán (sau 48h)": "Seller Net Payout (after 48h)",
+
+  // 12-Step Inspection Section
+  "Hồ sơ HypeVerified": "HypeVerified Dossier",
+  "Quy trình kiểm định vật lý 12 bước": "12-Step Physical Inspection Process",
+  "Mọi món đồ cũ trước khi vào hộp Blindbox hoặc lên sàn kiểm định đều vượt qua 4 giai đoạn bắt buộc.":
+    "Every pre-loved item passes four mandatory lab stages before entering a Blindbox or verified storefront.",
+  "Hộp Kraft Hype2Hand Checked and Sanitized 3D":
+    "3D Hype2Hand Checked and Sanitized Kraft Box",
+  "Đóng gói Kraft tái chế · Tem Checked & Sanitized":
+    "Recycled Kraft Packaging · Checked & Sanitized Seal",
+  "Linh vật HypeFox kiểm định kính lúp 12 bước":
+    "HypeFox Mascot with 12-Step Inspection Loupe",
+  "Cáo Kiểm Định H²H · Kính lúp 12 bước & QR Passport":
+    "H²H Inspector Fox · 12-Step Loupe & QR Passport",
+  "Giai đoạn 1 · Bước 01–03": "Phase 1 · Steps 01–03",
+  "Xác thực nguồn gốc & cấu trúc": "Authenticity & Structural Check",
+  "Kiểm tra nhãn mác thương hiệu, chất liệu vải/kim loại/gốm và font chữ tem gốc.":
+    "Inspect brand labels, fabric/metal/ceramic composition, and original tag typography.",
+  "Đối chiếu số Serial / IMEI / mã lô sản xuất với đồ công nghệ retro & đồng hồ.":
+    "Cross-check serial numbers, IMEI, and batch codes on retro electronics & vintage watches.",
+  "Kiểm tra cấu trúc khung, khóa kéo, đường may chịu lực và linh kiện nguyên bản.":
+    "Verify structural frame integrity, zippers, stress stitching, and original hardware.",
+  "Giai đoạn 2 · Bước 04–06": "Phase 2 · Steps 04–06",
+  "Đo thực tế & công khai khuyết điểm": "True Measurements & Flaw Logging",
+  "Đo kích thước thực bằng thước chuẩn (vai, ngực, dài áo, size chân hoặc kích thước mm).":
+    "Record exact physical dimensions (shoulder, chest, length, EU shoe size, or millimeter specs).",
+  "Chụp ảnh cận cảnh dưới ánh sáng trung tính mọi vết sờn, xước dăm hoặc dấu thời gian.":
+    "Capture neutral-lit macro photos of every scuff, hairline scratch, or sign of wear.",
+  "Ghi nhận minh bạch vào mục Công khai khuyết điểm ngay trên trang sản phẩm.":
+    "Publish transparent findings in the Upfront Flaw Disclosure panel on every listing.",
+  "Giai đoạn 3 · Bước 07–09": "Phase 3 · Steps 07–09",
+  "Vệ sinh chuyên sâu & khử khuẩn UV": "Deep Cleaning & UV-C Sanitization",
+  "Làm sạch bề mặt phù hợp từng chất liệu (hấp hơi nước, giặt khô, vệ sinh tiếp điểm mạch).":
+    "Apply material-safe restoration (steam press, dry cleaning, IPA circuit contact cleaning).",
+  "Khử mùi và chiếu tia UV-C tiêu chuẩn để sản phẩm sẵn sàng sử dụng ngay khi mở hộp.":
+    "Deodorize and sterilize under UV-C lamps so every item arrives ready to wear or use.",
+  "Chấm điểm cuối cùng theo thang Grade S / A / B hoặc nhóm Đồ Tái Chế (Upcycled).":
+    "Assign final certification across Grade S / A / B or Upcycled Craft tiers.",
+  "Giai đoạn 4 · Bước 10–12": "Phase 4 · Steps 10–12",
+  "Niêm phong Kraft & phát hành QR": "Kraft Sealing & QR Passport Issue",
+  "Đóng gói 100% hộp giấy Kraft tái chế + giấy chèn chống sốc, không dùng màng co nhựa.":
+    "Pack in 100% recycled Kraft cartons with shock-safe paper fill—zero plastic wrap.",
+  "Dán tem niêm phong 1 lần tích hợp QR Passport liên kết thẳng hồ sơ kiểm định.":
+    "Apply a single-use tamper seal linking via QR Passport directly to the lab dossier.",
+  "Lưu ảnh đối chiếu trước xuất kho để làm bằng chứng xử lý tranh chấp trong 24 giờ.":
+    "Archive pre-dispatch studio photos as immutable evidence for 24-hour dispute resolution.",
+
+  // Interactive Cond Scale Explorer
+  "Chuẩn minh bạch tình trạng": "Condition Transparency Standard",
+  "Tra cứu thang điểm Cond 3D": "Interactive 3D Cond Scale Explorer",
+  "Chọn từng hạng điểm để xem mẫu đối chiếu 3D và tiêu chuẩn hao mòn tương ứng.":
+    "Select any grade to inspect 3D studio specimens and exact wear allowances.",
+  "Chọn hạng tình trạng Cond": "Select Cond condition grade",
+  "Mức độ hao mòn cho phép": "Permitted Wear Criteria",
+  "Phù hợp với": "Best Suited For",
+  "Độc bản": "1-of-1",
+  "Mẫu trưng bày 3D chuẩn Grade S · Bề mặt như mới":
+    "Grade S 3D Studio Specimen · Near-Mint Surface",
+  "Gần như mới · Sưu tầm trưng bày": "Near-Mint · Display Collector Grade",
+  "Không vết rách, không ố, bề mặt sắc nét; có thể chỉ thiếu hộp gốc hoặc có dấu lưu trữ cực nhỏ dưới kính lúp.":
+    "Zero tears, zero stains, crisp finish; may lack original box or show microscopic storage marks under magnification.",
+  "Phù hợp làm quà tặng, đồ sưu tầm hiếm và các phiên đấu giá C2C giá trị cao.":
+    "Ideal for gifting, rare archive collecting, and high-value C2C auctions.",
+  "Hoàn 100% trong 48h nếu thực tế thấp hơn chuẩn 9.5/10 hoặc sai lệch ảnh cận cảnh.":
+    "100% refund within 48h if physical condition falls below 9.5/10 or differs from macro photos.",
+  "Mẫu máy ảnh 3D chuẩn Grade A · Giữ gìn rất đẹp":
+    "Grade A 3D Camera Specimen · Well-Preserved",
+  "Rất đẹp · Đã dùng giữ gìn": "Excellent · Gently Pre-Loved",
+  "Dấu sử dụng rất nhẹ và đồng đều (phai wash tự nhiên hoặc xước hairline khó thấy ở khoảng cách 50cm).":
+    "Light, even signs of use (natural wash fade or faint hairline marks invisible at 50cm).",
+  "Lựa chọn cân bằng nhất giữa ngoại hình xuất sắc và mức giá tiết kiệm 40–65% so với hàng mới.":
+    "Best balance of crisp appearance and 40–65% savings versus brand-new retail.",
+  "Công khai đủ ảnh vết nhỏ trước khi mua · Bảo vệ Escrow 48h & hoàn lỗi ẩn 7 ngày (Blindbox).":
+    "All minor marks photographed upfront · 48h Escrow shield & 7-day hidden-flaw refund (Blindbox).",
+  "Mẫu máy game Retro 3D chuẩn Grade B · Đậm patina":
+    "Grade B 3D Retro Handheld Specimen · Rich Patina",
+  "Đậm chất Vintage · Hoạt động hoàn hảo": "Authentic Vintage Patina · 100% Functional",
+  "Có patina cổ điển rõ nét theo năm tháng (mòn gờ nhẹ, sờn viền denim), kết cấu & công năng hoạt động 100%.":
+    "Distinct vintage patina from honest use (light edge rub or denim fade), with 100% intact structure and function.",
+  "Dành cho người chuộng thẩm mỹ retro đích thực, giá dễ tiếp cận và bền bỉ sử dụng hằng ngày.":
+    "Made for lovers of genuine retro character at accessible everyday prices.",
+  "Mọi điểm hao mòn đều được đánh dấu rõ trong phần Ghi nhận khuyết điểm.":
+    "Every wear spot is clearly noted inside the Upfront Flaw Disclosure section.",
+  "Mẫu gốm di sản 3D chuẩn Upcycled · Chế tác độc bản":
+    "Upcycled 3D Heritage Ceramic Specimen · One-of-a-Kind Craft",
+  "Chế tác tái sinh thủ công · Duy nhất 1 bản": "Handcrafted Reborn Piece · Strictly 1-of-1",
+  "Phục chế hoặc tái tạo từ vật liệu denim, da, bạc, gốm cũ bởi nghệ nhân; mỗi món có họa tiết không trùng lặp.":
+    "Artisan-restored or reworked from salvaged denim, leather, silver, or ceramics; no two pieces share the same grain.",
+  "Người sưu tầm cá tính, ưu tiên thời trang tuần hoàn và giá trị thủ công độc bản.":
+    "For individuality-driven collectors prioritizing circular fashion and artisan craft.",
+  "Kiểm tra độ bền mối ghép & an toàn tiếp xúc trước khi gắn tem HypeVerified.":
+    "Joint durability and skin-safe finish tested prior to HypeVerified sealing.",
+
+  // Refund & Dispute Matrix
+  "Minh họa 3D mở hộp Blindbox được bảo vệ hoàn tiền 7 ngày":
+    "3D illustration of Blindbox unboxing protected by 7-day refund policy",
+  "Quay clip mở kiện · Hoàn tiền thẳng về Ví H²H":
+    "Film your unboxing · Instant refund straight to H²H Wallet",
+  "Chính sách đổi trả & hoàn tiền": "Returns & Refund Policy",
+  "Khung thời hạn bảo vệ & SLA xử lý tranh chấp":
+    "Protection Windows & Dispute Resolution SLA",
+  "48 GIỜ · C2C": "48 HOURS · C2C",
+  "Sai mô tả / nghi giả": "Not as Described / Authenticity",
+  "Mở khiếu nại kèm video nguyên tem QR trong 48h từ lúc nhận hàng. Tiền Escrow đóng băng ngay lập tức.":
+    "Open a claim with an intact QR-seal unboxing video within 48h of delivery. Escrow funds freeze immediately.",
+  "7 NGÀY · B2C": "7 DAYS · B2C",
+  "Hoàn 100% lỗi ẩn": "100% Hidden-Flaw Refund",
+  "Áp dụng với Blindbox nếu phát hiện vết rách, ố bẩn hoặc lỗi kỹ thuật chưa ghi nhận trước khi đóng hộp.":
+    "Covers B2C Blindboxes if undisclosed tears, stains, or functional defects appear upon opening.",
+  "SLA ≤ 24 GIỜ": "SLA ≤ 24 HOURS",
+  "Đối chiếu ảnh kho": "Warehouse Photo Audit",
+  "Vận hành đối chiếu hồ sơ kiểm định 12 bước với clip mở kiện để chốt hoàn tiền minh bạch trong 24 giờ.":
+    "Operations cross-checks the 12-step pre-dispatch dossier against your unboxing clip to settle refunds within 24 hours.",
+
+  // Security & Privacy Architecture (including split inline fragments!)
   "Bảo mật hệ thống & Quyền riêng tư": "System Security & Privacy Rights",
   "Hạ tầng kỹ thuật & tuân thủ Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15":
     "Technical Infrastructure & Personal Data Protection Law 91/2025/QH15",
-  "Câu hỏi thường gặp": "Frequently Asked Questions",
-  "Tìm nhanh theo từ khóa: Escrow, thuế, hoàn tiền, QR…":
-    "Quick search: Escrow, tax, refund, QR…",
+  "Linh vật HypeFox Lưu Trữ Bảo Mật trong vòng lăng kính 3D":
+    "HypeFox Security Archivist Mascot inside 3D holographic prism ring",
+  "Kho lưu trữ mã hóa & Nhật ký kiểm toán": "Encrypted Vault & Immutable Audit Trail",
+  "An toàn tài khoản & chống gian lận": "Account Security & Anti-Fraud Controls",
+  "Mã hóa toàn bộ đường truyền": "End-to-end transport encryption via",
+  ", băm mật khẩu": ", password hashing with",
+  "kèm salt ngẫu nhiên và phiên token giới hạn thời gian.":
+    "using random salts and time-limited session tokens.",
+  "Khóa giao dịch ví ở mức dòng dữ liệu (": "Wallet ledger protected with database",
+  "), chống ghi đúp bằng khóa idempotency và tự động chặn người bán tự đấu giá món hàng của chính mình.":
+    "), idempotency keys preventing double charges, and automatic anti-shill bidding protection.",
+  "Phân quyền tối thiểu theo vai trò (": "Least-privilege role-based access (",
+  ") kèm nhật ký kiểm toán mọi thao tác duyệt tin và xuất nhập kho.":
+    ") with full audit trails on every moderation decision and stock adjustment.",
+  "Quyền kiểm soát dữ liệu cá nhân (Luật 91/2025/QH15)":
+    "Personal Data Rights (Law 91/2025/QH15)",
+  "Hype2Hand chỉ thu thập dữ liệu tối thiểu cho vận chuyển, thanh toán và nghĩa vụ thuế — cam kết":
+    "Hype2Hand collects only minimal data needed for shipping, payments, and tax compliance — pledged",
+  "không bán dữ liệu khách hàng cho bên thứ ba":
+    "never to sell customer data to third parties",
+  "Quyền xem & trích xuất hồ sơ": "Right to access & export data",
+  "Quyền chỉnh sửa thông tin": "Right to rectify information",
+  "Quyền rút đồng ý tiếp thị": "Right to withdraw marketing consent",
+  "Quyền yêu cầu xóa dữ liệu": "Right to request data deletion",
 
-  // Account & Checkout & Auth
+  // FAQ Section (all 6 Q&As)
+  "Giải đáp thực tế": "Practical Answers",
+  "Câu hỏi thường gặp về an toàn & chính sách": "Frequently Asked Trust & Policy Questions",
+  "Câu hỏi thường gặp": "Frequently Asked Questions",
+  "Tìm câu hỏi chính sách": "Search policy questions",
+  "Tìm: hoàn cọc, thuế, video…": "Search: refund, tax, video…",
+  "Khi nhận hàng cần quay video mở kiện như thế nào để được bảo vệ Escrow 48h?":
+    "How should I record an unboxing video to stay covered by 48h Escrow?",
+  "Bạn chỉ cần quay liền mạch 1 clip ngắn từ lúc hộp Kraft còn nguyên tem niêm phong QR đến khi mở ra kiểm tra bề mặt món đồ. Nếu phát hiện sai mô tả, sai số đo hoặc hư hại vận chuyển, gửi clip trong mục Tài khoản trong vòng 48 giờ để được xử lý trong 24 giờ.":
+    "Simply film one continuous short clip starting from the intact QR-sealed Kraft box through opening and inspecting the item. If you find any mismatch, wrong measurement, or transit damage, submit the clip under Account within 48 hours for 24-hour resolution.",
+  "Nếu tham gia phòng đấu giá nhưng không thắng lô nào thì bao lâu nhận lại tiền cọc?":
+    "If I join an auction room and don't win any lot, how soon is my deposit refunded?",
+  "Ngay khi phòng đấu giá kết thúc, nếu bạn không thắng bất kỳ lô nào, 100% tiền cọc vào phòng sẽ được mở nút hoàn tự động về Ví H²H (hoặc dùng lại ngay cho phiên khác). Nếu dùng Free Session Pass từ Blindbox, bạn không cần cọc đồng nào.":
+    "As soon as the auction room closes without a winning bid, 100% of your room entry deposit becomes immediately refundable to your H²H Wallet (or reusable for another room). If you entered with a Blindbox Free Session Pass, zero deposit is required.",
+  "Thuế 1,5% theo Nghị định 117/2025/NĐ-CP tính cho người mua hay người bán?":
+    "Does the 1.5% tax under Decree 117/2025/ND-CP apply to the buyer or the seller?",
+  "Khoản khấu trừ 1,5% áp dụng trên doanh thu thực nhận của người bán cá nhân trong giao dịch C2C khi tiền Escrow được giải ngân. Người mua chỉ trả đúng giá niêm yết (hoặc giá thắng đấu giá) cộng phí vận chuyển nếu đơn từ 500.000₫ trở xuống.":
+    "The 1.5% withholding applies solely to individual sellers' C2C proceeds upon Escrow payout. Buyers only pay the listed (or winning bid) price plus standard shipping on orders of 500,000₫ or less.",
+  "Đơn mua Blindbox B2C mở ra chưa hợp gu thì có bán lại được không?":
+    "If my B2C Blindbox item isn't my style, can I resell it on the platform?",
+  "Có. Với món đồ đạt chuẩn và còn tem QR HypeVerified, bạn có thể đăng bán lại trực tiếp trên Sàn đồ cũ C2C ngay trong trang Tài khoản chỉ bằng một chạm, không cần chụp kiểm định lại từ đầu.":
+    "Yes. As long as the item keeps its HypeVerified QR tag intact, you can relist it directly onto the C2C Marketplace in one tap from your Account page without repeating the full inspection.",
+  "Hype2Hand bảo vệ dữ liệu cá nhân theo Luật 91/2025/QH15 ra sao?":
+    "How does Hype2Hand protect personal data under Law 91/2025/QH15?",
+  "Chúng tôi chỉ thu thập thông tin tối thiểu cho vận chuyển, thanh toán và nghĩa vụ thuế; mã hóa toàn bộ truyền tải bằng HTTPS/TLS và băm mật khẩu bằng PBKDF2-SHA256 kèm salt ngẫu nhiên. Bạn có toàn quyền xem, chỉnh sửa, rút đồng ý tiếp thị hoặc yêu cầu xóa dữ liệu bất kỳ lúc nào.":
+    "We collect only the minimum data needed for fulfillment, payments, and tax compliance; all traffic is encrypted with HTTPS/TLS and passwords are hashed using PBKDF2-SHA256 with random salts. You may access, edit, opt out, or delete your data anytime.",
+  "Tại sao chỉ người đã mua mới được viết đánh giá trên Sàn đồ cũ?":
+    "Why can only verified buyers leave reviews on the Marketplace?",
+  "Để loại bỏ đánh giá ảo và seeding, hệ thống khóa quyền đánh giá sao gắn liền với đơn hàng đã hoàn tất thực tế của tài khoản đó (Verified Buyer Review).":
+    "To eliminate fake reviews and astroturfing, rating privileges are strictly tied to completed orders from that account (Verified Buyer Review).",
+
+  // =========================================================================
+  // 8. Account, Auth, Checkout, Admin, API Errors & Wallet Ledger
+  // =========================================================================
   "Tài khoản Hype2Hand": "Hype2Hand Account",
   "Tạo tài khoản mới": "Create New Account",
+  "Đóng hộp thoại đăng nhập": "Close sign-in dialog",
   "Tên hiển thị": "Display Name",
+  "Nguyễn Văn A": "Alex Nguyen",
+  "Nguyễn Minh Anh": "Minh Anh Nguyen",
   "Mật khẩu": "Password",
   "Tối thiểu 8 ký tự": "Minimum 8 characters",
+  "Ẩn mật khẩu": "Hide password",
+  "Hiện mật khẩu": "Show password",
   "Cho phép dán mật khẩu từ trình quản lý mật khẩu.":
     "Password manager paste is fully supported.",
   "Đang xác thực…": "Authenticating…",
   "Tạo tài khoản": "Create Account",
   "Chưa có tài khoản? Tạo tài khoản mới": "New here? Create an account",
   "Đã có tài khoản? Quay lại đăng nhập": "Already have an account? Sign in",
+  "Tên hiển thị cần ít nhất 2 ký tự.": "Display name must be at least 2 characters.",
+  "Nhập địa chỉ email hợp lệ có ký tự @.": "Enter a valid email address containing @.",
+  "Mật khẩu cần tối thiểu 8 ký tự.": "Password must be at least 8 characters.",
+  "Không thể xác thực tài khoản.": "Unable to authenticate account.",
+
+  // Account Page
+  "Đang kiểm tra phiên đăng nhập…": "Checking sign-in session…",
+  "Ví H²H & Lịch sử đơn hàng": "H²H Wallet & Order History",
+  "Đăng nhập để quản lý số dư ví, vé đấu giá miễn phí, lịch sử mua sắm và hồ sơ đăng bán C2C.":
+    "Sign in to manage your wallet balance, free auction passes, order history, and C2C seller profile.",
   "Tài khoản thành viên": "Member Account",
+  "Thành viên Hype2Hand": "Hype2Hand Member",
   "Ví Hype2Hand": "Hype2Hand Wallet",
   "Nạp demo 200.000₫": "Top-up 200,000₫ Demo",
   "Rút 100.000₫ (0₫ phí)": "Withdraw 100,000₫ (0₫ fee)",
   "Kênh người bán C2C": "C2C Seller Studio",
   "Đăng ký bán lại món đồ cũ": "Register to Resell Secondhand",
-  "Thanh toán & Bảo vệ Escrow 48h": "Checkout & 48h Escrow Protection",
-  "Hoàn tất đơn hàng của bạn": "Complete Your Order",
-  "Chưa có sản phẩm nào trong giỏ hàng": "Your cart is currently empty",
-  "1. Thông tin giao hàng": "1. Shipping Information",
-  "2. Phương thức thanh toán": "2. Payment Method",
-  "Tóm tắt đơn hàng": "Order Summary",
+  "Đưa sản phẩm Blindbox chưa hợp gu hoặc đồ sưu tầm của bạn lên sàn kiểm định Hype2Hand với phí sàn 12% GMV (bao gồm kiểm định & Escrow 48h).":
+    "List unwanted Blindbox finds or rare collectibles on the verified Hype2Hand floor at 12% GMV fee (includes 12-step inspection & 48h Escrow).",
+  "Hồ sơ người bán đã gửi": "Seller Application Submitted",
+  "Gửi hồ sơ đăng bán C2C": "Submit C2C Seller Application",
+  "Đã gửi hồ sơ đăng bán C2C. Kiểm duyệt viên sẽ xác nhận trong 24 giờ.":
+    "C2C seller profile submitted. A moderator will review within 24 hours.",
+  "Hồ sơ người bán của bạn đã tồn tại trên hệ thống.":
+    "Your seller profile already exists in the system.",
+  "Không thể gửi hồ sơ người bán.": "Unable to submit seller profile.",
+  "Không thể tải dữ liệu tài khoản.": "Unable to load account data.",
+  "Không thể rút tiền.": "Unable to process withdrawal.",
+  "Không thể thanh toán đơn đấu giá.": "Unable to pay auction order.",
+  "Đang tải đơn hàng…": "Loading orders…",
+  "Bạn chưa có đơn hàng nào.": "You have no orders yet.",
+  "Đang tải lịch sử giao dịch…": "Loading transaction ledger…",
+  "Chưa có giao dịch ví nào.": "No wallet transactions yet.",
+  "Nạp tiền vào Ví H²H": "H²H Wallet Top-Up",
+  "Rút tiền từ Ví H²H": "H²H Wallet Withdrawal",
+  "Số dư Ví H²H không đủ": "Insufficient H²H Wallet balance",
+  "Phòng đấu giá chưa kết thúc": "Auction room has not ended yet",
+  "Cần hoàn tất cọc sản phẩm lô thắng trước khi hoàn cọc phiên":
+    "Winning lot deposit must be completed before refunding session deposit",
+
+  // Order & Payment Status Badges
   "Chờ thanh toán": "Pending Payment",
   "Đã thanh toán": "Paid",
   "Đã xác nhận": "Confirmed",
+  "Đang xử lý": "Processing",
   "Sẵn sàng giao": "Ready to Ship",
   "Đang giao": "In Transit",
   "Đã giao": "Delivered",
@@ -390,69 +1131,914 @@ const EXACT_MAP: Record<string, string> = {
   "COD khi nhận": "Cash on Delivery",
   "Đã cọc 10%": "10% Deposited",
   "Chưa trả": "Unpaid",
+  "Đã trả": "Paid",
+  "Đang chờ": "Pending",
+  "Đã hoàn": "Refunded",
+  "Mới": "New",
+  "Như mới": "Like New",
+  "Đã dùng – tốt": "Pre-Owned – Good",
+  "Đã dùng – khá": "Pre-Owned – Fair",
+  "Đã dùng – kém": "Pre-Owned – Worn",
+
+  // Checkout Page
+  "Thanh toán an toàn": "Secure Checkout",
+  "Thanh toán & Bảo vệ Escrow 48h": "Checkout & 48h Escrow Protection",
+  "Hoàn tất đơn hàng của bạn": "Complete Your Order",
+  "Phí vận chuyển chuẩn 30.000₫ và tự động miễn phí cho đơn trên 500.000₫, khớp 100% với hóa đơn hệ thống.":
+    "Standard shipping is 30,000₫ and automatically free on orders over 500,000₫, matching backend invoices 100%.",
+  "Chưa có sản phẩm nào trong giỏ hàng": "Your cart is currently empty",
+  "Thêm một hộp Blindbox hoặc món đồ cũ để tiến hành thanh toán.":
+    "Add a Blindbox or pre-loved item to proceed to checkout.",
+  "Chọn Blindbox": "Browse Blindboxes",
+  "Vui lòng kiểm tra lại thông tin giao hàng:": "Please review your shipping details:",
+  "Nhập họ và tên người nhận (tối thiểu 2 ký tự).":
+    "Enter recipient full name (at least 2 characters).",
+  "Nhập số điện thoại hợp lệ từ 8 đến 15 chữ số.":
+    "Enter a valid phone number between 8 and 15 digits.",
+  "Nhập địa chỉ nhận hàng rõ ràng (đường, phường/quận, thành phố).":
+    "Enter a complete shipping address (street, district, city).",
+  "Vui lòng đăng nhập để hoàn tất đơn hàng.": "Please sign in to complete your order.",
+  "Không thể xử lý đơn hàng. Vui lòng thử lại.": "Unable to process order. Please try again.",
+  "1. Thông tin giao hàng": "1. Shipping Information",
+  "Họ và tên": "Full Name",
+  "Số điện thoại": "Phone Number",
+  "Địa chỉ nhận hàng": "Shipping Address",
+  "Số nhà, đường, quận/huyện, tỉnh/thành phố": "Street address, ward/district, city/province",
+  "2. Phương thức thanh toán": "2. Payment Method",
+  "Ví Hype2Hand (Trừ trực tiếp · Đang hoạt động)": "Hype2Hand Wallet (Instant Debit · Live)",
+  "Đăng nhập để kiểm tra số dư ví của bạn.": "Sign in to check your wallet balance.",
+  "Thanh toán khi nhận hàng — COD (Đang hoạt động)": "Cash on Delivery — COD (Live)",
+  "Thanh toán khi nhận hàng": "Cash on Delivery",
+  "Kiểm tra tem niêm phong và thanh toán cho đơn vị giao hàng.":
+    "Verify the intact tamper seal and pay the courier upon arrival.",
+  "VietQR / Chuyển khoản ngân hàng (Mô phỏng xác nhận demo)":
+    "VietQR / Bank Transfer (Simulated Demo Confirmation)",
+  "Môi trường thử nghiệm xác nhận tự động; MoMo, ZaloPay, thẻ và BNPL kết nối cổng thương mại khi ra mắt chính thức.":
+    "Demo sandbox auto-confirms instantly; MoMo, ZaloPay, cards, and BNPL connect live at public launch.",
+  "Tóm tắt đơn hàng": "Order Summary",
+  "Miễn phí (> 500k)": "Free (> 500k)",
+  "Bảo vệ Escrow 48 giờ sau khi nhận hàng và hoàn tiền 100% trong 7 ngày với lỗi ẩn của Blindbox.":
+    "48-hour Escrow protection upon delivery plus 100% 7-day refund for hidden Blindbox flaws.",
+  "Đang tạo đơn hàng…": "Creating order…",
+  "Xác nhận đặt hàng": "Confirm & Place Order",
+  "Đặt hàng ngay": "Place Order Now",
   "Đơn hàng đã được ghi nhận": "Order Confirmed",
+  "Cảm ơn bạn đã mua sắm tại Hype2Hand. Mọi đơn Blindbox đã tự động kích hoạt Free Session Pass trong Ví H²H của bạn.":
+    "Thank you for shopping at Hype2Hand. Any Blindbox order has automatically credited a Free Session Pass to your H²H Wallet.",
   "Đơn Blindbox B2C": "B2C Blindbox Order",
   "Đơn Sàn đồ cũ": "Marketplace Order",
-  "Miễn phí (> 500k)": "Free (> 500k)",
-  "Đặt hàng ngay": "Place Order Now",
+  "Xem lịch sử đơn hàng": "View Order History",
+
+  // Admin Console
+  "Đang kiểm tra đăng nhập…": "Verifying admin session…",
+  "Hype2Hand · Cổng quản trị": "Hype2Hand · Operations Portal",
+  "Đăng nhập quản trị viên": "Staff Sign In",
+  "Đăng nhập bằng tài khoản ADMIN, SHOP_OPERATOR hoặc MODERATOR để vận hành đơn hàng, kho và duyệt tin đăng.":
+    "Sign in with an ADMIN, SHOP_OPERATOR, or MODERATOR account to manage orders, inventory, and moderation.",
+  "Quay về cửa hàng": "Back to Storefront",
+  "Không đủ quyền truy cập": "Insufficient Permissions",
+  "Về cửa hàng": "Storefront",
+  "Hype2Hand · Điều hành nội bộ": "Hype2Hand · Internal Operations",
+  "Bảng điều khiển vận hành": "Operations Control Console",
+  "Đang tải…": "Loading…",
+  "Làm mới": "Refresh",
+  "Đơn hàng Blindbox": "Blindbox Orders",
+  "Tin đăng chờ duyệt": "Pending Listings",
+  "SKU đang quản lý": "Managed SKUs",
+  "Phân khu quản trị": "Admin console sections",
+  "Đơn hàng": "Orders",
+  "Duyệt tin đăng": "Moderation",
+  "Tồn kho": "Inventory",
+  "Đơn hàng sẵn sàng": "Ready Order",
+  "Chọn đơn sẵn sàng giao (Đã trả / COD)": "Select order ready to ship (Paid / COD)",
+  "Đơn vị vận chuyển": "Carrier",
+  "Mã vận đơn": "Tracking Code",
+  "Tạo vận đơn": "Create Shipment",
+  "Mã đơn": "Order #",
+  "Trạng thái": "Status",
+  "Thanh toán": "Payment",
+  "Tổng tiền": "Total",
+  "Chưa có đơn hàng nào.": "No orders yet.",
+  "Ghi chú kiểm duyệt (tùy chọn — lưu vào AuditEvent)":
+    "Moderation note (optional — logged to AuditEvent)",
+  "Ví dụ: Đã kiểm tra ảnh đường may và nhãn size":
+    "e.g., Verified stitching macro photos and size tag",
+  "Hiện không có tin đăng nào đang chờ kiểm duyệt.":
+    "No listings are currently awaiting moderation.",
+  "Duyệt đăng": "Approve",
+  "Yêu cầu sửa": "Request Changes",
+  "Từ chối": "Reject",
+  "Chọn mã SKU": "Select SKU code",
+  "Chênh lệch (+/-)": "Delta (+/-)",
+  "+5 hoặc -2": "+5 or -2",
+  "Lý do kiểm toán": "Audit Reason",
+  "Kiểm kê kho định kỳ": "Routine inventory audit",
+  "Điều chỉnh tồn kho": "Inventory adjustment",
+  "Cập nhật kho": "Update Stock",
+  "Mã SKU": "SKU Code",
+  "Trên kho": "On Hand",
+  "Đang giữ": "Reserved",
+  "Khả dụng": "Available",
+  "Không tải được dữ liệu quản trị.": "Unable to load admin data.",
+  "Không tạo được vận đơn.": "Unable to create shipment.",
+  "Không cập nhật được tồn kho.": "Unable to adjust stock.",
+  "Đã cập nhật quyết định kiểm duyệt kèm nhật ký kiểm toán.":
+    "Moderation decision saved with audit log entry.",
+  "Không duyệt được tin đăng.": "Unable to review listing.",
+  "Đạt chuẩn kiểm định và hình ảnh": "Meets inspection and photo standards",
+  "Cần bổ sung ảnh cận cảnh khuyết điểm": "Additional macro flaw photos required",
+  "Không đáp ứng chính sách đăng bán": "Does not meet listing guidelines",
+
+  // Seeded Staff & Community Display Names (losslessly restored on EN -> VI)
+  "Quản trị H²H": "H²H Admin",
+  "Vận hành H²H": "H²H Operations",
+  "Kiểm duyệt H²H": "H²H Moderator",
+  "An Nhiên": "An Nhien",
+  "Bảo Bình": "Bao Binh",
+  "Duy Dũng": "Duy Dung",
+  "Linh Trần": "Linh Tran",
+  "Minh Thư": "Minh Thu",
+  "Ngọc Lan": "Ngoc Lan",
+  "Quốc Minh": "Quoc Minh",
+
+  // =========================================================================
+  // 9. ALL 140 Base Product Titles (200 Marketplace + 200 Auction Listings)
+  // =========================================================================
+  // Jewelry & Upcycled Metal (10 + 3 demo + 1 curated auction)
+  "Nhẫn Bạc 925 Tái Chế Sài Gòn": "Saigon Upcycled 925 Sterling Silver Ring",
+  "Dây Chuyền Mặt Đồng Hồ Cơ Hỏng": "Salvaged Mechanical Watch-Face Pendant Necklace",
+  "Khuyên Tai Thủy Tinh Biển Mài Mòn": "Tumbled Sea-Glass Drop Earrings",
+  "Vòng Tay Xích Xe Đạp Mạ Titan": "Titanium-Plated Bicycle Chain Bracelet",
+  "Ghim Cài Áo Đồng Thau Thập Niên 90": "90s Vintage Brass Lapel Brooch",
+  "Mặt Dây Chuyền Mảnh Gốm Vỡ Kintsugi": "Kintsugi Ceramic Shard Pendant",
+  "Lắc Tay Hạt Gỗ Sồi Tái Sinh": "Reclaimed Oak Bead Wrist Bracelet",
+  "Nhẫn Thìa Bạc Cổ Khắc Tay": "Hand-Engraved Vintage Silver Spoon Ring",
+  "Vòng Cổ Ngọc Trai Vintage Sưu Tầm": "Collector Vintage Pearl Necklace",
+  "Set Khuyên & Nhẫn Nhôm Tái Chế Tối Giản": "Minimalist Recycled Aluminum Ring & Earring Set",
+  "Nhẫn bạc 925 tái chế thủ công": "Handcrafted Recycled 925 Silver Ring",
+  "Khuyên tai thủy tinh biển": "Handcrafted Sea-Glass Earrings",
+  "Vòng tay xích xe đạp tái sinh": "Upcycled Bicycle Chain Bracelet",
+  "Nhẫn Bạc Thái 925 Khắc Họa Tiết Cổ Điển 1998":
+    "1998 Engraved Thai 925 Sterling Silver Vintage Ring",
+
+  // Retro Toys & Figures (10 + 3 demo + 1 curated auction)
+  "Hộp Xe Sắt Die-Cast Thập Niên 90": "90s Die-Cast Metal Car Box Set",
+  "Mô Hình Robot Biến Hình Secondhand": "Pre-Loved Transforming Mecha Figure",
+  "Búp Bê Sứ & Nhựa Vinyl Cổ Tuyển Chọn": "Curated Vintage Porcelain & Vinyl Doll",
+  "Hộp Lego & Gạch Xếp Hình Đã Vệ Sinh": "Sanitized Pre-Loved Lego & Bricks Box",
+  "Mô Hình Nhân Vật Anime Cũ Không Hộp": "Loose Vintage Anime Character Figure",
+  "Con Quay Gỗ & Đồ Chơi Dân Gian Xưa": "Traditional Wooden Spinning Top & Folk Toys",
+  "Tàu Hỏa Mini Chạy Cót Sắt Tây": "Vintage Tinplate Wind-Up Mini Train",
+  "Mô Hình Khủng Long Nhựa Đặc Vintage": "Vintage Solid-PVC Dinosaur Figure",
+  "Bộ Cờ Vua Gỗ Sồi Cũ Đánh Bóng Lại": "Refinished Pre-Loved Oak Chess Set",
+  "Hộp Capsule Gashapon Nhật Đời Đầu": "First-Run Japanese Gashapon Capsule Set",
+  "Mô hình xe sắt die-cast": "Vintage Die-Cast Metal Car Model",
+  "Robot biến hình đời cũ": "Classic Transforming Robot Toy",
+  "Bộ xếp hình gỗ đã qua sử dụng": "Pre-Loved Wooden Building Blocks Set",
+  "Mô Hình Gundam MG RX-78-2 Phiên Bản Kỷ Niệm Đã Ráp Hoàn Thiện":
+    "Built Bandai MG RX-78-2 Anniversary Gundam 1/100 Model",
+
+  // Vintage Fashion & Streetwear 2Hand (10 + 3 demo + 1 curated auction)
+  "Hộp Áo Thun Graphic Band Nhạc 90s": "90s Band Graphic Vintage Tee Box",
+  "Áo Sơ Mi Flannel Kẻ Caro Mỹ Cũ": "Pre-Loved American Plaid Flannel Shirt",
+  "Áo Khoác Gió Track Jacket Retro": "Retro Windbreaker Track Jacket",
+  "Quần Jean Levi's Cũ Tuyển Dáng Suông": "Curated Vintage Straight-Fit Levi's Jeans",
+  "Khăn Lụa Bandana Nhật Bản Vintage": "Vintage Japanese Silk Bandana Scarf",
+  "Mũ Lưỡi Trai Workwear Thêu Cổ": "Embroidered Vintage Workwear Cap",
+  "Áo Len Cardigan Dệt Kim Thập Niên 80": "80s Knit Vintage Cardigan Sweater",
+  "Áo Hoodie Streetwear Wash Bạc Tự Nhiên": "Naturally Sun-Faded Streetwear Hoodie",
+  "Áo Polo Thể Thao Cổ Điển Tuyển Chọn": "Curated Classic Athletic Polo Shirt",
+  "Giày Sneaker Canvas Secondhand Tuyển Chọn": "Curated Pre-Loved Canvas Sneakers",
+  "Áo khoác denim thập niên 90": "90s Vintage Denim Jacket",
+  "Sneaker canvas phối màu cũ": "Pre-Loved Colorblock Canvas Sneakers",
+  "Sơ mi flannel vintage": "Vintage Plaid Flannel Shirt",
+  "Áo Khoác Bomber Jacket Vintage Thêu Lưng Size L Tuyển Chọn":
+    "Curated 90s Embroidered-Back Vintage Bomber Jacket (Size L)",
+
+  // Upcycled Denim & Leather Bags (10 + 3 demo + 1 curated auction)
+  "Túi Tote May Ghép Vải Jean Cũ": "Patchwork Upcycled Denim Tote Bag",
+  "Ví Gập Da Bò Thật Tái Chế Thủ Công": "Handcrafted Upcycled Full-Grain Leather Bifold Wallet",
+  "Túi Đeo Chéo Messenger Bạt Xe Tải Cũ": "Reclaimed Truck-Tarp Messenger Crossbody Bag",
+  "Balo Mini Patchwork Denim Xanh Chàm": "Indigo Patchwork Denim Mini Backpack",
+  "Túi Đựng Bình Nước Từ Ống Quần Jean": "Upcycled Jean-Leg Water Bottle Sling",
+  "Bao Da Đựng Thẻ Tái Chế Vụn Da Xưởng": "Workshop-Scrap Upcycled Leather Card Holder",
+  "Túi Bao Tử Vải Dù Quân Đội Cũ": "Surplus Military Parachute-Nylon Waist Bag",
+  "Dây Đeo Máy Ảnh Bện Da & Dây Thừng Cũ": "Braided Reclaimed Leather & Rope Camera Strap",
+  "Túi Clutch Vải Thổ Cẩm Phối Denim Cũ": "Brocade & Reclaimed Denim Clutch Bag",
+  "Móc Khóa Charm Da Dập Nổi Tái Sinh": "Embossed Reborn Leather Charm Keychain",
+  "Túi patchwork denim tái sinh": "Reborn Patchwork Denim Bag",
+  "Tote canvas tái sử dụng": "Reclaimed Deadstock Canvas Tote",
+  "Ví gập da tái chế": "Upcycled Leather Bifold Wallet",
+  "Túi Tote & Đeo Chéo Patchwork Từ 4 Quần Levi's Cũ":
+    "1-of-1 Patchwork Tote & Crossbody from 4 Vintage Levi's Jeans",
+
+  // Vintage Watches, Eyewear & Accessories (10 + 3 demo + 2 curated auctions)
+  "Đồng Hồ Điện Tử Casio Vintage Phục Chế": "Restored Vintage Casio Digital Watch",
+  "Đồng Hồ Kim Mặt Vuông Dây Da Cũ": "Vintage Square-Dial Analog Leather Watch",
+  "Kính Râm Gọng Đồi Mồi Thập Niên 90": "90s Tortoiseshell Acetate Sunglasses",
+  "Kính Gọng Kim Loại Mảnh Retro Nhật": "Japanese Retro Slim Metal-Frame Eyeglasses",
+  "Đồng Hồ Quả Quýt Bỏ Túi Vỏ Đồng Cũ": "Antique Brass-Case Mechanical Pocket Watch",
+  "Dây Đồng Hồ Da & Vải Canvas Tái Chế": "Upcycled Leather & Canvas Watch Strap",
+  "Kẹp Cà Vạt & Khuy Măng Sét Cổ Điển": "Classic Vintage Tie Bar & Cufflinks Set",
+  "Hộp Đựng Kính Da Bò Cũ Lót Nhung": "Velvet-Lined Vintage Cowhide Eyewear Case",
+  "Kính Bảo Hộ Gọng Trong Phong Cách Y2K": "Y2K Clear-Frame Protective Eyewear",
+  "Đồng Hồ Treo Tường Mini Máy Nhật Cũ": "Vintage Japanese-Movement Mini Wall Clock",
+  "Đồng hồ cổ điển đã kiểm tra": "Serviced Classic Vintage Wristwatch",
+  "Kính gọng kim loại vintage": "Vintage Metal-Frame Glasses",
+  "Đồng hồ điện tử retro": "Retro Digital Quartz Watch",
+  "Đồng Hồ Cơ Seiko 5 Automatic Mặt Xanh Thập Niên 80":
+    "80s Seiko 5 Automatic Blue-Dial Mechanical Watch",
+  "Kính Râm Ray-Ban Wayfarer Gọng Đồi Mồi Đời Đầu":
+    "Early-Edition Tortoiseshell Ray-Ban Wayfarer Sunglasses",
+
+  // Retro Tech & Gaming (10 + 3 demo + 2 curated auctions)
+  "Băng Game Handheld 8-bit/16-bit Cũ": "Pre-Owned 8-Bit / 16-Bit Handheld Cartridge",
+  "Máy Nghe Nhạc MP3 & Walkman Cũ Đã Test": "Tested Pre-Owned MP3 & Walkman Player",
+  "Máy Ảnh Film Point-and-Shoot Cũ Tuyển": "Curated Pre-Owned Point-and-Shoot Film Camera",
+  "Máy Tính Bỏ Túi Khoa Học Vintage Nhật": "Vintage Japanese Scientific Pocket Calculator",
+  "Tai Nghe Chụp Tai Foam Cam Thập Niên 90": "90s Orange-Foam Retro On-Ear Headphones",
+  "Ống Kính MF Ngàm Cổ & Filter Kính Cũ": "Vintage Manual-Focus Lens & Glass Filter",
+  "Tay Cầm Game Cổng Cổ Sưu Tầm": "Collector Legacy-Port Retro Gamepad",
+  "Đèn Flash Máy Ảnh Cơ Cổ Đã Kiểm Định": "Tested Vintage Manual Camera Flash Unit",
+  "Chuột Bi Lăn & Phím Cơ Cổ Phục Hồi": "Restored Vintage Trackball & Mechanical Keyboard",
+  "Hộp Linh Kiện & Bút Chạm PDA Retro": "Retro PDA Stylus & Parts Kit",
+  "Máy nghe nhạc MP3 đời cũ": "Classic Pocket MP3 Music Player",
+  "Máy ảnh compact film": "Compact 35mm Film Camera",
+  "Tay cầm game retro": "Retro Wired Gamepad",
+  "Máy Chơi Game Game Boy Advance SP AGS-101 Đã Bảo Dưỡng":
+    "Serviced Nintendo Game Boy Advance SP AGS-101 Handheld",
+  "Máy Ảnh Film Pentax K1000 Kèm Ống Kính 50mm f/2":
+    "Pentax K1000 35mm SLR Film Camera with SMC 50mm f/2 Lens",
+
+  // Ceramics & Upcycled Decor (10 + 3 demo + 1 curated auction)
+  "Cốc Gốm Nhật Men Hỏa Biến Tuyển Chọn": "Curated Japanese Tenmoku Glaze Ceramic Mug",
+  "Lọ Hoa Thủy Tinh Chai Rượu Tái Chế": "Upcycled Wine-Bottle Glass Flower Vase",
+  "Đĩa Sứ Vẽ Tay Biên Hòa & Lái Thiêu Xưa":
+    "Antique Hand-Painted Bien Hoa & Lai Thieu Porcelain Plate",
+  "Nến Thơm Đổ Trong Ly Gốm Vỡ Kintsugi": "Scented Soy Candle in Kintsugi Ceramic Cup",
+  "Đèn Ngủ Bàn Làm Từ Ống Đồng & Gỗ Cũ": "Reclaimed Copper-Pipe & Wood Bedside Lamp",
+  "Tượng Gốm Mini Động Vật Nhật Secondhand": "Pre-Loved Japanese Ceramic Animal Mini Figurine",
+  "Khay Đựng Trang Sức Gỗ Thông Pallet": "Reclaimed Pine-Pallet Jewelry Catchall Tray",
+  "Chuông Gió Vỏ Sò & Mảnh Sứ Tái Chế": "Seashell & Upcycled Porcelain Shard Wind Chime",
+  "Chậu Cây Mini Đất Nung Cũ Sơn Phủ": "Hand-Finished Vintage Terracotta Mini Planter",
+  "Khung Ảnh Gỗ Gụ Cũ Chạm Khắc Nhẹ": "Lightly Carved Vintage Mahogany Photo Frame",
+  "Bình gốm decor tuyển chọn": "Curated Vintage Ceramic Decor Vase",
+  "Đèn bàn từ gỗ tái sử dụng": "Reclaimed-Wood Table Lamp",
+  "Khay gỗ pallet thủ công": "Handcrafted Reclaimed Pallet Wood Tray",
+  "Bình Gốm Lái Thiêu Men Ngọc Vẽ Tay Thập Niên 70":
+    "70s Hand-Painted Celadon-Glaze Lai Thieu Ceramic Vase",
+
+  // Used Books, Cassettes & Print (10 + 3 demo + 1 curated auction)
+  "Băng Cassette Nhạc Pop/Rock Thập Niên 90": "90s Pop/Rock Audio Cassette Tape",
+  "Đĩa CD Nhạc Trịnh & Ballad Quốc Tế Cũ": "Pre-Owned Trinh Cong Son & Classic Ballad CD",
+  "Sách Văn Học Bìa Cũ In Trước Năm 2005": "Pre-2005 Vintage-Cover Literary Edition",
+  "Truyện Tranh Manga Cũ Bản In Đời Đầu": "First-Printing Vintage Manga Volume",
+  "Bộ Bưu Thiếp & Tem Thư Thế Giới Cổ": "Vintage World Postcards & Postage Stamps Set",
+  "Tạp Chí Thời Trang & Kiến Trúc Vintage": "Vintage Fashion & Architecture Magazine Issue",
+  "Đĩa Than Vinyl 7-Inch Chọn Lọc": "Curated 7-Inch Vinyl Single Record",
+  "Băng Đĩa VCD/DVD Phim Kinh Điển Cũ": "Pre-Owned Classic Cinema VCD/DVD Disc",
+  "Sổ Tay Giấy Dó Tái Chế Đóng Chỉ Thủ Công": "Hand-Stitched Recycled Do-Paper Notebook",
+  "Poster & Vé Xem Phim Giấy Cũ Ép Plastic": "Laminated Vintage Film Poster & Cinema Ticket",
+  "Tuyển tập sách và album cũ": "Curated Used Books & Vintage Album Bundle",
+  "Đĩa than tuyển chọn": "Curated Pre-Owned Vinyl Record",
+  "Máy cassette mini đã kiểm tra": "Tested Vintage Mini Cassette Player",
+  "Bộ Đôi Đĩa Than Vinyl 12-inch & Băng Cassette Nhạc Jazz Cũ":
+    "Vintage 12-Inch Jazz LP & Original Cassette Collector Duo",
+
+  // Eco Pet Accessories (10 + 3 demo)
+  "Vòng Cổ Chó Mèo Vải Denim Tái Chế": "Upcycled Denim Dog & Cat Collar",
+  "Đồ Chơi Dây Thừng Bện Vải Cotton Thừa": "Braided Surplus-Cotton Rope Pet Toy",
+  "Chuột Nhồi Bông Vải Nỉ Tái Chế Cho Mèo": "Upcycled Felt Plush Mouse Cat Toy",
+  "Bát Ăn Gốm Sứ Cũ Dành Riêng Cho Thú Cưng": "Reclaimed Ceramic Pet Feeding Bowl",
+  "Áo Yếm Bandana Cho Cún Từ Sơ Mi Cũ": "Upcycled-Shirt Dog Bandana Bib",
+  "Thảm Nằm Chắp Vá Vải Len Dạ Tái Sinh": "Reborn Patchwork Wool-Felt Pet Mat",
+  "Dây Dắt Chó Bện Dây Leo Núi Đã Kiểm Lực": "Load-Tested Climbing-Rope Dog Leash",
+  "Túi Nhặt Phân Vải Dù Tái Chế Kèm Móc": "Upcycled Parachute-Nylon Poop Bag Pouch with Clip",
+  "Nhà Lều Mini Vải Bạt Cũ Cho Mèo Con": "Reclaimed Canvas Mini Teepee Tent for Kittens",
+  "Bóng Len Nỉ Tự Nhiên Tái Chế Khử Khuẩn": "Sanitized Recycled Natural Wool-Felt Pet Ball",
+  "Phụ kiện thú cưng từ vải tái chế": "Upcycled-Fabric Pet Accessory",
+  "Ổ nằm thú cưng ghép vải": "Patchwork Upcycled Pet Bed",
+  "Dây dắt từ dây leo núi cũ": "Reclaimed Climbing-Rope Pet Leash",
+
+  // Keepsakes, Feng Shui & Reborn Gifts (10 + 3 demo)
+  "Hộp Đá Thạch Anh Vụn & Gỗ Trầm Tái Chế": "Tumbled Quartz & Reclaimed Agarwood Gift Box",
+  "Bùa Bình An Gấm Thêu & Đồng Xu Cổ": "Embroidered Brocade Peace Charm & Antique Coin",
+  "Quả Cầu Thủy Tinh Tái Chế Chạm Khắc Nhẹ": "Lightly Etched Recycled Glass Orb",
+  "Tượng Tỳ Hưu & Linh Vật Đồng Đúc Lại": "Recast Bronze Pixiu & Lucky Figurine",
+  "Chuỗi Hạt Đá Tự Nhiên Cũ Thanh Tẩy Năng Lượng":
+    "Cleansed Pre-Loved Natural Stone Mala Beads",
+  "Hộp Thiếc Đựng Kỷ Vật Họa Tiết Sài Gòn Xưa": "Retro Old-Saigon Motif Tin Keepsake Box",
+  "Lư Xông Trầm Gốm Cũ Đánh Bóng Thủ Công": "Hand-Polished Vintage Ceramic Incense Burner",
+  "Thẻ Bài Gỗ Khắc Chúc May Mắn Tái Sinh": "Reborn Engraved Good-Fortune Wooden Talisman",
+  "Chuông Đồng Mini Phong Thủy Đã Vệ Sinh": "Sanitized Miniature Feng Shui Brass Bell",
+  "Hộp Quà Ký Ức Tổng Hợp 3 Món Tái Chế": "3-Piece Upcycled Memory Gift Box",
+  "Máy ảnh film compact vintage": "Vintage Compact 35mm Film Camera",
+  "Hộp nhạc gỗ cũ": "Vintage Wind-Up Wooden Music Box",
+  "Khung ảnh gỗ thu hồi": "Reclaimed-Wood Photo Frame",
+
+  // =========================================================================
+  // 10. All 30 Hand-Crafted Demo Product Descriptions & 10 Curated Auction Descriptions
+  // =========================================================================
+  "Áo denim secondhand đã kiểm tra đường may, khóa kéo và làm sạch trước khi đăng bán.":
+    "Pre-loved denim jacket inspected across stitching and zippers, freshly cleaned prior to listing.",
+  "Sneaker canvas đã qua sử dụng, vệ sinh đế và kiểm tra keo trước khi đăng bán.":
+    "Pre-loved canvas sneakers with deep-cleaned soles and verified glue bonding prior to listing.",
+  "Sơ mi flannel 2Hand tuyển chọn, giặt sạch và kiểm tra cúc áo.":
+    "Curated 2Hand flannel shirt freshly laundered with every button inspected.",
+  "Túi may ghép từ denim cũ tuyển chọn, mỗi chiếc có vân vải riêng.":
+    "Patchwork bag crafted from salvaged denim; every piece features a one-of-a-kind fade pattern.",
+  "Tote canvas từ vải tồn kho, đường may được gia cố tại xưởng.":
+    "Deadstock canvas tote bag with workshop-reinforced stress stitching.",
+  "Ví gập ghép từ da vụn, lau dưỡng và kiểm tra đường chỉ.":
+    "Bifold wallet pieced from workshop leather offcuts, conditioned and stitch-verified.",
+  "Mô hình sưu tầm secondhand, vệ sinh từng chi tiết trước khi giao.":
+    "Pre-loved collector model carefully cleaned piece by piece before dispatch.",
+  "Robot đồ chơi đã qua sử dụng, kiểm tra khớp và phụ kiện.":
+    "Pre-loved robot figure with all joints and accessories inspected.",
+  "Bộ xếp hình gỗ cũ được kiểm đếm chi tiết và làm sạch.":
+    "Pre-loved wooden block set fully piece-counted and sanitized.",
+  "Nhẫn bạc tuyển chọn, làm sạch siêu âm và giữ patina tự nhiên.":
+    "Curated sterling silver ring ultrasonically cleaned while preserving its natural patina.",
+  "Khuyên tai làm từ thủy tinh biển mài nhẵn, ghép thủ công.":
+    "Hand-assembled earrings crafted from naturally tumbled sea glass.",
+  "Mắt xích xe đạp cũ được làm sạch và hoàn thiện thành vòng tay.":
+    "Salvaged bicycle chain links deep-cleaned and finished into a statement bracelet.",
+  "Thiết bị cầm tay đã test màn hình, phím và cổng sạc.":
+    "Handheld player tested across display, tactile buttons, and charging port.",
+  "Máy ảnh film compact đã kiểm tra cò và khoang pin.":
+    "Compact 35mm film camera inspected for shutter actuation and clean battery bay.",
+  "Tay cầm cổng cổ được test phím và dây kết nối.":
+    "Legacy-port retro gamepad tested across all buttons and cable connectivity.",
+  "Đồng hồ vintage được kiểm tra vận hành cơ bản trước khi đăng bán.":
+    "Vintage wristwatch checked for basic timekeeping prior to listing.",
+  "Gọng kính cũ được kiểm tra bản lề và làm sạch.":
+    "Vintage eyewear frame ultrasonically cleaned with hinges checked.",
+  "Đồng hồ điện tử đời cũ đã thay pin kiểm tra.":
+    "Retro digital watch fitted with a fresh battery and function-tested.",
+  "Bình gốm secondhand đã vệ sinh, phù hợp trưng bày hoặc cắm hoa khô.":
+    "Sanitized pre-loved ceramic vase ideal for shelf display or dried florals.",
+  "Đèn bàn làm từ gỗ thu hồi, dây điện đã được kiểm tra.":
+    "Reclaimed-wood table lamp with safety-tested electrical wiring.",
+  "Khay nhỏ từ gỗ pallet đã chà nhẵn và phủ dầu bảo vệ.":
+    "Small tray made from reclaimed pallet wood, sanded smooth and oil-sealed.",
+  "Ấn phẩm cũ được tuyển chọn và bảo quản khô thoáng.":
+    "Curated vintage print editions stored dry and acid-free.",
+  "Đĩa than cũ được kiểm tra tình trạng mặt đĩa và lưu trong bìa bảo vệ.":
+    "Pre-owned vinyl record surface-inspected and housed in a protective sleeve.",
+  "Máy cassette vintage đã test phát/tua băng cơ bản.":
+    "Vintage cassette player tested for core playback and rewind functions.",
+  "Phụ kiện may từ vải tái sinh, đã giặt sạch trước khi đăng bán.":
+    "Accessory sewn from upcycled fabrics and freshly sanitized before listing.",
+  "Ổ nằm ghép từ vải tồn và ruột đệm tái sử dụng đã làm sạch.":
+    "Pet bed pieced from deadstock fabric with freshly sanitized reclaimed filling.",
+  "Dây dắt tái sử dụng đã kiểm tra mối nối và khóa móc.":
+    "Upcycled pet leash verified across every splice and clasp.",
+  "Hộp nhạc sưu tầm đã thử cơ cấu lên dây và giai điệu.":
+    "Collector wooden music box tested for smooth wind-up movement and clear chime.",
+  "Khung ảnh làm từ gỗ thu hồi, chà nhẵn và giữ vân gỗ gốc.":
+    "Photo frame crafted from reclaimed timber, sanded smooth to highlight original grain.",
+
+  // 10 Curated Auction Listing Descriptions
+  "Nhẫn bạc 925 nguyên khối sưu tầm từ chợ đồ cổ, đã vệ sinh siêu âm và đánh bóng giữ nguyên patina tự nhiên.":
+    "Solid 925 sterling silver ring sourced from an antique market, ultrasonically cleaned and polished to preserve natural patina.",
+  "Máy game cầm tay Nintendo GBA SP màn hình đèn nền AGS-101, đã thay pin mới và vệ sinh toàn bộ nút bấm.":
+    "Nintendo GBA SP handheld featuring the coveted backlit AGS-101 screen, fitted with a fresh battery and fully cleaned buttons.",
+  "Body máy ảnh film cơ huyền thoại Pentax K1000 hoạt động thuần cơ, tốc độ màn trập chuẩn và đo sáng còn chạy.":
+    "Legendary all-mechanical Pentax K1000 35mm SLR body with accurate shutter speeds and working light meter.",
+  "Đồng hồ cơ tự động Seiko 5 cal. 7009 vỏ thép không gỉ, lịch thứ/ngày tiếng Anh-Nhật hoạt động ổn định.":
+    "Seiko 5 automatic watch (cal. 7009) in stainless steel with smooth bilingual English-Japanese day/date wheel.",
+  "Túi thủ công độc bản 1/1 may ghép từ vải denim Levi's 501 cũ đã giặt hấp, lót vải canvas tái chế bên trong.":
+    "One-of-a-kind 1/1 handmade bag pieced from steam-sanitized vintage Levi's 501 denim with a recycled canvas lining.",
+  "Combo sưu tầm gồm 1 đĩa than LP nhạc Jazz thập niên 80 bản Nhật và 1 băng cassette thu gốc bảo quản hộp.":
+    "Collector pairing featuring an 80s Japanese-pressing Jazz 12-inch LP and a boxed original-recording cassette tape.",
+  "Mô hình Bandai Master Grade tỷ lệ 1/100 đã ráp sạch sẽ, kẻ lằn chìm nhẹ và phủ sơn mờ bảo vệ bề mặt.":
+    "Cleanly assembled 1/100 Bandai Master Grade kit with subtle panel lining and protective matte topcoat.",
+  "Bình gốm Nam Bộ xưa dáng bầu cổ cao, họa tiết hoa cúc vẽ tay mộc mạc dưới lớp men ngọc rạn tự nhiên.":
+    "Antique Southern Vietnamese tall-neck ceramic vase with hand-painted chrysanthemum motifs beneath natural crackle celadon glaze.",
+  "Áo khoác bomber chất liệu nylon dày dặn thập niên 90, lót chần bông ấm áp và hình thêu lưng sắc nét.":
+    "Heavyweight 90s nylon bomber jacket with warm quilted lining and crisp back embroidery.",
+  "Kính râm gọng acetate đồi mồi bản cổ điển, bản lề 7 chấu chắc chắn và tròng thủy tinh G-15 dịu mắt.":
+    "Classic tortoiseshell acetate Wayfarer sunglasses with sturdy 7-barrel hinges and soothing G-15 mineral glass lenses.",
+
+  // =========================================================================
+  // 11. All Defect Disclosures, Condition Notes, Included Items & Provenance
+  // =========================================================================
+  "Đã kiểm tra, vệ sinh và đóng gói; có thể còn dấu sử dụng rất nhẹ.":
+    "Inspected, sanitized, and sealed; may show minimal signs of prior use.",
+  "Có dấu sử dụng thông thường, tình trạng thực tế được ghi rõ trong mô tả.":
+    "Normal signs of prior wear; exact physical condition detailed in description.",
+  "Sản phẩm tái chế từ vật liệu cũ; màu sắc và vân bề mặt có thể khác nhau.":
+    "Upcycled from reclaimed materials; color tone and surface grain naturally vary.",
+  "Có khuyết điểm đã công khai; phù hợp để sử dụng hoặc phục hồi thêm.":
+    "Contains disclosed cosmetic flaws; ready for everyday use or further restoration.",
+  "Đã kiểm tra ngoại hình và chức năng; dấu sử dụng được mô tả theo tình trạng thực tế.":
+    "Exterior and core functions verified; wear marks transparently documented.",
+  "Bìa có dấu thời gian, ruột còn nguyên.": "Cover shows age patina; inner pages remain intact.",
+  "Bìa giấy sờn cạnh; mặt đĩa có xước hairline.":
+    "Paper sleeve shows edge wear; disc surface has faint hairline marks.",
+  "Bề mặt có vân và dấu sử dụng tự nhiên.":
+    "Surface features natural leather grain and gentle wear.",
+  "Chưa bao gồm film; ngoại hình có dấu sử dụng.":
+    "Film roll not included; exterior shows light signs of use.",
+  "Có dấu xước nhỏ giữ lại từ vật liệu gốc.":
+    "Retains minor character scratches from original salvaged metal.",
+  "Có nút gỗ và vân tự nhiên trên bề mặt.": "Features natural wood knots and grain variation.",
+  "Có sai khác nhỏ về sắc độ giữa các mảng vải.":
+    "Subtle shade differences between deadstock fabric panels.",
+  "Dây có vết gập cũ, chức năng đã kiểm tra.":
+    "Cable has minor historical creases; all functions verified.",
+  "Dây có vết xước nhỏ; sai số tùy tình trạng máy.":
+    "Strap shows light scuffs; timekeeping variance reflects vintage movement.",
+  "Dây đeo có vết xước; chống nước chưa xác minh.":
+    "Band shows light scuffs; water resistance not pressure-tested.",
+  "Hộp giấy cũ; đủ chi tiết theo danh sách.":
+    "Original paper box shows age; all listed pieces verified complete.",
+  "Không dùng cho thú kéo mạnh; xem tải trọng mô tả.":
+    "Not intended for heavy pullers; see rated load notes.",
+  "Không kèm băng; âm lượng nút vặn hơi lỏng.":
+    "Cassette not included; volume dial turns slightly loose.",
+  "Không kèm tròng kính theo toa.": "Prescription lenses not included.",
+  "Kính mặt trước có một vết xước mảnh.": "Front glass panel has one faint hairline scratch.",
+  "Lớp vecni xước nhẹ ở đáy.": "Light varnish scuffing along the base.",
+  "Men có vết rạn tự nhiên; không nứt thân.": "Natural glaze crazing; zero structural body cracks.",
+  "Màu vải có thể lệch nhẹ so với ảnh.": "Fabric shade may vary slightly from studio photos.",
+  "Màu wash không đồng nhất do vật liệu tái sử dụng.":
+    "Varied denim wash tones due to reclaimed patchwork fabrics.",
+  "Mỗi cặp có sắc độ thủy tinh khác nhau.": "Each pair features unique sea-glass color tints.",
+  "Một cúc dự phòng không đi kèm.": "Spare inner button not included.",
+  "Phai màu nhẹ ở cổ tay, không rách.": "Light fading along the cuffs; zero tears.",
+  "Thiếu hộp gốc; phụ kiện đủ theo mô tả.": "Missing original box; listed accessories complete.",
+  "Trầy nhỏ ở lưng, một phụ kiện thay thế tương thích.":
+    "Minor scuff on back; includes one compatible replacement accessory.",
+  "Vân gỗ và sắc độ không đồng nhất.": "Natural grain and tone variations across reclaimed wood.",
+  "Vải ghép có họa tiết ngẫu nhiên.": "Patchwork panels feature one-of-a-kind random patterns.",
+  "Vỏ trầy nhẹ; không kèm tai nghe.": "Light shell scuffs; earphones not included.",
+  "Xước dăm nhẹ mặt trong.": "Fine hairline scuffs along the inner band.",
+  "Đế mòn nhẹ ở gót; không bong keo.": "Light heel-tread wear; zero sole separation.",
+  "Bo tay áo xù lông rất nhẹ đúng chất đồ 2Hand; dây kéo kim loại hoạt động mượt.":
+    "Minimal rib-cuff pilling typical of vintage wear; metal zipper glides smoothly.",
+  "Bìa giấy LP sờn nhẹ ở 4 góc theo thời gian; mặt đĩa không cong vênh, nghe mượt.":
+    "LP jacket corners show light age rub; vinyl lies flat and plays cleanly.",
+  "Bề mặt vải denim giữ hiệu ứng wash bạc tự nhiên từ quần gốc; khóa kéo đồng trơn tru.":
+    "Denim retains authentic vintage wash from source jeans; brass zipper glides smoothly.",
+  "Chữ in mặt trong càng kính hơi mờ theo thời gian; tròng kính không xước tầm nhìn.":
+    "Inner temple lettering slightly faded with age; lenses clear with zero sightline scratches.",
+  "Không còn hộp giấy gốc; khớp vai hơi lỏng nhẹ khi cầm khiên lớn.":
+    "No original box; shoulder joint loosens slightly when holding the large shield.",
+  "Men rạn chân chim đều toàn thân và có 1 vết mẻ nhỏ 2mm dưới đáy đế, không nứt thân.":
+    "Even hairline glaze crazing throughout and one tiny 2mm base-rim fleabite; body uncracked.",
+  "Mặt kính mica có vết xước mảnh góc 4 giờ; dây thép zin hơi giãn theo tuổi.":
+    "Acrylic crystal has a fine scratch at 4 o'clock; original steel bracelet has light vintage stretch.",
+  "Vỏ ngoài trầy nhẹ ở nắp gập; màn hình sáng đẹp không ố vàng hay điểm chết.":
+    "Light scuffs on outer clamshell lid; bright backlit display free of yellowing or dead pixels.",
+  "Xước dăm mảnh mặt trong lòng nhẫn do thời gian; không móp méo hay nứt gãy.":
+    "Fine vintage micro-scuffs inside the band; zero dents or cracks.",
+  "Ống kính có vài hạt bụi li ti không ảnh hưởng ảnh; body tróc sơn nhẹ ở gờ dưới.":
+    "Few microscopic dust specks inside lens with zero image impact; light brassing along bottom edge.",
+
+  // Included Items & Provenance
+  "Sản phẩm chính kèm phụ kiện hiện có; xem mô tả và ảnh thực tế.":
+    "Main item plus shown accessories; see description and studio photos.",
+  "Sản phẩm chính và phụ kiện hiện có theo ảnh/mô tả.":
+    "Main item and existing accessories as pictured/described.",
+  "Xem chi tiết bộ sản phẩm trong mô tả.": "See full package contents in description.",
+  "1 đĩa LP 12-inch kèm túi chống tĩnh điện mới, 1 băng cassette hộp nhựa":
+    "1× 12-inch LP in fresh anti-static sleeve, 1× cased cassette tape",
+  "Body Pentax K1000, lens SMC 50mm f/2, dây đeo da cũ, nắp ống kính":
+    "Pentax K1000 body, SMC 50mm f/2 lens, vintage leather strap, lens cap",
+  "Bình gốm cao 26cm, đệm cói lót đáy": "26cm tall ceramic vase, woven sedge base coaster",
+  "Kính râm Wayfarer, bao da vintage, khăn lau sợi nhỏ":
+    "Wayfarer sunglasses, vintage leather case, microfiber cloth",
+  "Mô hình RX-78-2, khiên, beam rifle, 2 beam saber, đế trưng bày":
+    "RX-78-2 figure, shield, beam rifle, 2× beam sabers, display stand",
+  "Nhẫn bạc 925 size 18mm, hộp nhung tái chế, phiếu kiểm định hàm lượng bạc":
+    "Size 18mm 925 silver ring, recycled velvet box, silver purity test card",
+  "Thân máy GBA SP, cáp sạc USB, 1 băng game retro test máy":
+    "GBA SP console, USB charging cable, 1× retro test cartridge",
+  "Túi patchwork 1/1, dây đeo chéo tháo rời, tag đánh số thủ công":
+    "1/1 patchwork bag, detachable crossbody strap, hand-numbered tag",
+  "Áo khoác bomber size L, túi vải bảo quản không dệt":
+    "Size L bomber jacket, breathable non-woven garment bag",
+  "Đồng hồ Seiko 5, hộp đựng du lịch tái chế, phiếu theo dõi sai số 24h":
+    "Seiko 5 watch, recycled travel case, 24-hour accuracy log sheet",
+  "Hàng 2Hand nước đầu đã giặt hấp ozone khử khuẩn tại đối tác H2H.":
+    "First-grade 2Hand piece ozone-steamed and sanitized at an H2H partner lab.",
+  "Hàng trưng bày tủ kính của người chơi sưu tầm, không khói thuốc.":
+    "From a smoke-free collector's glass display cabinet.",
+  "Nguồn hàng tuyển chọn từ cộng đồng H2H ReLoved.":
+    "Curated provenance from the H2H ReLoved collector community.",
+  "Nhập từ lô đồ điện tử cũ Nhật Bản, bảo dưỡng tại xưởng retro H2H.":
+    "Sourced from a Japanese retro electronics lot and serviced at the H2H Retro Lab.",
+  "Sưu tầm cá nhân tại quận 1, TP.HCM; đã kiểm tra tuổi bạc 92.5%.":
+    "Privately collected in District 1, Ho Chi Minh City; verified 92.5% silver purity.",
+  "Sưu tầm từ nhà cổ Bình Dương, đã vệ sinh sạch và khử khuẩn.":
+    "Sourced from a heritage home in Binh Duong; thoroughly cleaned and sanitized.",
+  "Sưu tầm từ tủ đĩa gia đình, đã vệ sinh mặt đĩa bằng dung dịch chuyên dụng.":
+    "From a family vinyl archive; professionally wet-cleaned with archival solution.",
+  "Thiết kế và hoàn thiện tại xưởng may tái chế cộng đồng H2H.":
+    "Designed and sewn at the H2H Community Upcycling Workshop.",
+  "Đã lau dầu bảo dưỡng cơ bản, sai số đo được khoảng +18 giây/ngày.":
+    "Freshly oiled and serviced; timed at approximately +18 sec/day.",
+  "Đã test cuộn film Kodak ColorPlus 200 gần nhất không lọt sáng.":
+    "Recently film-tested with Kodak ColorPlus 200—confirmed zero light leaks.",
+  "Đã vệ sinh siêu âm gọng và cân chỉnh bản lề tại tiệm kính lâu năm.":
+    "Ultrasonically cleaned and hinge-aligned by a heritage optician.",
+
+  // =========================================================================
+  // 12. Split JSX Text Node Fragments (exact trimmed fragments!)
+  // =========================================================================
+  "phút đọc": "min read",
+  "phút": "min",
+  "lượt đọc": "reads",
+  "sản phẩm": "items",
+  "sản phẩm.": "items.",
+  "lô": "lots",
+  "lô ·": "lots ·",
+  "phòng": "rooms",
+  "vé": "passes",
+  "vé miễn phí": "free passes",
+  "hộp": "boxes",
+  "Còn": "In stock:",
+  "· Còn": "· In stock:",
+  "BƯỚC": "STEP",
+  "LÔ #": "LOT #",
+  "Lô #": "Lot #",
+  "PHÒNG": "ROOM",
+  "Phòng": "Room",
+  "Hồi": "Call",
+  "Chu kỳ": "Cycle",
+  "s · 3 hồi gõ": "s · 3 hammer calls",
+  "Trang": "Page",
+  "SL:": "Qty:",
+  "Sau GD:": "Balance:",
+  "Ví:": "Wallet:",
+  "Phân loại:": "Variant:",
+  "Tình trạng:": "Condition:",
+  "Khuyết điểm khai báo:": "Disclosed defects:",
+  "Giá hiện tại": "Current bid",
+  "Cọc vào phòng:": "Room deposit:",
+  "hoặc dùng vé miễn phí": "or use a Free Pass",
+  "· BÀI TIÊU ĐIỂM": "· COVER STORY",
+  "· Kéo ngang để chọn phòng": "· Drag horizontally to browse rooms",
+  "Free Pass sẵn sàng": "Free Pass ready",
+  "Xoay chọn phòng": "Focus Room",
+  "Mở phòng": "Enter Room",
+  "Mua ngay ·": "Buy Now ·",
+  "Hiển thị": "Showing",
+  "· Xem giỏ →": "· View Cart →",
+  "Bình luận bạn đọc (": "Reader Comments (",
+  "Đánh giá (": "Reviews (",
+  "Lịch sử đơn hàng (": "Order History (",
+  "Sao kê Ví H²H (": "H²H Wallet Statement (",
+  "Đang giữ Escrow:": "In Escrow Hold:",
+  "· Vai trò:": "· Roles:",
+  "· Quyền:": "· Roles:",
+  "· khả dụng": "· available",
+  "Trả số dư": "Pay Balance",
+  "Hoàn cọc": "Refund deposit",
+  "về Ví H²H": "to H²H Wallet",
+  "Diễn biến gõ búa · Lô #": "Hammer Activity · Lot #",
+  "Lần gọi #": "Call #",
+  "Chưa có lượt trả giá nào cho Lô #": "No bids placed yet for Lot #",
+  ". Mức giá mở màn là": ". Opening bid is",
+  "Bạn đang xem trước Lô #": "You are previewing Lot #",
+  ") hiện đang nhận trả giá trực tiếp trong phòng.":
+    ") is currently open for live bidding in this room.",
+  "Quay về Lô #": "Return to Lot #",
+  "đang đấu": "(Live)",
+  "Đăng nhập để mở cổng vé bằng": "Sign in to unlock entry with a",
+  "hoặc cọc": "or a deposit of",
+  "(hoàn 100% nếu không thắng lô nào).": "(100% refunded if you don't win any lot).",
+  "Bạn có": "You have",
+  "— mở phòng ngay với": "— unlock this room now with",
+  "0₫ tiền cọc": "0₫ deposit",
+  "Cần cọc": "Deposit required:",
+  "để mở khóa trả giá (hoàn 100% nếu không thắng). Nạp nhanh demo 200.000₫ vào ví trước để tiếp tục.":
+    "to unlock bidding (100% refunded if outbid). Quick top-up 200,000₫ demo to your wallet first to continue.",
+  "Đặt cọc": "Deposit",
+  "từ Ví H²H để tham gia tất cả 4 lô trong phòng (hoàn 100% nếu không thắng).":
+    "from your H²H Wallet to join all 4 lots in this room (100% refunded if outbid).",
+  "Không tìm thấy câu hỏi khớp từ khóa “": "No FAQ matched “",
+  "Tài khoản": "Account",
+  "chưa được cấp vai trò ADMIN, SHOP_OPERATOR hoặc MODERATOR.":
+    "does not have ADMIN, SHOP_OPERATOR, or MODERATOR permissions.",
+  "Bản tuyển chọn": "Curated Edition",
+  "Bản sưu tầm": "Collector Edition",
+  "Lô sưu tầm": "Collector Lot",
+  "ảnh kiểm định": "inspection photo",
+  "Nhóm phổ biến": "Common Tier",
+  "Nhóm tuyển chọn": "Curated Tier",
+  "Nhóm hiếm": "Rare Tier",
+  "Nhóm sưu tầm": "Collector Tier",
+  "● Đang đấu giá": "● Live Auction",
+  "● Sắp mở phiên": "● Opening Soon",
 };
 
-const REGEX_RULES: Array<[RegExp, string | ((...args: string[]) => string)]> = [
-  [/^Còn\s+(\d+)\s+hộp$/i, "$1 boxes left"],
-  [/^Còn\s+(\d+)$/i, "$1 left"],
-  [/^(\d+)\s+ảnh$/i, "$1 photos"],
-  [/^BƯỚC\s+(\d+)\s*\/\s*(\d+)$/i, "STEP $1 / $2"],
-  [/^(\d+)\s+sản phẩm$/i, "$1 items"],
-  [/^(\d+)\s+phòng$/i, "$1 rooms"],
-  [/^(\d+)\s+lô$/i, "$1 lots"],
-  [/^(\d+)\s+lô tuần tự\s*·\s*(.+)$/i, "$1 sequential lots · $2"],
-  [/^Mở phòng\s+(\d+)$/i, "Open Room $1"],
-  [/^Xoay chọn phòng\s+(\d+)$/i, "Select Room $1"],
-  [/^PHÒNG\s+(\d+)$/i, "ROOM $1"],
-  [/^Phòng\s+(\d+)$/i, "Room $1"],
-  [/^Lô\s+#(\d+)$/i, "Lot #$1"],
-  [/^BỤC TRƯNG BÀY LÔ\s+#(\d+)$/i, "SHOWCASE LOT #$1"],
-  [/^Quay về Lô\s+#(\d+)\s+đang đấu$/i, "Back to Live Lot #$1"],
-  [/^(\d+)\s+phút đọc$/i, "$1 min read"],
-  [/^(\d+)\s+phút$/i, "$1 min"],
-  [/^Bình luận\s*\((\d+)\)$/i, "Comments ($1)"],
-  [/^(\d+)\s+vé miễn phí$/i, "$1 free passes"],
-  [/^(\d+)\s+vé$/i, "$1 passes"],
-  [/^Giá hiện tại\s+(.+)$/i, "Current bid $1"],
-  [/^Phân loại:\s*(.+)$/i, "Variant: $1"],
-  [/^Bước\s+(\d+)$/i, "Step $1"],
-  [/^BƯỚC\s+(\d+)$/i, "STEP $1"],
-  [/^Trang\s+(\d+)\s*\/\s*(\d+)$/i, "Page $1 / $2"],
-  [/^Hiển thị\s+(\d+)\s*–\s*(\d+)\s*\/\s*(\d+)\s+sản phẩm$/i, "Showing $1–$2 of $3 items"],
-  [/^\+(\d+)\s+bước\s*\((.+)\)$/i, "+$1 step ($2)"],
-  [/^Đang giữ Escrow:\s*(.*)$/i, "In Escrow Hold: $1"],
-  [/^●\s*Đang đấu giá$/i, "● Live Auction"],
-  [/^●\s*Sắp mở phiên$/i, "● Opening Soon"],
-  [/^Chu kỳ phòng\s+(\d+s)\s*·\s*(\d+)\s+hồi gõ búa$/i, "Cycle $1 · $2 hammer calls"],
-  [/^© 2026 Hype2Hand · Đống Đa, Hà Nội · Liên hệ hỗ trợ:\s*(.+)$/i, "© 2026 Hype2Hand · Dong Da, Hanoi · Support: $1"],
-  [/^Độ hoàn thiện:\s*(.+)$/i, "Integrity: $1"],
-  [/^Đăng ký nhận bài mới\s*·\s*(\d+)$/i, "Subscribe to new stories · $1"],
-  [/^Chào mừng trở lại,\s*(.+)$/i, "Welcome back, $1"],
+// Pre-computed lowercase index for instant case-insensitive & ALL-CAPS lookups
+const LOWER_EXACT_MAP: Record<string, string> = {};
+for (const [vi, en] of Object.entries(EXACT_MAP)) {
+  const lowerKey = vi.toLowerCase();
+  if (!(lowerKey in LOWER_EXACT_MAP)) {
+    LOWER_EXACT_MAP[lowerKey] = en;
+  }
+}
+
+// Quick test to skip pure ASCII English/numeric strings that are not in EXACT_MAP
+const VI_DIACRITIC_RE =
+  /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]/;
+
+function isAllCaps(text: string): boolean {
+  const letters = text.replace(/[^A-Za-zÀ-ỹĐđ]/g, "");
+  return letters.length >= 2 && letters === letters.toUpperCase();
+}
+
+const REGEX_RULES: Array<[RegExp, (...args: string[]) => string]> = [
+  // Generated Marketplace product description template
+  [
+    /^(.+?)\s+thuộc nhóm\s+(.+?)\.\s+Tình trạng:\s+(.+?)\s+Sản phẩm đã được kiểm tra trước khi đăng bán và có chính sách đổi trả theo H2H\.$/,
+    (_m, title, cat, cond) =>
+      `${translateViToEn(title)} in ${translateViToEn(cat)}. Condition: ${translateViToEn(cond)} Inspected before listing and covered by H2H return policy.`,
+  ],
+  // Generated Auction lot description template
+  [
+    /^(.+?)\s+thuộc nhóm\s+(.+?)\.\s+Lô đấu giá đồ cũ\/tái chế đã được kiểm tra tình trạng và công khai khuyết điểm\.$/,
+    (_m, title, cat) =>
+      `${translateViToEn(title)} in ${translateViToEn(cat)}. Pre-loved/upcycled auction lot inspected for condition with upfront flaw disclosure.`,
+  ],
+  // Auction room titles ("Phòng đấu giá 01 · Đồ sưu tầm tuyển chọn")
+  [
+    /^Phòng đấu giá\s+(?:demo\s+)?(\d+)\s*·\s*(.+)$/i,
+    (_m, num, sub) => `Auction Room ${num} · ${translateViToEn(sub)}`,
+  ],
+  // Wallet ledger dynamic descriptions
+  [
+    /^Cọc vào phòng đấu giá\s+(.+)$/i,
+    (_m, roomTitle) => `Room entry deposit: ${translateViToEn(roomTitle)}`,
+  ],
+  [
+    /^Hoàn cọc phòng đấu giá\s+(.+)$/i,
+    (_m, roomTitle) => `Room deposit refund: ${translateViToEn(roomTitle)}`,
+  ],
+  [
+    /^Cọc sản phẩm thắng lô\s+(\d+)\s*·\s*(.+)$/i,
+    (_m, pos, roomTitle) => `Winning deposit Lot #${pos} · ${translateViToEn(roomTitle)}`,
+  ],
+  [
+    /^Thanh toán số dư đấu giá\s+(.+)$/i,
+    (_m, orderNo) => `Auction balance payment ${orderNo}`,
+  ],
+  [
+    /^Thanh toán đơn Blindbox\s+(.+)$/i,
+    (_m, orderNo) => `Blindbox order payment ${orderNo}`,
+  ],
+  [
+    /^Thanh toán đơn đồ cũ\s+(.+)$/i,
+    (_m, orderNo) => `Marketplace order payment ${orderNo}`,
+  ],
+
+  // Image alt texts ("Title — ảnh 1", "Title · ảnh 1", "Title · ảnh kiểm định")
+  [
+    /^(.+?)\s*—\s*ảnh\s+(\d+)$/i,
+    (_m, title, idx) => `${translateViToEn(title)} — photo ${idx}`,
+  ],
+  [
+    /^(.+?)\s*·\s*ảnh\s+(\d+)$/i,
+    (_m, title, idx) => `${translateViToEn(title)} · photo ${idx}`,
+  ],
+  [
+    /^(.+?)\s*·\s*ảnh kiểm định$/i,
+    (_m, title) => `${translateViToEn(title)} · inspection photo`,
+  ],
+  // AuctionRingCarousel3D image alt ("Gốm & Di sản — Phòng đấu giá 01 · ...")
+  [
+    /^(.+?)\s*—\s*(Phòng đấu giá.+)$/i,
+    (_m, theme, roomTitle) => `${translateViToEn(theme)} — ${translateViToEn(roomTitle)}`,
+  ],
+  // CollectorCard3D image alt
+  [
+    /^Thẻ sưu tầm linh vật HypeFox hạng\s+(.+?):\s*(.+)$/i,
+    (_m, tier, name) => `HypeFox ${tier} Collector Card: ${translateViToEn(name)}`,
+  ],
+  // Blindbox3DStage interactive canvas aria-label
+  [
+    /^Mô hình 3D tương tác hộp\s+(.+?)\.\s*Kéo chuột hoặc dùng phím mũi tên để xoay 360 độ, nhấn Space để mở hoặc đóng nắp hộp, nhấn R để đặt lại góc nhìn\.$/i,
+    (_m, title) =>
+      `Interactive 3D model of ${translateViToEn(title)}. Drag or use arrow keys to rotate 360°, press Space to open or close the lid, and press R to reset view.`,
+  ],
+
+  // Marketplace & Cart dynamic aria-labels, toasts, and announcements
+  [
+    /^(.+?)\s*\((\d+)\s+sản phẩm\)$/i,
+    (_m, cat, count) => `${translateViToEn(cat)} (${count} items)`,
+  ],
+  [
+    /^Mở giỏ hàng,\s*hiện có\s+(\d+)\s+sản phẩm$/i,
+    (_m, n) => `Open cart, ${n} item${n === "1" ? "" : "s"} in cart`,
+  ],
+  [
+    /^Giảm số lượng\s+(.+)$/i,
+    (_m, title) => `Decrease quantity of ${translateViToEn(title)}`,
+  ],
+  [
+    /^Tăng số lượng\s+(.+)$/i,
+    (_m, title) => `Increase quantity of ${translateViToEn(title)}`,
+  ],
+  [
+    /^Xóa\s+(.+?)\s+khỏi giỏ hàng$/i,
+    (_m, title) => `Remove ${translateViToEn(title)} from cart`,
+  ],
+  [
+    /^Xem chi tiết\s+(.+)$/i,
+    (_m, title) => `View details for ${translateViToEn(title)}`,
+  ],
+  [
+    /^Thêm nhanh\s+(.+?)\s+vào giỏ hàng$/i,
+    (_m, title) => `Quick-add ${translateViToEn(title)} to cart`,
+  ],
+  [
+    /^Ảnh phóng to\s+(.+)$/i,
+    (_m, title) => `Zoomed photo of ${translateViToEn(title)}`,
+  ],
+  [
+    /^Xem ảnh\s+(\d+)$/i,
+    (_m, n) => `View photo ${n}`,
+  ],
+  [
+    /^Chọn\s+(.+)$/i,
+    (_m, title) => `Select ${translateViToEn(title)}`,
+  ],
+  [
+    /^Đã thêm\s+“(.+?)”\s+vào giỏ hàng\.$/i,
+    (_m, title) => `Added “${translateViToEn(title)}” to cart.`,
+  ],
+  [
+    /^Đã thêm\s+(.+?)\s+\((.+?)\)\s+vào giỏ hàng\.$/i,
+    (_m, title, variant) =>
+      `Added ${translateViToEn(title)} (${translateViToEn(variant)}) to cart.`,
+  ],
+  [
+    /^Đã thêm\s+(.+?)\.\s+Giỏ hàng hiện có\s+(\d+)\s+sản phẩm\.$/i,
+    (_m, title, count) => `Added ${translateViToEn(title)}. Cart now has ${count} items.`,
+  ],
+  [
+    /^Giỏ hàng hiện có\s+(\d+)\s+sản phẩm\.$/i,
+    (_m, count) => `Cart now has ${count} items.`,
+  ],
+  [
+    /^Đã xóa sản phẩm\.\s+Giỏ hàng còn\s+(\d+)\s+sản phẩm\.$/i,
+    (_m, count) => `Item removed. Cart now has ${count} items.`,
+  ],
+
+  // Marketplace filter result fragments ("trong nhóm “...”", "cho từ khóa “...”")
+  [
+    /^trong nhóm\s+“(.+?)”\.?$/i,
+    (_m, cat) => `in “${translateViToEn(cat)}”`,
+  ],
+  [
+    /^cho từ khóa\s+“(.+?)”\.?$/i,
+    (_m, q) => `for “${q}”`,
+  ],
+
+  // Blindbox & Auction dynamic strings
+  [/^Giá trị\s+(.+)$/i, (_m, val) => `Value ${val}`],
+  [/^(\d+)\s+ảnh mẫu$/i, (_m, n) => `${n} sample photos`],
+  [/^Ảnh mẫu\s+#(\d+)$/i, (_m, n) => `Sample Photo #${n}`],
+  [/^(\d+)\s+ảnh$/i, (_m, n) => `${n} photos`],
+  [/^Còn\s+(\d+)\s+món sẵn kho$/i, (_m, n) => `${n} in stock`],
+  [/^Còn\s+(\d+)\s+hộp$/i, (_m, n) => `${n} boxes left`],
+  [/^Còn\s+(\d+)$/i, (_m, n) => `${n} left`],
+  [/^(\d+)\s+sao$/i, (_m, n) => `${n} star${n === "1" ? "" : "s"}`],
+  [/^BƯỚC\s+(\d+)\s*\/\s*(\d+)$/i, (_m, a, b) => `STEP ${a} / ${b}`],
+  [/^BƯỚC\s+(\d+)$/i, (_m, n) => `STEP ${n}`],
+  [/^Bước\s+(\d+)$/i, (_m, n) => `Step ${n}`],
+  [/^(\d+)\s+sản phẩm$/i, (_m, n) => `${n} items`],
+  [/^(\d+)\s+phòng$/i, (_m, n) => `${n} rooms`],
+  [/^(\d+)\s+lô$/i, (_m, n) => `${n} lots`],
+  [/^(\d+)\s+lô tuần tự\s*·\s*(.+)$/i, (_m, n, rest) => `${n} sequential lots · ${translateViToEn(rest)}`],
+  [/^Mở phòng\s+(\d+)$/i, (_m, n) => `Enter Room ${n}`],
+  [/^Xoay chọn phòng\s+(\d+)$/i, (_m, n) => `Focus Room ${n}`],
+  [/^PHÒNG\s+(\d+)$/, (_m, n) => `ROOM ${n}`],
+  [/^Phòng\s+(\d+)$/i, (_m, n) => `Room ${n}`],
+  [/^Lô\s+#(\d+)$/i, (_m, n) => `Lot #${n}`],
+  [/^BỤC TRƯNG BÀY LÔ\s+#(\d+)$/i, (_m, n) => `SHOWCASE LOT #${n}`],
+  [/^Quay về Lô\s+#(\d+)\s+đang đấu$/i, (_m, n) => `Return to Live Lot #${n}`],
+  [/^(\d+)\s+phút đọc$/i, (_m, n) => `${n} min read`],
+  [/^(\d+)\s+PHÚT ĐỌC$/, (_m, n) => `${n} MIN READ`],
+  [/^(\d+)\s+phút$/i, (_m, n) => `${n} min`],
+  [/^(\d+)\s+lượt đọc$/i, (_m, n) => `${n} reads`],
+  [/^Bình luận\s*\((\d+)\)$/i, (_m, n) => `Comments (${n})`],
+  [/^Bình luận bạn đọc\s*\((\d+)\)$/i, (_m, n) => `Reader Comments (${n})`],
+  [/^Đánh giá\s*\((\d+)\)$/i, (_m, n) => `Reviews (${n})`],
+  [/^(\d+)\s+vé miễn phí$/i, (_m, n) => `${n} free passes`],
+  [/^(\d+)\s+vé$/i, (_m, n) => `${n} pass${n === "1" ? "" : "es"}`],
+  [/^Giá hiện tại\s+(.+)$/i, (_m, val) => `Current bid ${val}`],
+  [/^Phân loại:\s*(.+)$/i, (_m, val) => `Variant: ${translateViToEn(val)}`],
+  [/^Trang\s+(\d+)\s*\/\s*(\d+)$/i, (_m, a, b) => `Page ${a} / ${b}`],
+  [
+    /^Hiển thị\s+(\d+)\s*–\s*(\d+)\s*\/\s*(\d+)\s+sản phẩm$/i,
+    (_m, a, b, c) => `Showing ${a}–${b} of ${c} items`,
+  ],
+  [/^\+(\d+)\s+bước\s*\((.+)\)$/i, (_m, n, val) => `+${n} step (${val})`],
+  [/^\+(\d+)\s+bước$/i, (_m, n) => `+${n} step${n === "1" ? "" : "s"}`],
+  [/^Đang giữ Escrow:\s*(.*)$/i, (_m, val) => `In Escrow Hold: ${val}`],
+  [
+    /^Chu kỳ phòng\s+(\d+s)\s*·\s*(\d+)\s+hồi gõ búa$/i,
+    (_m, sec, calls) => `Cycle ${sec} · ${calls} hammer calls`,
+  ],
+  [
+    /^© 2026 Hype2Hand · Đống Đa, Hà Nội · Liên hệ hỗ trợ:\s*(.+)$/i,
+    (_m, email) => `© 2026 Hype2Hand · Dong Da, Hanoi · Support: ${email}`,
+  ],
+  [/^Độ hoàn thiện:\s*(.+)$/i, (_m, val) => `Integrity: ${val}`],
+  [/^Đăng ký nhận bài mới\s*·\s*(\d+)$/i, (_m, n) => `Subscribe to new stories · ${n}`],
+  [/^Chào mừng trở lại,\s*(.+)$/i, (_m, name) => `Welcome back, ${translateViToEn(name)}`],
+
+  // Dynamic notices, errors & status messages (Account, Auctions, Checkout, Admin, API)
+  [
+    /^Đã giữ cọc\s+(.+?)\s+—\s+hoàn 100% nếu bạn không thắng lô nào\.$/i,
+    (_m, amt) => `Held deposit ${amt} — 100% refunded if you don't win any lot.`,
+  ],
+  [
+    /^Đã ghi nhận mức trả giá\s+(.+?)\s+cho Lô\s+#(\d+)\.$/i,
+    (_m, amt, pos) => `Bid of ${amt} recorded for Lot #${pos}.`,
+  ],
+  [
+    /^Đã hoàn\s+(.+?)\s+về Ví H²H\.$/i,
+    (_m, amt) => `Refunded ${amt} back to H²H Wallet.`,
+  ],
+  [
+    /^Đặt cọc\s+(.+?)\s*·\s*Mở khóa phòng$/i,
+    (_m, amt) => `Deposit ${amt} · Unlock Room`,
+  ],
+  [
+    /^Bạn có thể xem trước cả 4 lô ở thanh phía trên\. Bộ nút trả giá sẽ tự động kích hoạt ngay khi Lô #(\d+) mở búa\.$/i,
+    (_m, pos) =>
+      `You can preview all 4 lots on the rail above. Bidding controls activate automatically as soon as Lot #${pos} opens.`,
+  ],
+  [
+    /^Đã nạp thử nghiệm\s+(.+?)\s+vào Ví H²H\.$/i,
+    (_m, amt) => `Added ${amt} demo funds to your H²H Wallet.`,
+  ],
+  [
+    /^Đã tạo lệnh rút\s+(.+?)\s+\(phí 0₫\)\.$/i,
+    (_m, amt) => `Withdrawal request created for ${amt} (0₫ fee).`,
+  ],
+  [
+    /^Đã thanh toán số dư đấu giá\s+(.+?)\s+bằng Ví H²H\.$/i,
+    (_m, orderNo) => `Paid auction balance for ${orderNo} via H²H Wallet.`,
+  ],
+  [
+    /^Số dư khả dụng:\s*(.+)$/i,
+    (_m, amt) => `Available balance: ${amt}`,
+  ],
+  [
+    /^Số dư Ví H²H\s+\((.+?)\)\s+chưa đủ cho tổng đơn\s+(.+?)\.\s+Hãy nạp thêm ở trang Tài khoản hoặc chọn COD \/ VietQR\.$/i,
+    (_m, bal, total) =>
+      `H²H Wallet balance (${bal}) is below order total ${total}. Top up on the Account page or choose COD / VietQR.`,
+  ],
+  [
+    /^Giá bid tối thiểu tiếp theo là\s+(.+?)\.$/i,
+    (_m, amt) => `Next minimum bid is ${amt}.`,
+  ],
+  [
+    /^Yêu cầu thất bại\s+\((\d+)\)$/i,
+    (_m, code) => `Request failed (${code})`,
+  ],
+  [
+    /^Đã tạo vận đơn\s+(.+?)\s+\((.+?)\)\.$/i,
+    (_m, trk, st) => `Created shipment ${trk} (${st}).`,
+  ],
+  [
+    /^Đã cập nhật tồn kho:\s*trên kho\s+(\d+),\s*khả dụng\s+(\d+)\.$/i,
+    (_m, onHand, avail) => `Stock updated: ${onHand} on hand, ${avail} available.`,
+  ],
 ];
 
+// Unicode-safe fallback phrase replacements (NEVER uses ASCII \b around accented letters)
 const INLINE_REPLACEMENTS: Array<[RegExp, string]> = [
-  [/\bKéo ngang để chọn phòng\b/g, "Drag horizontally to browse rooms"],
-  [/\bhoặc dùng vé miễn phí\b/g, "or use a Free Pass"],
-  [/\bCọc vào phòng:\b/g, "Room deposit:"],
-  [/\bMua thêm\b/g, "Add"],
-  [/\bđể được miễn phí vận chuyển \(phí chuẩn 30\.000₫\)\./g, "more for free shipping (standard 30,000₫)."],
-  [/\bBÀI TIÊU ĐIỂM\b/g, "COVER STORY"],
-  [/\bVai trò:\b/g, "Roles:"],
-  [/\bNgười mua:\b/g, "Buyer:"],
-  [/\bNgười bán:\b/g, "Seller:"],
-  [/\bQuyền lợi người mua\b/g, "Buyer Protection"],
-  [/\bTrách nhiệm người bán\b/g, "Seller Guarantee"],
-  [/\bBÊN XỬ LÝ\b/g, "HANDLED BY"],
-  [/\bHệ thống Hype2Hand\b/g, "Hype2Hand System"],
-  [/\bTài khoản bảo chứng Escrow\b/g, "Escrow Vault Account"],
-  [/\bPhản hồi tối đa\b/g, "Max response"],
-  [/\bNĐ 117\/2025\b/g, "Decree 117/2025"],
-  [/\bLuật 91\/2025\b/g, "Law 91/2025"],
+  [/Kéo ngang để chọn phòng/g, "Drag horizontally to browse rooms"],
+  [/hoặc dùng vé miễn phí/g, "or use a Free Pass"],
+  [/Cọc vào phòng:/g, "Room deposit:"],
+  [/để được miễn phí vận chuyển \(phí chuẩn 30\.000₫\)\./g, "more for free shipping (standard 30,000₫)."],
+  [/BÀI TIÊU ĐIỂM/g, "COVER STORY"],
+  [/ẤN PHẨM CHUYÊN SÂU/g, "IN-DEPTH ISSUES"],
+  [/HÀ NỘI/g, "HANOI"],
+  [/Đống Đa, Hà Nội/g, "Dong Da, Hanoi"],
+  [/Vai trò:/g, "Roles:"],
+  [/Quyền:/g, "Roles:"],
+  [/Người ký gửi:/g, "Consigned by:"],
+  [/Người mua:/g, "Buyer:"],
+  [/Người bán:/g, "Seller:"],
+  [/Quyền lợi người mua/g, "Buyer Protection"],
+  [/Bảo vệ người bán/g, "Seller Protection"],
+  [/Trách nhiệm người bán/g, "Seller Guarantee"],
+  [/BÊN XỬ LÝ/g, "HANDLED BY"],
+  [/Hệ thống Hype2Hand/g, "Hype2Hand System"],
+  [/Tài khoản bảo chứng Escrow/g, "Escrow Vault Account"],
+  [/Phản hồi tối đa/g, "Max response"],
+  [/NĐ 117\/2025/g, "Decree 117/2025"],
+  [/Luật 91\/2025/g, "Law 91/2025"],
+  [/LUẬT 91\/2025/g, "LAW 91/2025"],
 ];
 
 export function translateViToEn(raw: string): string {
@@ -463,20 +2049,33 @@ export function translateViToEn(raw: string): string {
   const lead = raw.match(/^\s*/)?.[0] ?? "";
   const trail = raw.match(/\s*$/)?.[0] ?? "";
 
+  // 1. O(1) exact dictionary match
   const exact = EXACT_MAP[trimmed];
-  if (exact) return `${lead}${exact}${trail}`;
+  if (exact !== undefined) return `${lead}${exact}${trail}`;
 
-  for (const [pattern, replacement] of REGEX_RULES) {
+  // Fast exit for pure ASCII strings without Vietnamese diacritics (numbers, codes, English)
+  if (!VI_DIACRITIC_RE.test(trimmed)) {
+    return raw;
+  }
+
+  // 2. O(1) case-insensitive & ALL-CAPS match (handles .toUpperCase() labels cleanly)
+  const lowerHit = LOWER_EXACT_MAP[trimmed.toLowerCase()];
+  if (lowerHit !== undefined) {
+    const cased = isAllCaps(trimmed) ? lowerHit.toUpperCase() : lowerHit;
+    return `${lead}${cased}${trail}`;
+  }
+
+  // 3. Structured pattern & template rules
+  for (const [pattern, replacer] of REGEX_RULES) {
     if (pattern.test(trimmed)) {
-      const result =
-        typeof replacement === "function"
-          ? trimmed.replace(pattern, replacement)
-          : trimmed.replace(pattern, replacement);
-      return `${lead}${result}${trail}`;
+      const result = trimmed.replace(pattern, replacer);
+      if (result !== trimmed) {
+        return `${lead}${result}${trail}`;
+      }
     }
   }
 
-  // Try translating dot-separated segments (e.g. "Gốm & Di sản · Kéo ngang để chọn phòng")
+  // 4. Dot-separated compound segments (e.g. "Gốm & Di sản · Kéo ngang để chọn phòng", "Title · Bản tuyển chọn")
   if (trimmed.includes(" · ")) {
     const parts = trimmed.split(" · ");
     let changed = false;
@@ -490,7 +2089,7 @@ export function translateViToEn(raw: string): string {
     }
   }
 
-  // Fallback inline phrase replacements
+  // 5. Fallback inline phrase replacements
   let updated = trimmed;
   for (const [re, rep] of INLINE_REPLACEMENTS) {
     updated = updated.replace(re, rep);
