@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 
 from fastapi import HTTPException
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db.models.storefront import SessionPass, UserWallet, WalletTransaction
@@ -16,9 +17,13 @@ def get_or_create_wallet(db: Session, user_id: uuid.UUID, *, for_update: bool = 
         query = query.with_for_update()
     wallet = db.execute(query).scalar_one_or_none()
     if wallet is None:
-        wallet = UserWallet(user_id=user_id, balance_minor=0, escrow_minor=0, currency_code="VND")
-        db.add(wallet)
-        db.flush()
+        try:
+            with db.begin_nested():
+                wallet = UserWallet(user_id=user_id, balance_minor=0, escrow_minor=0, currency_code="VND")
+                db.add(wallet)
+                db.flush()
+        except IntegrityError:
+            wallet = db.execute(query).scalar_one()
     return wallet
 
 

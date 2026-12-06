@@ -125,10 +125,13 @@ function AuctionsContent() {
       setSecondsLeft(room?.countdown_seconds ?? 0);
       return;
     }
+    const rawEnds = activeLot.ends_at;
+    const normalizedEnds =
+      rawEnds.endsWith("Z") || /[+-]\d{2}:\d{2}$/.test(rawEnds) ? rawEnds : `${rawEnds}Z`;
     const compute = () => {
       const diff = Math.max(
         0,
-        Math.floor((new Date(activeLot.ends_at as string).getTime() - Date.now()) / 1000)
+        Math.floor((new Date(normalizedEnds).getTime() - Date.now()) / 1000)
       );
       setSecondsLeft(diff);
     };

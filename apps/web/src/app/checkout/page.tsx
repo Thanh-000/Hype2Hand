@@ -436,6 +436,7 @@ export default function CheckoutPage() {
                 <input
                   type="radio"
                   name="paymentMethod"
+                  value="wallet"
                   checked={paymentMethod === "wallet"}
                   onChange={() => setPaymentMethod("wallet")}
                   className="mt-1"
@@ -456,6 +457,7 @@ export default function CheckoutPage() {
                 <input
                   type="radio"
                   name="paymentMethod"
+                  value="cod"
                   checked={paymentMethod === "cod"}
                   onChange={() => setPaymentMethod("cod")}
                   className="mt-1"
@@ -474,6 +476,7 @@ export default function CheckoutPage() {
                 <input
                   type="radio"
                   name="paymentMethod"
+                  value="bank_transfer"
                   checked={paymentMethod === "bank_transfer"}
                   onChange={() => setPaymentMethod("bank_transfer")}
                   className="mt-1"

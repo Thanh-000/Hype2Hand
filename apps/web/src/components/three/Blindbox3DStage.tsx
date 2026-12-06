@@ -31,19 +31,19 @@ const HOTSPOTS: HotspotMeta[] = [
     id: "seal",
     label: "Tem niêm phong QR",
     detail: "Tem chống mở 1 lần chứa mã tra cứu 12 bước kiểm định & ảnh gốc trước khi đóng hộp.",
-    world: [0, 0.28, 0.96],
+    world: [0.35, 0.05, 0.96],
   },
   {
     id: "kraft",
     label: "Hộp Kraft tái chế",
     detail: "Giấy kraft sóng 3 lớp tái chế 100%, không dùng màng co nhựa, chịu lực vận chuyển.",
-    world: [-0.96, -0.08, 0.22],
+    world: [-0.96, -0.22, 0.22],
   },
   {
     id: "card",
     label: "Thẻ sưu tầm + Free Pass",
     detail: "Mỗi hộp tặng ngẫu nhiên 1/64 thẻ Lucky Foil và 01 vé miễn phí vào phòng đấu giá C2C.",
-    world: [0.16, 1.38, 0.18],
+    world: [0.46, 0.96, 0.14],
     onlyWhenOpen: true,
   },
 ];
@@ -313,11 +313,14 @@ export function Blindbox3DStage({
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const [staticMode, setStaticMode] = useState(false);
   const [webglFailed, setWebglFailed] = useState(false);
+  const [showHotspots, setShowHotspots] = useState(false);
   const [activeHotspot, setActiveHotspot] = useState<string | null>(null);
   const [hasInteracted, setHasInteracted] = useState(false);
 
   const openRef = useRef(isOpen);
   openRef.current = isOpen;
+  const showHotspotsRef = useRef(showHotspots);
+  showHotspotsRef.current = showHotspots;
 
   const targetRotRef = useRef({ x: 0.24, y: -0.52 });
   const currentRotRef = useRef({ x: 0.24, y: -0.52 });
@@ -365,8 +368,8 @@ export function Blindbox3DStage({
     scene.environmentIntensity = 0.62;
 
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 40);
-    camera.position.set(0, 1.32, 4.95);
-    camera.lookAt(0, 0.18, 0);
+    camera.position.set(0, 1.52, 5.45);
+    camera.lookAt(0, 0.2, 0);
 
     // Warm editorial 3-point lighting rig (cheap, zero heavy shadow-map passes)
     scene.add(new THREE.HemisphereLight(0xfffaf3, 0x3b3f54, 0.9));
@@ -684,10 +687,15 @@ export function Blindbox3DStage({
       sealFront.scale.y = Math.max(0.01, sealVis);
 
       // Collector card glides upward out of the kraft cavity
-      cardGroup.position.y = THREE.MathUtils.lerp(0.02, 1.24, openProgress);
+      cardGroup.position.y = THREE.MathUtils.lerp(0.02, 1.02, openProgress);
       cardGroup.rotation.y = openProgress * (reducedMotion ? 0.14 : Math.sin(elapsed * 1.8) * 0.22);
       cardGroup.rotation.x = -openProgress * 0.08;
-      cardGroup.scale.setScalar(THREE.MathUtils.lerp(0.76, 1.0, openProgress));
+      cardGroup.scale.setScalar(THREE.MathUtils.lerp(0.76, 0.94, openProgress));
+
+      // Smoothly dolly camera slightly back when lid opens so full flaps & rising card stay framed cleanly
+      camera.position.y = THREE.MathUtils.lerp(1.52, 1.78, openProgress);
+      camera.position.z = THREE.MathUtils.lerp(5.45, 6.45, openProgress);
+      camera.lookAt(0, THREE.MathUtils.lerp(0.18, 0.42, openProgress), 0);
 
       // Ground contact shadow softens subtly with box hover
       const shadowScale = 1 - boxGroup.position.y * 0.4;
@@ -701,7 +709,7 @@ export function Blindbox3DStage({
       for (const spot of HOTSPOTS) {
         const el = hotspotRefs.current[spot.id];
         if (!el) continue;
-        if (spot.onlyWhenOpen && openProgress < 0.55) {
+        if (!showHotspotsRef.current || (spot.onlyWhenOpen && openProgress < 0.55)) {
           el.style.opacity = "0";
           el.style.pointerEvents = "none";
           continue;
@@ -709,7 +717,7 @@ export function Blindbox3DStage({
         projVec.set(spot.world[0], spot.world[1], spot.world[2]);
         boxGroup.localToWorld(projVec);
         projVec.project(camera);
-        const visible = projVec.z < 1 && projVec.x > -0.95 && projVec.x < 0.95 && projVec.y > -0.95 && projVec.y < 0.95;
+        const visible = projVec.z < 1 && projVec.x > -0.9 && projVec.x < 0.9 && projVec.y > -0.78 && projVec.y < 0.72;
         if (!visible) {
           el.style.opacity = "0";
           el.style.pointerEvents = "none";
@@ -829,16 +837,18 @@ export function Blindbox3DStage({
       }`}
     >
       {/* Top ambient studio metadata strip */}
-      <div className="pointer-events-none absolute top-3.5 right-3.5 left-3.5 z-10 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-ink/12 bg-paper/90 px-3 py-1 font-mono text-[12px] font-medium text-ink backdrop-blur-xs">
-          <Sparkles size={13} aria-hidden="true" className="text-rust" />
-          3D Studio · {rarityLabel}
+      <div className="pointer-events-none absolute top-3 right-3 left-3 z-10 flex items-center justify-between gap-2">
+        <span className="inline-flex max-w-[66%] items-center gap-1.5 truncate rounded-full border border-ink/12 bg-paper/92 px-3 py-1 font-mono text-[12px] font-medium text-ink backdrop-blur-xs">
+          <Sparkles size={13} aria-hidden="true" className="shrink-0 text-rust" />
+          <span className="truncate">
+            3D Studio <span className="hidden sm:inline">· {rarityLabel}</span>
+          </span>
         </span>
 
         <button
           type="button"
           onClick={() => setStaticMode(true)}
-          className="h2h-btn pointer-events-auto inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-ink/12 bg-paper/90 px-2.5 text-[13px] font-medium text-ink backdrop-blur-xs hover:bg-surface"
+          className="h2h-btn pointer-events-auto inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-ink/12 bg-paper/92 px-2.5 text-[13px] font-medium text-ink backdrop-blur-xs hover:bg-surface"
           title="Chuyển sang ảnh chụp tĩnh"
         >
           <ImageIcon size={14} aria-hidden="true" /> Ảnh tĩnh
@@ -942,13 +952,20 @@ export function Blindbox3DStage({
         <div className="flex items-center gap-1.5">
           <button
             type="button"
+            aria-pressed={showHotspots}
             onClick={() => {
-              setActiveHotspot((prev) => (prev ? null : isOpen ? "card" : "seal"));
+              const next = !showHotspots;
+              setShowHotspots(next);
+              setActiveHotspot(next ? (isOpen ? "card" : "seal") : null);
               setHasInteracted(true);
             }}
-            className="h2h-btn inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-ink/15 bg-paper/92 px-3 text-[13px] font-medium text-ink backdrop-blur-xs hover:bg-surface"
+            className={`h2h-btn inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-[13px] font-medium backdrop-blur-xs ${
+              showHotspots
+                ? "border-rust bg-rust text-paper"
+                : "border-ink/15 bg-paper/92 text-ink hover:bg-surface"
+            }`}
           >
-            <Eye size={14} aria-hidden="true" className="text-rust" /> Điểm kiểm định
+            <Eye size={14} aria-hidden="true" className={showHotspots ? "text-paper" : "text-rust"} /> Điểm kiểm định
           </button>
           <button
             type="button"

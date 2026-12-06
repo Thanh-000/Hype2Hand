@@ -10,7 +10,9 @@ import type {
   AuthTokenResponse,
   AuthorizationCheckResponse,
   BlindboxListResponse,
+  BuyerAuctionOrderListResponse,
   BuyerOrderListResponse,
+  BuyerRecommerceOrderListResponse,
   CategoryListResponse,
   CheckoutRequest,
   CheckoutResponse,
@@ -761,4 +763,34 @@ export function refundAuctionRoomEntry(token: string, roomId: string) {
     `/api/v1/auctions/rooms/${encodeURIComponent(roomId)}/entry-deposit/refund`,
     { method: "POST", token },
   );
+}
+
+export function listBuyerRecommerceOrders(token: string, signal?: AbortSignal) {
+  return apiRequest<BuyerRecommerceOrderListResponse>("/api/v1/buyer/recommerce-orders", {
+    token,
+    signal,
+    cache: "no-store",
+  });
+}
+
+export function listMyAuctionOrders(token: string, signal?: AbortSignal) {
+  return apiRequest<BuyerAuctionOrderListResponse>("/api/v1/auctions/orders/me", {
+    token,
+    signal,
+    cache: "no-store",
+  });
+}
+
+export function payAuctionOrderWithWallet(token: string, orderId: string) {
+  return apiRequest<{
+    order_id: string;
+    order_number: string;
+    order_status: string;
+    payment_status: string;
+    amount_charged_minor: number;
+    idempotent?: boolean;
+  }>(`/api/v1/auctions/orders/${encodeURIComponent(orderId)}/pay-wallet`, {
+    method: "POST",
+    token,
+  });
 }

@@ -618,6 +618,43 @@ export interface JournalCommentListResponse {
   items: JournalComment[];
 }
 
+export interface BuyerRecommerceOrderItem {
+  id: string;
+  order_number: string;
+  status: string;
+  payment_status: string;
+  payment_method: string;
+  subtotal_minor: number;
+  shipping_minor: number;
+  total_minor: number;
+  currency_code: string;
+  created_at: string;
+}
+
+export interface BuyerRecommerceOrderListResponse {
+  items: BuyerRecommerceOrderItem[];
+}
+
+export interface BuyerAuctionOrderItem {
+  order_id: string;
+  order_number: string;
+  auction_session_id: string;
+  listing_title: string;
+  status: string;
+  payment_status: string;
+  currency_code: string;
+  winning_amount_minor: number;
+  deposit_paid_minor: number;
+  total_due_minor: number;
+  remaining_due_minor: number;
+  payment_due_at: string;
+  paid_at: string | null;
+}
+
+export interface BuyerAuctionOrderListResponse {
+  items: BuyerAuctionOrderItem[];
+}
+
 export interface WalletSummary {
   balance_minor: number;
   currency_code: string;

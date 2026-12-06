@@ -33,6 +33,12 @@ def utc_datetime(value: datetime) -> datetime:
     return value.astimezone(timezone.utc)
 
 
+def iso_utc(value: datetime | None) -> str | None:
+    if value is None:
+        return None
+    return utc_datetime(value).isoformat()
+
+
 def _listing_image_urls_bulk(db: Session, listing_ids: list[uuid.UUID]) -> dict[uuid.UUID, str | None]:
     if not listing_ids:
         return {}
@@ -249,7 +255,7 @@ def list_auction_rooms(
             "entry_deposit_rate_bps": room.entry_deposit_rate_bps,
             "countdown_seconds": room.countdown_seconds,
             "callout_interval_seconds": room.callout_interval_seconds,
-            "starts_at": room.starts_at.isoformat(), "ends_at": room.ends_at.isoformat() if room.ends_at else None,
+            "starts_at": iso_utc(room.starts_at), "ends_at": iso_utc(room.ends_at),
             "current_position": room.current_position, "lot_count": int(lot_counts.get(room.id, 0)),
         }
         for room in rooms
@@ -330,15 +336,15 @@ def get_auction_room(room_id: uuid.UUID, db: Session = Depends(get_session)):
             "minimum_bid_minor": (highest.amount_minor + session.minimum_increment_minor) if (highest and session) else (session.starting_bid_minor if session else 0),
             "minimum_increment_minor": session.minimum_increment_minor if session else 0,
             "callout_count": lot.callout_count,
-            "callout_due_at": lot.callout_due_at.isoformat() if lot.callout_due_at else None,
+            "callout_due_at": iso_utc(lot.callout_due_at),
             "callouts": [{
                 "sequence_number": item.sequence_number,
                 "callout_count": item.callout_count,
                 "bid_id": str(item.bid_id) if item.bid_id else None,
                 "amount_minor": item.amount_minor,
-                "occurred_at": item.occurred_at.isoformat(),
+                "occurred_at": iso_utc(item.occurred_at),
             } for item in callouts],
-            "ends_at": session.ends_at.isoformat() if session else None,
+            "ends_at": iso_utc(session.ends_at) if session else None,
             "winner_user_id": str(lot.winner_user_id) if lot.winner_user_id else None,
             "product_deposit_minor": lot.product_deposit_minor,
         })
@@ -348,8 +354,8 @@ def get_auction_room(room_id: uuid.UUID, db: Session = Depends(get_session)):
         "entry_deposit_rate_bps": room.entry_deposit_rate_bps,
         "countdown_seconds": room.countdown_seconds,
         "callout_interval_seconds": room.callout_interval_seconds,
-        "current_position": room.current_position, "starts_at": room.starts_at.isoformat(),
-        "ends_at": room.ends_at.isoformat() if room.ends_at else None, "lots": output,
+        "current_position": room.current_position, "starts_at": iso_utc(room.starts_at),
+        "ends_at": iso_utc(room.ends_at), "lots": output,
     }
 
 
@@ -369,8 +375,8 @@ def get_my_auction_room_participation(
         "participant_id": str(participant.id),
         "status": participant.status,
         "entry_deposit_minor": participant.entry_deposit_minor,
-        "deposit_paid_at": participant.deposit_paid_at.isoformat() if participant.deposit_paid_at else None,
-        "deposit_refunded_at": participant.deposit_refunded_at.isoformat() if participant.deposit_refunded_at else None,
+        "deposit_paid_at": iso_utc(participant.deposit_paid_at),
+        "deposit_refunded_at": iso_utc(participant.deposit_refunded_at),
     }
 
 
@@ -728,8 +734,8 @@ def list_my_auction_orders(
             "deposit_paid_minor": order.deposit_paid_minor,
             "total_due_minor": order.total_due_minor,
             "remaining_due_minor": max(order.total_due_minor - order.deposit_paid_minor, 0),
-            "payment_due_at": order.payment_due_at.isoformat(),
-            "paid_at": order.paid_at.isoformat() if order.paid_at else None,
+            "payment_due_at": iso_utc(order.payment_due_at),
+            "paid_at": iso_utc(order.paid_at),
         })
     return {"items": items}
 
@@ -867,8 +873,8 @@ def list_auctions(
             "minimum_bid_minor": minimum_bid,
             "minimum_increment_minor": session.minimum_increment_minor,
             "bid_count": bid_count,
-            "starts_at": session.starts_at.isoformat(),
-            "ends_at": session.ends_at.isoformat(),
+            "starts_at": iso_utc(session.starts_at),
+            "ends_at": iso_utc(session.ends_at),
         })
     return {"items": items, "limit": limit, "offset": offset}
 
@@ -907,7 +913,7 @@ def get_auction(auction_session_id: uuid.UUID, db: Session = Depends(get_session
         "bid_id": str(bid.id),
         "amount_minor": bid.amount_minor,
         "sequence_number": bid.sequence_number,
-        "accepted_at": bid.accepted_at.isoformat(),
+        "accepted_at": iso_utc(bid.accepted_at),
     } for bid in bids]
 
     return {
@@ -927,8 +933,8 @@ def get_auction(auction_session_id: uuid.UUID, db: Session = Depends(get_session
         "current_bid_minor": highest.amount_minor if highest else None,
         "minimum_bid_minor": minimum_bid,
         "minimum_increment_minor": session.minimum_increment_minor,
-        "starts_at": session.starts_at.isoformat(),
-        "ends_at": session.ends_at.isoformat(),
+        "starts_at": iso_utc(session.starts_at),
+        "ends_at": iso_utc(session.ends_at),
         "bid_history": history,
     }
 

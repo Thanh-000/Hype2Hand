@@ -6,20 +6,46 @@ import { ArrowDownLeft, ArrowUpRight, Plus, ShieldCheck, Ticket, Wallet } from "
 import {
   getWallet,
   listBuyerOrders,
+  listBuyerRecommerceOrders,
+  listMyAuctionOrders,
   listWalletTransactions,
   onboardSeller,
+  payAuctionOrderWithWallet,
   topUpWallet,
   withdrawWallet,
 } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatMoney } from "@/lib/format";
-import type { BuyerOrderItem, WalletSummary, WalletTransactionItem } from "@/lib/types";
+import type {
+  BuyerAuctionOrderItem,
+  BuyerOrderItem,
+  BuyerRecommerceOrderItem,
+  WalletSummary,
+  WalletTransactionItem,
+} from "@/lib/types";
 import { Breadcrumbs } from "@/components/BrandMark";
+
+const STATUS_VI: Record<string, string> = {
+  awaiting_payment: "Chờ thanh toán",
+  paid: "Đã thanh toán",
+  confirmed: "Đã xác nhận",
+  ready_to_ship: "Sẵn sàng giao",
+  shipped: "Đang giao",
+  delivered: "Đã giao",
+  completed: "Hoàn tất",
+  cancelled: "Đã hủy",
+  expired: "Hết hạn",
+  due_on_delivery: "COD khi nhận",
+  deposit_paid: "Đã cọc 10%",
+  unpaid: "Chưa trả",
+};
 
 export default function AccountPage() {
   const { token, user, ready, openAuth, logout } = useAuth();
   const [wallet, setWallet] = useState<WalletSummary | null>(null);
   const [orders, setOrders] = useState<BuyerOrderItem[]>([]);
+  const [recommerceOrders, setRecommerceOrders] = useState<BuyerRecommerceOrderItem[]>([]);
+  const [auctionOrders, setAuctionOrders] = useState<BuyerAuctionOrderItem[]>([]);
   const [transactions, setTransactions] = useState<WalletTransactionItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -36,13 +62,17 @@ export default function AccountPage() {
     setLoading(true);
     setError("");
     try {
-      const [w, ord, tx] = await Promise.all([
+      const [w, ord, rcOrd, aucOrd, tx] = await Promise.all([
         getWallet(token),
         listBuyerOrders(token),
+        listBuyerRecommerceOrders(token).catch(() => ({ items: [] })),
+        listMyAuctionOrders(token).catch(() => ({ items: [] })),
         listWalletTransactions(token),
       ]);
       setWallet(w);
       setOrders(ord.items);
+      setRecommerceOrders(rcOrd.items);
+      setAuctionOrders(aucOrd.items);
       setTransactions(tx.items);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Không thể tải dữ liệu tài khoản.");
@@ -83,6 +113,22 @@ export default function AccountPage() {
       setNotice(`Đã tạo lệnh rút ${formatMoney(withdrawAmount)} (phí 0₫).`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Không thể rút tiền.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handlePayAuctionBalance = async (orderId: string) => {
+    if (!token) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const res = await payAuctionOrderWithWallet(token, orderId);
+      await loadAll();
+      setNotice(`Đã thanh toán số dư đấu giá ${res.order_number} bằng Ví H²H.`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Không thể thanh toán đơn đấu giá.");
     } finally {
       setBusy(false);
     }
@@ -242,27 +288,78 @@ export default function AccountPage() {
         </section>
       </div>
 
-      {/* Real Buyer Order History + Real Wallet Ledger */}
+      {/* Unified 3-Channel Order History + Real Wallet Ledger */}
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <section className="rounded-2xl border border-ink/12 bg-surface p-6">
-          <h2 className="text-xl font-semibold text-ink">Đơn hàng Blindbox của bạn ({orders.length})</h2>
+          <h2 className="text-xl font-semibold text-ink">
+            Lịch sử đơn hàng ({orders.length + recommerceOrders.length + auctionOrders.length})
+          </h2>
           {loading ? (
             <p className="mt-4 text-sm text-muted">Đang tải đơn hàng…</p>
-          ) : orders.length === 0 ? (
+          ) : orders.length + recommerceOrders.length + auctionOrders.length === 0 ? (
             <p className="mt-4 text-base text-muted">Bạn chưa có đơn hàng nào.</p>
           ) : (
             <ul className="mt-4 divide-y divide-ink/10">
               {orders.map((ord) => (
-                <li key={ord.id} className="flex items-center justify-between gap-3 py-3 text-sm">
+                <li key={`bb-${ord.id}`} className="flex items-center justify-between gap-3 py-3 text-sm">
                   <div>
-                    <p className="font-mono font-semibold text-ink">{ord.order_number}</p>
+                    <span className="inline-block rounded bg-sand px-2 py-0.5 text-[12px] font-medium text-ink">
+                      Blindbox B2C
+                    </span>
+                    <p className="mt-1 font-mono font-semibold text-ink">{ord.order_number}</p>
                     <p className="text-muted">
-                      Trạng thái: {ord.status} · Thanh toán: {ord.payment_status}
+                      {STATUS_VI[ord.status] ?? ord.status} · {STATUS_VI[ord.payment_status] ?? ord.payment_status}
                     </p>
                   </div>
                   <span className="font-mono font-semibold text-rust tabular-nums">
                     {formatMoney(ord.total_minor)}
                   </span>
+                </li>
+              ))}
+              {recommerceOrders.map((ord) => (
+                <li key={`rc-${ord.id}`} className="flex items-center justify-between gap-3 py-3 text-sm">
+                  <div>
+                    <span className="inline-block rounded bg-verified-soft px-2 py-0.5 text-[12px] font-medium text-verified-ink">
+                      Sàn đồ cũ
+                    </span>
+                    <p className="mt-1 font-mono font-semibold text-ink">{ord.order_number}</p>
+                    <p className="text-muted">
+                      {STATUS_VI[ord.status] ?? ord.status} · {STATUS_VI[ord.payment_status] ?? ord.payment_status}
+                    </p>
+                  </div>
+                  <span className="font-mono font-semibold text-rust tabular-nums">
+                    {formatMoney(ord.total_minor)}
+                  </span>
+                </li>
+              ))}
+              {auctionOrders.map((ord) => (
+                <li key={`auc-${ord.order_id}`} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+                  <div>
+                    <span className="inline-block rounded bg-ink px-2 py-0.5 text-[12px] font-medium text-paper">
+                      Đấu giá C2C
+                    </span>
+                    <p className="mt-1 font-mono font-semibold text-ink">{ord.order_number}</p>
+                    <p className="text-muted">
+                      {ord.listing_title} · {STATUS_VI[ord.status] ?? ord.status}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-mono font-semibold text-rust tabular-nums">
+                      {formatMoney(ord.total_due_minor)}
+                    </p>
+                    {ord.status === "awaiting_payment" && ord.remaining_due_minor > 0 && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => {
+                          void handlePayAuctionBalance(ord.order_id);
+                        }}
+                        className="h2h-btn mt-1 rounded-md bg-rust px-2.5 py-1 text-[12px] font-medium text-paper hover:bg-rust-hover disabled:opacity-50"
+                      >
+                        Trả số dư {formatMoney(ord.remaining_due_minor)}
+                      </button>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>

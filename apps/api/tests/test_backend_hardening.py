@@ -645,8 +645,17 @@ def test_whitespace_and_email_validation_hardening(hardened_env):
 
 
 def test_wallet_overdraft_protection_and_ledger_integrity(hardened_env):
-    client, _, _ = hardened_env
-    _, headers = _register_and_auth(client, "ledger@example.test", "Ledger User")
+    client, engine, _ = hardened_env
+    user_id, headers = _register_and_auth(client, "ledger@example.test", "Ledger User")
+
+    # Simulate concurrent first-time wallet creation race across two DB sessions
+    from app.storefront.wallet import get_or_create_wallet
+    with Session(engine) as s1, Session(engine) as s2:
+        w1 = get_or_create_wallet(s1, UUID(user_id))
+        s1.commit()
+        w2 = get_or_create_wallet(s2, UUID(user_id))
+        s2.commit()
+        assert w1.id == w2.id
 
     assert client.post("/api/v1/wallet/topup", headers=headers, json={"amount_minor": 200_000}).status_code == 200
     assert client.post("/api/v1/wallet/withdraw", headers=headers, json={"amount_minor": 150_000}).status_code == 200

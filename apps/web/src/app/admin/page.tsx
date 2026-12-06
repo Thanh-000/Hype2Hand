@@ -341,12 +341,12 @@ export default function AdminPage() {
                 onChange={(e) => setOrderId(e.target.value)}
                 className="mt-1 block min-h-11 rounded-lg border border-ink/20 bg-paper px-3 font-normal"
               >
-                <option value="">Chọn đơn đã thanh toán</option>
+                <option value="">Chọn đơn sẵn sàng giao (Đã trả / COD)</option>
                 {orders
-                  .filter((order) => ["paid", "processing"].includes(order.status))
+                  .filter((order) => ["paid", "processing", "confirmed"].includes(order.status))
                   .map((order) => (
                     <option key={order.id} value={order.id}>
-                      {order.order_number} · {formatMoney(order.total_minor)}
+                      {order.order_number} · {formatMoney(order.total_minor)} ({ORDER_STATUS_LABELS[order.status] ?? order.status})
                     </option>
                   ))}
               </select>
