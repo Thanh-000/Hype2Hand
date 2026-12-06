@@ -8,10 +8,13 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.cache import get_cache
+from app.core.reservations import release_expired_reservations
 from app.db.models.auction import AuctionListing
-from app.db.models.blindbox import Category, ShopInventory, ShopOrder, BlindboxSku
+from app.db.models.blindbox import BlindboxSku, Category, ShopInventory, ShopOrder
 from app.db.models.identity import SellerProfile
-from app.db.models.operations import AuditEvent, Shipment, SupportCase
+from app.db.models.marketplace import RecommerceOrder
+from app.db.models.operations import AuditEvent, Shipment
 from app.db.session import get_session
 from app.identity.auth import CurrentUser, get_current_user, require_role
 
@@ -43,18 +46,21 @@ class StockAdjustmentRequest(BaseModel):
 
 
 class ShipmentRequest(BaseModel):
-    carrier_code: str
-    tracking_number: str
+    carrier_code: str = Field(min_length=2, max_length=60)
+    tracking_number: str = Field(min_length=2, max_length=120)
 
 
 @router.post("/seller/onboarding")
 def seller_onboarding(payload: SellerOnboardingRequest, current=Depends(get_current_user), db: Session = Depends(get_session)):
+    seller_name = payload.seller_name.strip()
+    if len(seller_name) < 2:
+        raise HTTPException(status_code=422, detail="Seller name must contain at least 2 visible characters")
     profile = db.execute(select(SellerProfile).where(SellerProfile.user_id == current.user.id)).scalar_one_or_none()
     if profile:
         raise HTTPException(status_code=409, detail="Seller profile already exists")
     profile = SellerProfile(
         user_id=current.user.id,
-        seller_name=payload.seller_name,
+        seller_name=seller_name,
         onboarding_status="pending_review",
         contact_preferences=payload.contact_preferences,
         submitted_at=datetime.now(timezone.utc),
@@ -72,12 +78,20 @@ def create_listing(payload: ListingRequest, current=Depends(get_current_user), d
         raise HTTPException(status_code=404, detail="Seller profile not found")
     if seller.onboarding_status != "active":
         raise HTTPException(status_code=403, detail="Seller onboarding is not active")
+    category = db.get(Category, payload.category_id)
+    if category is None or not category.is_active:
+        raise HTTPException(status_code=404, detail="Category not found")
+    title = payload.title.strip()
+    description = payload.description.strip()
+    condition_code = payload.condition_code.strip()
+    if len(title) < 5 or len(description) < 10 or len(condition_code) < 2:
+        raise HTTPException(status_code=422, detail="Listing title, description, and condition cannot be blank")
     listing = AuctionListing(
         seller_profile_id=seller.id,
         category_id=payload.category_id,
-        title=payload.title,
-        description=payload.description,
-        condition_code=payload.condition_code,
+        title=title,
+        description=description,
+        condition_code=condition_code,
         defects_disclosure=payload.defects_disclosure,
         included_items=payload.included_items,
         status="draft",
@@ -150,6 +164,7 @@ def adjust_inventory(sku_id: uuid.UUID, payload: StockAdjustmentRequest, current
         reason=payload.reason,
     ))
     db.commit()
+    get_cache().delete_prefix("blindbox:catalog:")
     return {"sku_id": str(sku.id), "on_hand_qty": inventory.on_hand_qty, "available_qty": inventory.on_hand_qty - inventory.reserved_qty}
 
 
@@ -220,10 +235,14 @@ def shop_inventory(current: CurrentUser = Depends(require_role("SHOP_OPERATOR", 
 
 @router.post("/shop/orders/{order_id}/shipment")
 def create_shop_shipment(order_id: uuid.UUID, payload: ShipmentRequest, current: CurrentUser = Depends(require_role("SHOP_OPERATOR", "ADMIN")), db: Session = Depends(get_session)):
-    order = db.get(ShopOrder, order_id)
+    carrier_code = payload.carrier_code.strip()
+    tracking_number = payload.tracking_number.strip()
+    if len(carrier_code) < 2 or len(tracking_number) < 2:
+        raise HTTPException(status_code=422, detail="Carrier code and tracking number cannot be blank")
+    order = db.execute(select(ShopOrder).where(ShopOrder.id == order_id).with_for_update()).scalar_one_or_none()
     if order is None:
         raise HTTPException(status_code=404, detail="Order not found")
-    if order.status not in ("paid", "processing"):
+    if order.status not in ("paid", "processing", "confirmed"):
         raise HTTPException(status_code=409, detail="Order is not ready for shipment")
     existing = db.execute(select(Shipment).where(Shipment.shop_order_id == order.id)).scalar_one_or_none()
     if existing:
@@ -231,8 +250,8 @@ def create_shop_shipment(order_id: uuid.UUID, payload: ShipmentRequest, current:
     shipment = Shipment(
         shop_order_id=order.id,
         fulfillment_type="SHOP",
-        carrier_code=payload.carrier_code,
-        tracking_number=payload.tracking_number,
+        carrier_code=carrier_code,
+        tracking_number=tracking_number,
         status="ready_to_ship",
         shipping_fee_minor=order.shipping_minor,
         currency_code=order.currency_code,
@@ -242,3 +261,61 @@ def create_shop_shipment(order_id: uuid.UUID, payload: ShipmentRequest, current:
     db.commit()
     db.refresh(shipment)
     return {"shipment_id": str(shipment.id), "tracking_number": shipment.tracking_number, "status": shipment.status, "idempotent": False}
+
+
+@router.get("/buyer/recommerce-orders", summary="List current buyer's secondhand marketplace orders")
+def buyer_recommerce_orders(current: CurrentUser = Depends(get_current_user), db: Session = Depends(get_session)):
+    orders = db.execute(
+        select(RecommerceOrder)
+        .where(RecommerceOrder.buyer_user_id == current.user.id)
+        .order_by(RecommerceOrder.created_at.desc())
+        .limit(100)
+    ).scalars().all()
+    return {
+        "items": [
+            {
+                "id": str(x.id),
+                "order_number": x.order_number,
+                "status": x.status,
+                "payment_status": x.payment_status,
+                "payment_method": x.payment_method,
+                "subtotal_minor": x.subtotal_minor,
+                "shipping_minor": x.shipping_minor,
+                "total_minor": x.total_minor,
+                "currency_code": x.currency_code,
+                "created_at": x.created_at.isoformat(),
+            }
+            for x in orders
+        ]
+    }
+
+
+@router.get("/shop/recommerce-orders", summary="List secondhand marketplace orders for operations")
+def shop_recommerce_orders(current: CurrentUser = Depends(require_role("SHOP_OPERATOR", "ADMIN")), db: Session = Depends(get_session)):
+    orders = db.execute(
+        select(RecommerceOrder).order_by(RecommerceOrder.created_at.desc()).limit(100)
+    ).scalars().all()
+    return {
+        "items": [
+            {
+                "id": str(x.id),
+                "order_number": x.order_number,
+                "status": x.status,
+                "payment_status": x.payment_status,
+                "payment_method": x.payment_method,
+                "total_minor": x.total_minor,
+                "currency_code": x.currency_code,
+                "created_at": x.created_at.isoformat(),
+            }
+            for x in orders
+        ]
+    }
+
+
+@router.post("/admin/maintenance/release-expired-reservations", summary="Release expired unpaid stock reservations")
+def trigger_release_expired_reservations(
+    current: CurrentUser = Depends(require_role("SHOP_OPERATOR", "ADMIN")),
+    db: Session = Depends(get_session),
+):
+    summary = release_expired_reservations(db)
+    return {"status": "ok", **summary}

@@ -771,6 +771,7 @@ def _upsert_listing_image(db: Session, listing: AuctionListing, image_url: str) 
             sort_order=0,
             content_type="image/jpeg",
         ))
+        db.flush()
         return True
     changed = False
     if image.image_url != image_url:
@@ -1415,6 +1416,7 @@ def seed_shopping_products(db: Session) -> int:
                 ))
             current_count += 1
             changed += 1
+    db.flush()
     # Refresh galleries for products created by earlier seeds. Real photos are
     # keyed by title, so this also updates rows that already exist.
     for product in db.execute(select(RecommerceProduct)).scalars().all():
@@ -1533,6 +1535,7 @@ def seed_auction_rooms(db: Session) -> int:
             session.status = "scheduled"
             session.starts_at = room.starts_at
             session.ends_at = room.starts_at + timedelta(seconds=room.countdown_seconds)
+        db.flush()
         count += 1
     return count
 

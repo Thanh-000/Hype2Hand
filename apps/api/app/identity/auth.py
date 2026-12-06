@@ -81,7 +81,10 @@ def create_session(db: Session, user: User) -> str:
 
 def normalize_email(email: str) -> str:
     normalized = email.strip().lower()
-    if "@" not in normalized or normalized.startswith("@") or normalized.endswith("@"):
+    if "@" not in normalized or " " in normalized or normalized.startswith("@") or normalized.endswith("@"):
+        raise HTTPException(status_code=422, detail="Valid email is required")
+    local_part, _, domain_part = normalized.partition("@")
+    if not local_part or "." not in domain_part or domain_part.startswith(".") or domain_part.endswith("."):
         raise HTTPException(status_code=422, detail="Valid email is required")
     return normalized
 
@@ -97,7 +100,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_session)):
         raise HTTPException(status_code=409, detail="Email already registered")
     user = User(
         email_normalized=email,
-        email_display=payload.email,
+        email_display=payload.email.strip(),
         password_hash=hash_password(payload.password),
         display_name=display_name,
         account_status="active",

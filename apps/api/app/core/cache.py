@@ -35,12 +35,23 @@ class CacheAdapter:
             return
 
     def delete(self, *keys: str) -> None:
-        if self._redis is None:
+        if self._redis is None or not keys:
             return
         try:
             self._redis.delete(*keys)
         except Exception:
             return
+
+    def delete_prefix(self, prefix: str) -> int:
+        if self._redis is None or not prefix:
+            return 0
+        try:
+            keys = list(self._redis.scan_iter(match=f"{prefix}*", count=100))
+            if not keys:
+                return 0
+            return int(self._redis.delete(*keys))
+        except Exception:
+            return 0
 
 
 @lru_cache(maxsize=1)

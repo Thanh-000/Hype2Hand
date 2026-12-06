@@ -33,16 +33,23 @@ def utc_datetime(value: datetime) -> datetime:
     return value.astimezone(timezone.utc)
 
 
-def _listing_image_url(db: Session, listing_id: uuid.UUID) -> str | None:
-    image = db.execute(
+def _listing_image_urls_bulk(db: Session, listing_ids: list[uuid.UUID]) -> dict[uuid.UUID, str | None]:
+    if not listing_ids:
+        return {}
+    images = db.execute(
         select(ListingImage)
-        .where(ListingImage.listing_id == listing_id)
-        .order_by(ListingImage.sort_order)
-        .limit(1)
-    ).scalars().first()
-    if image is None:
-        return None
-    return image.image_url or image.object_key
+        .where(ListingImage.listing_id.in_(listing_ids))
+        .order_by(ListingImage.listing_id, ListingImage.sort_order)
+    ).scalars().all()
+    urls: dict[uuid.UUID, str | None] = {}
+    for image in images:
+        if image.listing_id not in urls:
+            urls[image.listing_id] = image.image_url or image.object_key
+    return urls
+
+
+def _listing_image_url(db: Session, listing_id: uuid.UUID) -> str | None:
+    return _listing_image_urls_bulk(db, [listing_id]).get(listing_id)
 
 
 class PlaceBidRequest(BaseModel):
@@ -72,11 +79,15 @@ def _room_advance(db: Session, room: AuctionRoom, now: datetime) -> None:
     if next_lot is None:
         room.status = "completed"
         room.ends_at = now
-        winner_ids = set(
+        # Hold entry deposit only for winners with an unpaid product deposit.
+        # Winners who settled their lot product deposit (status == "sold") receive
+        # their entry deposit back when the room completes.
+        unpaid_winner_ids = set(
             db.execute(
                 select(AuctionRoomLot.winner_user_id).where(
                     AuctionRoomLot.room_id == room.id,
                     AuctionRoomLot.winner_user_id.is_not(None),
+                    AuctionRoomLot.status == "awaiting_product_deposit",
                 )
             ).scalars().all()
         )
@@ -90,7 +101,7 @@ def _room_advance(db: Session, room: AuctionRoom, now: datetime) -> None:
             .with_for_update()
         ).scalars().all()
         for participant in participants:
-            if participant.user_id in winner_ids:
+            if participant.user_id in unpaid_winner_ids:
                 continue
             participant.deposit_refunded_at = now
             participant.status = "refunded"
@@ -149,6 +160,9 @@ def create_auction_room(
     current=Depends(require_role("MODERATOR", "ADMIN")),
     db: Session = Depends(get_session),
 ):
+    cleaned_title = payload.title.strip()
+    if len(cleaned_title) < 3:
+        raise HTTPException(status_code=422, detail="Room title must contain at least 3 visible characters")
     if len(set(payload.auction_session_ids)) != len(payload.auction_session_ids):
         raise HTTPException(status_code=422, detail="Auction sessions must be unique")
     sessions = db.execute(
@@ -177,7 +191,7 @@ def create_auction_room(
     reference_value_minor = sum(session.starting_bid_minor for session in sessions)
     entry_deposit_minor = max(1, (reference_value_minor * payload.entry_deposit_rate_bps + 9999) // 10000)
     room = AuctionRoom(
-        title=payload.title.strip(),
+        title=cleaned_title,
         description=payload.description,
         status="scheduled",
         entry_deposit_minor=entry_deposit_minor,
@@ -220,20 +234,26 @@ def list_auction_rooms(
     rooms = db.execute(
         select(AuctionRoom).order_by(AuctionRoom.starts_at.desc()).limit(limit).offset(offset)
     ).scalars().all()
-    items = []
-    for room in rooms:
-        lot_count = db.execute(
-            select(func.count(AuctionRoomLot.id)).where(AuctionRoomLot.room_id == room.id)
-        ).scalar_one()
-        items.append({
+    room_ids = [room.id for room in rooms]
+    lot_counts = dict(
+        db.execute(
+            select(AuctionRoomLot.room_id, func.count(AuctionRoomLot.id))
+            .where(AuctionRoomLot.room_id.in_(room_ids))
+            .group_by(AuctionRoomLot.room_id)
+        ).all()
+    ) if room_ids else {}
+    items = [
+        {
             "room_id": str(room.id), "title": room.title, "description": room.description,
             "status": room.status, "entry_deposit_minor": room.entry_deposit_minor,
             "entry_deposit_rate_bps": room.entry_deposit_rate_bps,
             "countdown_seconds": room.countdown_seconds,
             "callout_interval_seconds": room.callout_interval_seconds,
             "starts_at": room.starts_at.isoformat(), "ends_at": room.ends_at.isoformat() if room.ends_at else None,
-            "current_position": room.current_position, "lot_count": lot_count,
-        })
+            "current_position": room.current_position, "lot_count": int(lot_counts.get(room.id, 0)),
+        }
+        for room in rooms
+    ]
     return {"items": items, "limit": limit, "offset": offset}
 
 
@@ -251,32 +271,63 @@ def get_auction_room(room_id: uuid.UUID, db: Session = Depends(get_session)):
     lots = db.execute(
         select(AuctionRoomLot).where(AuctionRoomLot.room_id == room.id).order_by(AuctionRoomLot.position)
     ).scalars().all()
+
+    session_ids = [lot.auction_session_id for lot in lots]
+    lot_ids = [lot.id for lot in lots]
+    sessions_by_id = {
+        s.id: s
+        for s in db.execute(select(AuctionSession).where(AuctionSession.id.in_(session_ids))).scalars().all()
+    } if session_ids else {}
+    listing_ids = [s.listing_id for s in sessions_by_id.values()]
+    listings_by_id = {
+        row.id: row
+        for row in db.execute(select(AuctionListing).where(AuctionListing.id.in_(listing_ids))).scalars().all()
+    } if listing_ids else {}
+    seller_ids = list({row.seller_profile_id for row in listings_by_id.values()})
+    sellers_by_id = {
+        row.id: row
+        for row in db.execute(select(SellerProfile).where(SellerProfile.id.in_(seller_ids))).scalars().all()
+    } if seller_ids else {}
+    image_urls_by_listing = _listing_image_urls_bulk(db, listing_ids)
+
+    highest_by_session: dict[uuid.UUID, Bid] = {}
+    if session_ids:
+        for bid in db.execute(
+            select(Bid)
+            .where(Bid.auction_session_id.in_(session_ids))
+            .order_by(Bid.auction_session_id, Bid.amount_minor.desc(), Bid.sequence_number.asc())
+        ).scalars().all():
+            if bid.auction_session_id not in highest_by_session:
+                highest_by_session[bid.auction_session_id] = bid
+
+    callouts_by_lot: dict[uuid.UUID, list[AuctionRoomCalloutEvent]] = {lid: [] for lid in lot_ids}
+    if lot_ids:
+        for ev in db.execute(
+            select(AuctionRoomCalloutEvent)
+            .where(AuctionRoomCalloutEvent.room_lot_id.in_(lot_ids))
+            .order_by(AuctionRoomCalloutEvent.room_lot_id, AuctionRoomCalloutEvent.sequence_number)
+        ).scalars().all():
+            callouts_by_lot[ev.room_lot_id].append(ev)
+
     output = []
     for lot in lots:
-        session = db.get(AuctionSession, lot.auction_session_id)
-        listing = db.get(AuctionListing, session.listing_id) if session else None
-        seller = db.get(SellerProfile, listing.seller_profile_id) if listing else None
+        session = sessions_by_id.get(lot.auction_session_id)
+        listing = listings_by_id.get(session.listing_id) if session else None
+        seller = sellers_by_id.get(listing.seller_profile_id) if listing else None
         seller_name = seller.seller_name if seller else None
-        highest = db.execute(
-            select(Bid).where(Bid.auction_session_id == lot.auction_session_id)
-            .order_by(Bid.amount_minor.desc(), Bid.sequence_number.asc()).limit(1)
-        ).scalar_one_or_none()
-        callouts = db.execute(
-            select(AuctionRoomCalloutEvent)
-            .where(AuctionRoomCalloutEvent.room_lot_id == lot.id)
-            .order_by(AuctionRoomCalloutEvent.sequence_number)
-        ).scalars().all()
+        highest = highest_by_session.get(lot.auction_session_id)
+        callouts = callouts_by_lot.get(lot.id, [])
         output.append({
             "room_lot_id": str(lot.id), "position": lot.position, "status": lot.status,
             "title": listing.title if listing else "Unavailable lot",
             "description": listing.description if listing else "",
             "condition_code": listing.condition_code if listing else "unknown",
-            "image_url": _listing_image_url(db, listing.id) if listing else None,
+            "image_url": image_urls_by_listing.get(listing.id) if listing else None,
             "seller_name": seller_name,
             "auction_session_id": str(lot.auction_session_id),
             "current_bid_id": str(highest.id) if highest else None,
             "current_bid_minor": highest.amount_minor if highest else None,
-            "minimum_bid_minor": (highest.amount_minor + session.minimum_increment_minor) if highest else session.starting_bid_minor,
+            "minimum_bid_minor": (highest.amount_minor + session.minimum_increment_minor) if (highest and session) else (session.starting_bid_minor if session else 0),
             "minimum_increment_minor": session.minimum_increment_minor if session else 0,
             "callout_count": lot.callout_count,
             "callout_due_at": lot.callout_due_at.isoformat() if lot.callout_due_at else None,
@@ -443,14 +494,15 @@ def refund_room_entry_deposit(room_id: uuid.UUID, current: CurrentUser = Depends
         return {"participant_id": str(participant.id), "status": participant.status, "refunded_minor": 0, "idempotent": True}
     if room.status != "completed":
         raise HTTPException(status_code=409, detail="Phòng đấu giá chưa kết thúc")
-    won_lot = db.execute(
+    unpaid_won_lot = db.execute(
         select(func.count(AuctionRoomLot.id)).where(
             AuctionRoomLot.room_id == room.id,
             AuctionRoomLot.winner_user_id == current.user.id,
+            AuctionRoomLot.status == "awaiting_product_deposit",
         )
     ).scalar_one()
-    if won_lot:
-        raise HTTPException(status_code=409, detail="Người thắng lô không được hoàn cọc phiên")
+    if unpaid_won_lot:
+        raise HTTPException(status_code=409, detail="Cần hoàn tất cọc sản phẩm lô thắng trước khi hoàn cọc phiên")
     now = datetime.now(timezone.utc)
     refunded_minor = participant.entry_deposit_minor
     participant.deposit_refunded_at = now
@@ -576,7 +628,7 @@ def confirm_lot_product_deposit(room_id: uuid.UUID, position: int, current: Curr
     participant = db.execute(select(AuctionRoomParticipant).where(
         AuctionRoomParticipant.room_id == room.id,
         AuctionRoomParticipant.user_id == current.user.id,
-    )).scalar_one()
+    ).with_for_update()).scalar_one()
     now = datetime.now(timezone.utc)
     debit(
         db,
@@ -630,7 +682,113 @@ def confirm_lot_product_deposit(room_id: uuid.UUID, position: int, current: Curr
     lot.sold_at = now
     _room_advance(db, room, now)
     db.commit()
-    return {"room_lot_id": str(lot.id), "status": lot.status, "next_position": room.current_position, "payment_mode": "confirmed"}
+    return {
+        "room_lot_id": str(lot.id), "status": lot.status,
+        "next_position": room.current_position, "payment_mode": "confirmed",
+        "auction_order_id": str(order.id), "remaining_due_minor": max(order.total_due_minor - order.deposit_paid_minor, 0),
+    }
+
+
+@router.get("/orders/me", summary="List current buyer's won auction orders")
+def list_my_auction_orders(
+    limit: int = Query(default=50, ge=1, le=100),
+    current: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_session),
+):
+    orders = db.execute(
+        select(AuctionOrder)
+        .where(AuctionOrder.buyer_user_id == current.user.id)
+        .order_by(AuctionOrder.created_at.desc())
+        .limit(limit)
+    ).scalars().all()
+    session_ids = [o.auction_session_id for o in orders]
+    sessions_by_id = {
+        s.id: s
+        for s in db.execute(select(AuctionSession).where(AuctionSession.id.in_(session_ids))).scalars().all()
+    } if session_ids else {}
+    listing_ids = [s.listing_id for s in sessions_by_id.values()]
+    listings_by_id = {
+        row.id: row
+        for row in db.execute(select(AuctionListing).where(AuctionListing.id.in_(listing_ids))).scalars().all()
+    } if listing_ids else {}
+
+    items = []
+    for order in orders:
+        session = sessions_by_id.get(order.auction_session_id)
+        listing = listings_by_id.get(session.listing_id) if session else None
+        items.append({
+            "order_id": str(order.id),
+            "order_number": order.order_number,
+            "auction_session_id": str(order.auction_session_id),
+            "listing_title": listing.title if listing else "Auction item",
+            "status": order.status,
+            "payment_status": order.payment_status,
+            "currency_code": order.currency_code,
+            "winning_amount_minor": order.winning_amount_minor,
+            "deposit_paid_minor": order.deposit_paid_minor,
+            "total_due_minor": order.total_due_minor,
+            "remaining_due_minor": max(order.total_due_minor - order.deposit_paid_minor, 0),
+            "payment_due_at": order.payment_due_at.isoformat(),
+            "paid_at": order.paid_at.isoformat() if order.paid_at else None,
+        })
+    return {"items": items}
+
+
+@router.post("/orders/{order_id}/pay-wallet", summary="Settle remaining auction order balance via H2H wallet")
+def pay_auction_order_with_wallet(
+    order_id: uuid.UUID,
+    current: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_session),
+):
+    order = db.execute(
+        select(AuctionOrder).where(AuctionOrder.id == order_id).with_for_update()
+    ).scalar_one_or_none()
+    if order is None or order.buyer_user_id != current.user.id:
+        raise HTTPException(status_code=404, detail="Auction order not found")
+    if order.payment_status == "paid" and order.status == "paid":
+        return {
+            "order_id": str(order.id), "order_number": order.order_number,
+            "order_status": order.status, "payment_status": order.payment_status,
+            "amount_charged_minor": 0, "idempotent": True,
+        }
+    if order.status != "awaiting_payment":
+        raise HTTPException(status_code=409, detail="Auction order is not awaiting payment")
+
+    now = datetime.now(timezone.utc)
+    if now > utc_datetime(order.payment_due_at):
+        raise HTTPException(status_code=409, detail="Auction order payment window has expired")
+
+    remaining_minor = max(order.total_due_minor - order.deposit_paid_minor, 0)
+    if remaining_minor > 0:
+        debit(
+            db,
+            current.user.id,
+            remaining_minor,
+            transaction_type="auction_balance",
+            description=f"Thanh toán số dư đấu giá {order.order_number}",
+            reference_type="auction_order",
+            reference_id=order.id,
+        )
+
+    attempt = db.execute(
+        select(PaymentAttempt)
+        .where(PaymentAttempt.auction_order_id == order.id)
+        .order_by(PaymentAttempt.attempt_number.desc())
+        .with_for_update()
+    ).scalars().first()
+    if attempt is not None:
+        attempt.status = "succeeded"
+        attempt.confirmed_at = now
+
+    order.status = "paid"
+    order.payment_status = "paid"
+    order.paid_at = now
+    db.commit()
+    return {
+        "order_id": str(order.id), "order_number": order.order_number,
+        "order_status": order.status, "payment_status": order.payment_status,
+        "amount_charged_minor": remaining_minor, "payment_method": "wallet", "idempotent": False,
+    }
 
 
 @router.get("", summary="List auction sessions")
@@ -650,16 +808,37 @@ def list_auctions(
         .offset(offset)
     )
     sessions = result.scalars().all()
+    if not sessions:
+        return {"items": [], "limit": limit, "offset": offset}
+
+    session_ids = [s.id for s in sessions]
+    listing_ids = [s.listing_id for s in sessions]
+    listings_by_id = {
+        row.id: row
+        for row in db.execute(select(AuctionListing).where(AuctionListing.id.in_(listing_ids))).scalars().all()
+    }
+    seller_ids = list({row.seller_profile_id for row in listings_by_id.values()})
+    sellers_by_id = {
+        row.id: row
+        for row in db.execute(select(SellerProfile).where(SellerProfile.id.in_(seller_ids))).scalars().all()
+    } if seller_ids else {}
+    image_urls_by_listing = _listing_image_urls_bulk(db, listing_ids)
+
+    bid_stats_by_session: dict[uuid.UUID, tuple[int | None, int]] = {}
+    for sid, max_bid, bid_cnt in db.execute(
+        select(Bid.auction_session_id, func.max(Bid.amount_minor), func.count(Bid.id))
+        .where(Bid.auction_session_id.in_(session_ids))
+        .group_by(Bid.auction_session_id)
+    ).all():
+        bid_stats_by_session[sid] = (max_bid, int(bid_cnt or 0))
+
     items = []
     for session in sessions:
-        listing = db.get(AuctionListing, session.listing_id)
-        seller = db.get(SellerProfile, listing.seller_profile_id)
-        highest = db.execute(
-            select(func.max(Bid.amount_minor)).where(Bid.auction_session_id == session.id)
-        ).scalar_one_or_none()
-        bid_count = db.execute(
-            select(func.count(Bid.id)).where(Bid.auction_session_id == session.id)
-        ).scalar_one()
+        listing = listings_by_id.get(session.listing_id)
+        if listing is None:
+            continue
+        seller = sellers_by_id.get(listing.seller_profile_id)
+        highest, bid_count = bid_stats_by_session.get(session.id, (None, 0))
         current_amount = highest if highest is not None else session.starting_bid_minor
         minimum_bid = current_amount + session.minimum_increment_minor if highest is not None else session.starting_bid_minor
 
@@ -679,7 +858,7 @@ def list_auctions(
             "condition_code": listing.condition_code,
             "defects_disclosure": listing.defects_disclosure,
             "included_items": listing.included_items,
-            "image_url": _listing_image_url(db, listing.id),
+            "image_url": image_urls_by_listing.get(listing.id),
             "seller_name": seller.seller_name if seller else None,
             "status": effective_status,
             "currency_code": session.currency_code,

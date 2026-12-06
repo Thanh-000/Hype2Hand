@@ -56,9 +56,12 @@ class ReviewRequest(BaseModel):
     comment: str = Field(min_length=2, max_length=4000)
 
 
-def _get_guest_cart(db: Session, cart_id: uuid.UUID, guest_token: str) -> Cart:
+def _get_guest_cart(db: Session, cart_id: uuid.UUID, guest_token: str, *, for_update: bool = False) -> Cart:
     token_hash = hashlib.sha256(guest_token.encode()).hexdigest()
-    cart = db.get(Cart, cart_id)
+    query = select(Cart).where(Cart.id == cart_id)
+    if for_update:
+        query = query.with_for_update()
+    cart = db.execute(query).scalar_one_or_none()
     if cart is None or cart.status != "active" or cart.guest_token_hash != token_hash:
         raise HTTPException(status_code=404, detail="Cart not found")
     return cart
@@ -272,11 +275,21 @@ def add_shopping_cart_item(payload: AddShoppingCartItemRequest, db: Session = De
 def get_shopping_cart(cart_id: uuid.UUID, guest_token: str = Query(min_length=16), db: Session = Depends(get_session)):
     cart = _get_guest_cart(db, cart_id, guest_token)
     rows = db.execute(select(RecommerceCartItem).where(RecommerceCartItem.cart_id == cart.id)).scalars().all()
+    if not rows:
+        return {"items": [], "count": 0}
+    product_ids = [row.product_id for row in rows]
+    active_products = db.execute(
+        select(RecommerceProduct).where(
+            RecommerceProduct.id.in_(product_ids),
+            RecommerceProduct.status == "active",
+        )
+    ).scalars().all()
+    payload_by_id = {item["id"]: item for item in _product_payloads_bulk(db, active_products)}
     items = []
     for row in rows:
-        product = db.get(RecommerceProduct, row.product_id)
-        if product and product.status == "active":
-            items.append({"product": _product_payload(db, product), "quantity": row.quantity})
+        product_payload = payload_by_id.get(str(row.product_id))
+        if product_payload is not None:
+            items.append({"product": product_payload, "quantity": row.quantity})
     return {"items": items, "count": sum(item["quantity"] for item in items)}
 
 
@@ -315,7 +328,7 @@ def delete_shopping_cart_item(product_id: uuid.UUID, cart_id: uuid.UUID = Query(
 
 @router.post("/checkout", status_code=status.HTTP_201_CREATED)
 def shopping_checkout(payload: ShoppingCheckoutRequest, current: CurrentUser = Depends(get_current_user), db: Session = Depends(get_session)):
-    cart = _get_guest_cart(db, payload.cart_id, payload.guest_token)
+    cart = _get_guest_cart(db, payload.cart_id, payload.guest_token, for_update=True)
     items_query = select(RecommerceCartItem).where(RecommerceCartItem.cart_id == cart.id)
     selected_ids = payload.selected_product_ids
     if selected_ids is not None:
@@ -329,66 +342,70 @@ def shopping_checkout(payload: ShoppingCheckoutRequest, current: CurrentUser = D
     if selected_ids is not None and len(items) != len(selected_ids):
         raise HTTPException(status_code=400, detail="One or more selected products are not in this cart")
 
-    now = datetime.now(timezone.utc)
-    products: list[tuple[RecommerceCartItem, RecommerceProduct]] = []
-    subtotal = 0
-    for item in items:
-        product = db.execute(select(RecommerceProduct).where(RecommerceProduct.id == item.product_id).with_for_update()).scalar_one_or_none()
-        if product is None or product.status != "active":
-            raise HTTPException(status_code=409, detail="A product is no longer available")
-        if item.quantity > product.stock_quantity - product.reserved_quantity:
-            raise HTTPException(status_code=409, detail=f"Insufficient stock for {product.title}")
-        product.reserved_quantity += item.quantity
-        subtotal += product.price_minor * item.quantity
-        products.append((item, product))
+    try:
+        now = datetime.now(timezone.utc)
+        products: list[tuple[RecommerceCartItem, RecommerceProduct]] = []
+        subtotal = 0
+        for item in items:
+            product = db.execute(select(RecommerceProduct).where(RecommerceProduct.id == item.product_id).with_for_update()).scalar_one_or_none()
+            if product is None or product.status != "active":
+                raise HTTPException(status_code=409, detail="A product is no longer available")
+            if item.quantity > product.stock_quantity - product.reserved_quantity:
+                raise HTTPException(status_code=409, detail=f"Insufficient stock for {product.title}")
+            product.reserved_quantity += item.quantity
+            subtotal += product.price_minor * item.quantity
+            products.append((item, product))
 
-    shipping_minor = calculate_shipping_minor(subtotal)
-    order = RecommerceOrder(
-        order_number=f"H2H-RC-{now.strftime('%Y%m%d')}-{secrets.token_hex(4).upper()}",
-        buyer_user_id=current.user.id,
-        status="awaiting_payment",
-        payment_status="unpaid",
-        payment_method=payload.payment_method,
-        currency_code="VND",
-        subtotal_minor=subtotal,
-        shipping_minor=shipping_minor,
-        total_minor=subtotal + shipping_minor,
-        shipping_address_snapshot=payload.shipping_address,
-        payment_due_at=now + timedelta(minutes=30),
-    )
-    db.add(order)
-    db.flush()
-    for item, product in products:
-        db.add(RecommerceOrderItem(
-            order_id=order.id,
-            product_id=product.id,
-            product_title_snapshot=product.title,
-            condition_snapshot=product.condition_code,
-            unit_price_minor=product.price_minor,
-            quantity=item.quantity,
-            line_total_minor=product.price_minor * item.quantity,
-        ))
-        db.delete(item)
-    attempt = PaymentAttempt(
-        recommerce_order_id=order.id,
-        attempt_number=1,
-        provider_code="SIMULATED",
-        status="created",
-        amount_minor=order.total_minor,
-        currency_code="VND",
-        idempotency_key=f"h2h-recommerce-{order.id}-1",
-    )
-    db.add(attempt)
-    db.commit()
-    db.refresh(order)
-    db.refresh(attempt)
-    return {
-        "order_id": str(order.id), "order_number": order.order_number,
-        "status": order.status, "payment_status": order.payment_status,
-        "payment_method": order.payment_method, "total_minor": order.total_minor,
-        "subtotal_minor": order.subtotal_minor, "shipping_minor": order.shipping_minor,
-        "currency_code": order.currency_code, "payment_attempt_id": str(attempt.id),
-    }
+        shipping_minor = calculate_shipping_minor(subtotal)
+        order = RecommerceOrder(
+            order_number=f"H2H-RC-{now.strftime('%Y%m%d')}-{secrets.token_hex(4).upper()}",
+            buyer_user_id=current.user.id,
+            status="awaiting_payment",
+            payment_status="unpaid",
+            payment_method=payload.payment_method,
+            currency_code="VND",
+            subtotal_minor=subtotal,
+            shipping_minor=shipping_minor,
+            total_minor=subtotal + shipping_minor,
+            shipping_address_snapshot=payload.shipping_address,
+            payment_due_at=now + timedelta(minutes=30),
+        )
+        db.add(order)
+        db.flush()
+        for item, product in products:
+            db.add(RecommerceOrderItem(
+                order_id=order.id,
+                product_id=product.id,
+                product_title_snapshot=product.title,
+                condition_snapshot=product.condition_code,
+                unit_price_minor=product.price_minor,
+                quantity=item.quantity,
+                line_total_minor=product.price_minor * item.quantity,
+            ))
+            db.delete(item)
+        attempt = PaymentAttempt(
+            recommerce_order_id=order.id,
+            attempt_number=1,
+            provider_code="SIMULATED",
+            status="created",
+            amount_minor=order.total_minor,
+            currency_code="VND",
+            idempotency_key=f"h2h-recommerce-{order.id}-1",
+        )
+        db.add(attempt)
+        db.commit()
+        db.refresh(order)
+        db.refresh(attempt)
+        return {
+            "order_id": str(order.id), "order_number": order.order_number,
+            "status": order.status, "payment_status": order.payment_status,
+            "payment_method": order.payment_method, "total_minor": order.total_minor,
+            "subtotal_minor": order.subtotal_minor, "shipping_minor": order.shipping_minor,
+            "currency_code": order.currency_code, "payment_attempt_id": str(attempt.id),
+        }
+    except HTTPException:
+        db.rollback()
+        raise
 
 
 @router.post("/orders/{order_id}/confirm")

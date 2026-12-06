@@ -21,13 +21,17 @@ def get_database_url() -> str:
 
 @lru_cache(maxsize=1)
 def get_engine() -> Engine:
-    connect_args = {"check_same_thread": False} if get_database_url().startswith("sqlite") else {}
+    url = get_database_url()
+    if url.startswith("sqlite"):
+        return create_engine(
+            url,
+            connect_args={"check_same_thread": False},
+        )
     return create_engine(
-        get_database_url(),
+        url,
         pool_pre_ping=True,
         pool_size=5,
         max_overflow=5,
-        connect_args=connect_args,
     )
 
 

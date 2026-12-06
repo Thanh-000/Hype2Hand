@@ -14,7 +14,6 @@ from app.core.cache import get_cache
 from app.core.shipping import calculate_shipping_minor
 from app.db.models.blindbox import (
     BlindboxProduct,
-    BlindboxProductImage,
     BlindboxSku,
     Cart,
     CartItem,
@@ -91,12 +90,29 @@ def list_products(
     rows = result.all()
     rows.sort(key=lambda row: (_display_order(row[0]), row[0].title))
     rows = rows[offset : offset + limit]
+    product_ids = [product.id for product, _ in rows]
+    skus_by_product: dict[uuid.UUID, list[BlindboxSku]] = {pid: [] for pid in product_ids}
+    all_sku_ids: list[uuid.UUID] = []
+    if product_ids:
+        for sku in db.execute(
+            select(BlindboxSku)
+            .where(BlindboxSku.product_id.in_(product_ids))
+            .order_by(BlindboxSku.product_id, BlindboxSku.sku_code)
+        ).scalars().all():
+            skus_by_product[sku.product_id].append(sku)
+            all_sku_ids.append(sku.id)
+    inventories_by_sku = {
+        inv.sku_id: inv
+        for inv in db.execute(
+            select(ShopInventory).where(ShopInventory.sku_id.in_(all_sku_ids))
+        ).scalars().all()
+    } if all_sku_ids else {}
+
     output = []
     for product, category in rows:
-        skus = db.execute(select(BlindboxSku).where(BlindboxSku.product_id == product.id)).scalars().all()
         sku_output = []
-        for sku in skus:
-            inventory = db.get(ShopInventory, sku.id)
+        for sku in skus_by_product.get(product.id, []):
+            inventory = inventories_by_sku.get(sku.id)
             available = None
             if inventory:
                 available = max(inventory.on_hand_qty - inventory.reserved_qty, 0)
@@ -132,9 +148,12 @@ def create_cart(db: Session = Depends(get_session)):
     return CreateCartResponse(cart_id=cart.id, guest_token=guest_token)
 
 
-def get_guest_cart(db: Session, cart_id: uuid.UUID, guest_token: str) -> Cart:
+def get_guest_cart(db: Session, cart_id: uuid.UUID, guest_token: str, *, for_update: bool = False) -> Cart:
     token_hash = hashlib.sha256(guest_token.encode()).hexdigest()
-    cart = db.get(Cart, cart_id)
+    query = select(Cart).where(Cart.id == cart_id)
+    if for_update:
+        query = query.with_for_update()
+    cart = db.execute(query).scalar_one_or_none()
     if cart is None or cart.status != "active" or cart.guest_token_hash != token_hash:
         raise HTTPException(status_code=404, detail="Cart not found")
     return cart
@@ -203,7 +222,7 @@ def delete_cart_item(cart_id: uuid.UUID, sku_id: uuid.UUID, guest_token: str = Q
 
 @router.post("/checkout")
 def checkout(payload: CheckoutRequest, current=Depends(get_current_user), db: Session = Depends(get_session)):
-    cart = get_guest_cart(db, payload.cart_id, payload.guest_token)
+    cart = get_guest_cart(db, payload.cart_id, payload.guest_token, for_update=True)
     items = db.execute(select(CartItem).where(CartItem.cart_id == cart.id)).scalars().all()
     if not items:
         raise HTTPException(status_code=400, detail="Cart is empty")
@@ -308,6 +327,7 @@ def checkout(payload: CheckoutRequest, current=Depends(get_current_user), db: Se
         cart.user_id = current.user.id
         cart.guest_token_hash = None
         db.commit()
+        get_cache().delete_prefix("blindbox:catalog:")
         db.refresh(order)
         db.refresh(attempt)
         return {
@@ -332,13 +352,17 @@ def _grant_pass_once(db: Session, user_id: uuid.UUID, order_id: uuid.UUID) -> No
 
 @router.post("/payment-attempts/{attempt_id}/simulate")
 def simulate_payment(attempt_id: uuid.UUID, payload: SimulatePaymentRequest, current: CurrentUser = Depends(get_current_user), db: Session = Depends(get_session)):
-    attempt = db.get(PaymentAttempt, attempt_id)
+    attempt = db.execute(
+        select(PaymentAttempt).where(PaymentAttempt.id == attempt_id).with_for_update()
+    ).scalar_one_or_none()
     if attempt is None:
         raise HTTPException(status_code=404, detail="Payment attempt not found")
     if attempt.shop_order_id is None:
         raise HTTPException(status_code=400, detail="Payment attempt is not for a shop order")
 
-    order = db.get(ShopOrder, attempt.shop_order_id)
+    order = db.execute(
+        select(ShopOrder).where(ShopOrder.id == attempt.shop_order_id).with_for_update()
+    ).scalar_one_or_none()
     if order is None:
         raise HTTPException(status_code=404, detail="Shop order not found")
 
@@ -412,6 +436,8 @@ def simulate_payment(attempt_id: uuid.UUID, payload: SimulatePaymentRequest, cur
         _grant_pass_once(db, current.user.id, order.id)
 
     db.commit()
+    if payload.result == "success":
+        get_cache().delete_prefix("blindbox:catalog:")
     db.refresh(attempt)
     db.refresh(order)
     return {
@@ -432,6 +458,10 @@ def confirm_cod_order(order_id: uuid.UUID, current: CurrentUser = Depends(get_cu
         return {"order_id": str(order.id), "order_status": order.status, "payment_status": order.payment_status, "idempotent": True}
     if order.status != "awaiting_payment":
         raise HTTPException(status_code=409, detail="Order cannot be confirmed")
+    if order.payment_due_at is not None:
+        due = order.payment_due_at if order.payment_due_at.tzinfo else order.payment_due_at.replace(tzinfo=timezone.utc)
+        if datetime.now(timezone.utc) > due:
+            raise HTTPException(status_code=409, detail="Order payment window has expired")
 
     reservations = db.execute(
         select(InventoryReservation).where(
@@ -475,6 +505,7 @@ def confirm_cod_order(order_id: uuid.UUID, current: CurrentUser = Depends(get_cu
     attempt.status = "pending"
     _grant_pass_once(db, current.user.id, order.id)
     db.commit()
+    get_cache().delete_prefix("blindbox:catalog:")
     return {
         "order_id": str(order.id), "order_number": order.order_number,
         "order_status": order.status, "payment_status": order.payment_status,
@@ -560,6 +591,7 @@ def pay_blindbox_order_with_wallet(
     _grant_pass_once(db, current.user.id, order.id)
 
     db.commit()
+    get_cache().delete_prefix("blindbox:catalog:")
     return {
         "order_id": str(order.id), "order_number": order.order_number,
         "order_status": order.status, "payment_status": order.payment_status,
@@ -588,17 +620,14 @@ def _get_active_collector_card_set(db: Session) -> CollectorCardSet | None:
 
 @router.get("/cards/collection", summary="List current buyer collector card collection")
 def list_collector_collection(current: CurrentUser = Depends(get_current_user), db: Session = Depends(get_session)):
-    cards = db.execute(
-        select(UserCollectorCard)
+    rows = db.execute(
+        select(UserCollectorCard, CollectorCardTemplate)
+        .join(CollectorCardTemplate, CollectorCardTemplate.id == UserCollectorCard.card_template_id)
         .where(UserCollectorCard.user_id == current.user.id)
         .order_by(UserCollectorCard.acquired_at.desc())
-    ).scalars().all()
-    output = []
-    for owned in cards:
-        template = db.get(CollectorCardTemplate, owned.card_template_id)
-        if template is None:
-            continue
-        output.append({
+    ).all()
+    output = [
+        {
             "id": str(owned.id), "card_number": template.card_number,
             "title": template.title, "wish_message": template.wish_message,
             "rarity": template.rarity,
@@ -607,7 +636,9 @@ def list_collector_collection(current: CurrentUser = Depends(get_current_user), 
             "frame_type": template.frame_type, "market_rarity": template.market_rarity,
             "set_code": template.set_code, "source_url": template.source_url,
             "acquired_at": owned.acquired_at.isoformat(),
-        })
+        }
+        for owned, template in rows
+    ]
     return {"items": output, "count": len(output)}
 
 
