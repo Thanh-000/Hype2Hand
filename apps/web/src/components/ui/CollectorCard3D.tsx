@@ -1,61 +1,108 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, Gift, RotateCw, ShieldCheck, Sparkles } from "lucide-react";
+import { CheckCircle2, Gift, RotateCw, ShieldCheck, Sparkles, Star } from "lucide-react";
 
-type CardTier = "rare" | "legendary" | "secret";
+type CardTier = "normal" | "rare" | "legendary" | "ultra" | "secret";
 
 const TIERS: Record<
   CardTier,
   {
+    shortLabel: string;
     label: string;
     rate: string;
+    stars: number;
     serial: string;
     title: string;
-    wish: string;
-    borderClass: string;
+    role: string;
+    image: string;
+    frameGradient: string;
     badgeBg: string;
-    foilGradient: string;
+    foilOpacity: number;
+    glareTint: string;
   }
 > = {
+  normal: {
+    shortLabel: "Normal",
+    label: "Normal · 50%",
+    rate: "50%",
+    stars: 1,
+    serial: "H2H-N-008/64",
+    title: "Cáo Kiểm Định",
+    role: "Kính lúp 12 bước · Hộp Kraft chuẩn",
+    image: "/images/mascot/card-normal.jpg",
+    frameGradient: "from-[#E5D7C3] via-[#FAF6EF] to-[#C8B296]",
+    badgeBg: "bg-ink text-paper",
+    foilOpacity: 0.22,
+    glareTint: "rgba(255, 248, 232, 0.34)",
+  },
   rare: {
+    shortLabel: "Rare",
     label: "Rare · 25%",
-    rate: "25.0%",
+    rate: "25%",
+    stars: 2,
     serial: "H2H-R-019/64",
-    title: "Bình Minh Tức Thì",
-    wish: "Mỗi món đồ cũ qua tay đều mang một cơ hội sống mới trọn vẹn hơn.",
-    borderClass: "border-verified/60",
+    title: "Cáo Nhiếp Ảnh 35mm",
+    role: "Áo Denim Vintage · Máy film cổ điển",
+    image: "/images/mascot/card-rare.jpg",
+    frameGradient: "from-[#1B7F5C] via-[#9EE6C7] to-[#145D45]",
     badgeBg: "bg-verified text-paper",
-    foilGradient: "linear-gradient(125deg, rgba(27,127,92,0.18), rgba(255,250,240,0.42), rgba(45,49,66,0.12))",
+    foilOpacity: 0.38,
+    glareTint: "rgba(154, 240, 206, 0.42)",
   },
   legendary: {
+    shortLabel: "Legendary",
     label: "Legendary · 12.5%",
     rate: "12.5%",
+    stars: 3,
     serial: "H2H-L-048/64",
-    title: "Ánh Dần Nở",
-    wish: "Sự tinh tuyển tạo nên giá trị bền vững vượt qua mọi mùa mốt.",
-    borderClass: "border-amber-300/70",
+    title: "Cáo Đấu Giá Vinyl",
+    role: "Búa gõ phiên C2C · Bomber di sản",
+    image: "/images/mascot/card-legendary.jpg",
+    frameGradient: "from-[#E8B96A] via-[#FF9966] to-[#BF4520]",
     badgeBg: "bg-rust text-paper",
-    foilGradient: "linear-gradient(125deg, rgba(232,185,106,0.3), rgba(255,250,240,0.5), rgba(191,69,32,0.22))",
+    foilOpacity: 0.48,
+    glareTint: "rgba(255, 212, 148, 0.48)",
+  },
+  ultra: {
+    shortLabel: "Ultra",
+    label: "Ultra · 9.3%",
+    rate: "9.3%",
+    stars: 4,
+    serial: "H2H-U-059/64",
+    title: "Cáo Lưu Trữ Di Sản",
+    role: "Vòng lăng kính · Kho báu sưu tầm",
+    image: "/images/mascot/card-ultra.jpg",
+    frameGradient: "from-[#7DD3C0] via-[#F2D399] to-[#2D3142]",
+    badgeBg: "bg-[#1B2338] text-amber-200",
+    foilOpacity: 0.56,
+    glareTint: "rgba(182, 232, 234, 0.5)",
   },
   secret: {
+    shortLabel: "Secret",
     label: "Secret · 3.2%",
     rate: "3.2%",
+    stars: 5,
     serial: "H2H-S-064/64",
-    title: "Tái Sinh Hoàn Mỹ",
-    wish: "Hiếm gặp nhất bộ 64 lá — mở khóa quyền ưu tiên chọn phòng đấu giá VIP.",
-    borderClass: "border-live/80",
+    title: "Vua Mở Hộp H²H",
+    role: "Áo choàng ngọc trai · Vương miện Secret",
+    image: "/images/mascot/card-secret.jpg",
+    frameGradient: "from-[#FF784F] via-[#FFE5A8] to-[#1B7F5C]",
     badgeBg: "bg-live text-ink",
-    foilGradient: "linear-gradient(125deg, rgba(255,120,79,0.34), rgba(255,248,230,0.55), rgba(27,127,92,0.3))",
+    foilOpacity: 0.68,
+    glareTint: "rgba(255, 240, 200, 0.58)",
   },
 };
 
-export function CollectorCard3D() {
-  const [tier, setTier] = useState<CardTier>("legendary");
+const TIER_ORDER: CardTier[] = ["normal", "rare", "legendary", "ultra", "secret"];
+
+export function CollectorCard3D({ defaultTier = "secret" }: { defaultTier?: CardTier }) {
+  const [tier, setTier] = useState<CardTier>(defaultTier);
   const [flipped, setFlipped] = useState(false);
 
   const stageRef = useRef<HTMLDivElement>(null);
-  const sheenRef = useRef<HTMLDivElement>(null);
+  const glareRef = useRef<HTMLDivElement>(null);
+  const prismRef = useRef<HTMLDivElement>(null);
   const rafRef = useRef(0);
   const disabledRef = useRef(false);
 
@@ -77,18 +124,22 @@ export function CollectorCard3D() {
     const rect = el.getBoundingClientRect();
     const px = (e.clientX - rect.left) / rect.width - 0.5;
     const py = (e.clientY - rect.top) / rect.height - 0.5;
-    const rx = (-py * 18).toFixed(2);
-    const ry = (px * 18).toFixed(2);
+    const rx = (-py * 20).toFixed(2);
+    const ry = (px * 20).toFixed(2);
     const gx = (((e.clientX - rect.left) / rect.width) * 100).toFixed(1);
     const gy = (((e.clientY - rect.top) / rect.height) * 100).toFixed(1);
 
     if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
     rafRef.current = window.requestAnimationFrame(() => {
       el.style.transition = "transform 60ms ease-out";
-      el.style.transform = `perspective(1000px) rotateX(${rx}deg) rotateY(${ry}deg)`;
-      if (sheenRef.current) {
-        sheenRef.current.style.opacity = "1";
-        sheenRef.current.style.background = `radial-gradient(circle at ${gx}% ${gy}%, rgba(255,248,232,0.34), transparent 52%), ${current.foilGradient}`;
+      el.style.transform = `perspective(1050px) rotateX(${rx}deg) rotateY(${ry}deg)`;
+      if (glareRef.current) {
+        glareRef.current.style.opacity = "1";
+        glareRef.current.style.background = `radial-gradient(circle at ${gx}% ${gy}%, ${current.glareTint}, transparent 54%)`;
+      }
+      if (prismRef.current) {
+        prismRef.current.style.opacity = String(current.foilOpacity);
+        prismRef.current.style.backgroundPosition = `${gx}% ${gy}%`;
       }
     });
   };
@@ -99,17 +150,20 @@ export function CollectorCard3D() {
     if (!el) return;
     if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
     el.style.transition = "transform 420ms cubic-bezier(0.16, 1, 0.3, 1)";
-    el.style.transform = "perspective(1000px) rotateX(0deg) rotateY(0deg)";
-    if (sheenRef.current) {
-      sheenRef.current.style.opacity = "0";
-    }
+    el.style.transform = "perspective(1050px) rotateX(0deg) rotateY(0deg)";
+    if (glareRef.current) glareRef.current.style.opacity = "0";
+    if (prismRef.current) prismRef.current.style.opacity = String(current.foilOpacity * 0.45);
   };
 
   return (
-    <div className="flex flex-col items-center">
-      {/* Tier switcher */}
-      <div className="mb-4 flex flex-wrap justify-center gap-1.5" role="tablist" aria-label="Xem hạng thẻ sưu tầm">
-        {(Object.keys(TIERS) as CardTier[]).map((key) => {
+    <div className="flex w-full flex-col items-center">
+      {/* 5-Rarity Pill Switcher */}
+      <div
+        className="mb-4 flex flex-wrap justify-center gap-1.5"
+        role="tablist"
+        aria-label="Chọn 1 trong 5 hạng thẻ linh vật HypeFox"
+      >
+        {TIER_ORDER.map((key) => {
           const active = tier === key;
           return (
             <button
@@ -117,11 +171,14 @@ export function CollectorCard3D() {
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setTier(key)}
-              className={`h2h-btn min-h-9 rounded-full px-3 text-[13px] font-medium ${
+              onClick={() => {
+                setTier(key);
+                setFlipped(false);
+              }}
+              className={`h2h-btn min-h-9 rounded-full px-3 text-[12px] font-semibold sm:text-[13px] ${
                 active
-                  ? "bg-ink text-paper"
-                  : "border border-ink/15 bg-surface text-ink hover:bg-sand"
+                  ? "bg-ink text-paper shadow-md"
+                  : "border border-ink/15 bg-surface/90 text-ink hover:bg-sand"
               }`}
             >
               {TIERS[key].label}
@@ -130,101 +187,150 @@ export function CollectorCard3D() {
         })}
       </div>
 
-      {/* 3D Tilt + Flip Card Container */}
+      {/* 3D Tilt + Holographic Full-Art Trading Card */}
       <div
         ref={stageRef}
         onPointerMove={handleMove}
         onPointerLeave={handleLeave}
-        className="w-full max-w-[300px] will-change-transform"
+        className="w-full max-w-[312px] will-change-transform"
       >
         <button
           type="button"
           onClick={() => setFlipped((prev) => !prev)}
           aria-pressed={flipped}
-          aria-label={flipped ? "Lật về mặt trước thẻ sưu tầm 3D" : "Lật xem chứng nhận kiểm định mặt sau thẻ 3D"}
-          className="h2h-flip-scene block aspect-[5/7] w-full text-left focus-visible:rounded-2xl"
+          aria-label={
+            flipped
+              ? "Lật về mặt trước thẻ sưu tầm 3D"
+              : "Lật xem chứng nhận kiểm định mặt sau thẻ 3D"
+          }
+          className="h2h-flip-scene block aspect-[3/4] w-full text-left focus-visible:rounded-[22px]"
         >
           <div className={`h2h-flip-inner ${flipped ? "is-flipped" : ""}`}>
-            {/* FRONT FACE */}
+            {/* FRONT FACE — Metallic Beveled Frame + Full-Art Chibi Mascot + Hologram Foil */}
             <div
-              className={`h2h-flip-face relative flex flex-col justify-between overflow-hidden rounded-2xl border-2 bg-gradient-to-br from-[#242838] via-[#2D3142] to-[#1A2D28] p-5 text-paper shadow-2xl ${current.borderClass}`}
+              className={`h2h-flip-face rounded-[22px] bg-gradient-to-br p-[4px] shadow-[0_24px_48px_-16px_rgba(45,49,66,0.42)] ${current.frameGradient}`}
             >
-              <div
-                ref={sheenRef}
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 opacity-0 mix-blend-screen transition-opacity duration-300"
-              />
+              <div className="relative h-full w-full overflow-hidden rounded-[18px] bg-[#1B1E2B]">
+                {/* Full-bleed Chibi HypeFox Artwork */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={current.image}
+                  alt={`Thẻ sưu tầm linh vật HypeFox hạng ${current.shortLabel}: ${current.title}`}
+                  className="h-full w-full object-cover"
+                  draggable={false}
+                />
 
-              <div className="relative z-10 flex items-center justify-between gap-2">
-                <span className="font-mono text-[12px] font-semibold tracking-wider text-amber-200/90">
-                  {current.serial}
-                </span>
-                <span className={`rounded-full px-2.5 py-0.5 font-mono text-[12px] font-semibold ${current.badgeBg}`}>
-                  {current.rate}
-                </span>
-              </div>
+                {/* Animated Prismatic Hologram Foil Layer */}
+                <div
+                  ref={prismRef}
+                  aria-hidden="true"
+                  style={{ opacity: current.foilOpacity * 0.45 }}
+                  className="h2h-foil-prism pointer-events-none absolute inset-0 transition-opacity duration-300"
+                />
 
-              <div className="relative z-10 my-auto flex flex-col items-center text-center">
-                <div className="grid size-24 place-items-center rounded-full border border-amber-200/50 bg-paper/8 shadow-inner">
-                  <div className="grid size-18 place-items-center rounded-full border border-live/60 bg-ink/80">
-                    <span className="font-display text-2xl font-bold tracking-tight text-paper">
-                      H²H
+                {/* Specular Spotlight Glare */}
+                <div
+                  ref={glareRef}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 opacity-0 mix-blend-screen transition-opacity duration-300"
+                />
+
+                {/* Top Floating Compact Metadata Bar */}
+                <div className="absolute top-2.5 right-2.5 left-2.5 z-10 flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-ink/82 px-2.5 py-1 font-mono text-[11px] font-semibold text-amber-200 backdrop-blur-xs">
+                    <Sparkles size={11} aria-hidden="true" />
+                    {current.serial}
+                  </span>
+                  <span
+                    className={`inline-flex items-center gap-0.5 rounded-full px-2.5 py-1 font-mono text-[11px] font-bold shadow-sm ${current.badgeBg}`}
+                  >
+                    {Array.from({ length: current.stars }).map((_, i) => (
+                      <Star key={i} size={10} aria-hidden="true" className="fill-current" />
+                    ))}
+                    <span className="ml-1">{current.rate}</span>
+                  </span>
+                </div>
+
+                {/* Bottom Sleek Frosted Nameplate */}
+                <div className="absolute right-2.5 bottom-2.5 left-2.5 z-10 rounded-xl border border-paper/20 bg-ink/84 p-3 text-paper backdrop-blur-md">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate font-display text-base font-bold leading-tight text-paper">
+                        {current.title}
+                      </p>
+                      <p className="mt-0.5 truncate text-[12px] text-paper/78">{current.role}</p>
+                    </div>
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-verified/90 px-2 py-0.5 font-mono text-[11px] font-semibold text-paper">
+                      <Gift size={11} aria-hidden="true" /> +1 Vé
+                    </span>
+                  </div>
+                  <div className="mt-2 flex items-center justify-between border-t border-paper/15 pt-1.5 text-[11px] text-paper/75">
+                    <span className="font-mono text-amber-200/90">HYPEFOX · SERIES 64</span>
+                    <span className="inline-flex items-center gap-1 font-medium text-paper">
+                      <RotateCw size={11} aria-hidden="true" /> Chạm để lật
                     </span>
                   </div>
                 </div>
-                <p className="mt-4 inline-flex items-center gap-1 text-[12px] font-medium text-amber-200/90">
-                  <Sparkles size={13} aria-hidden="true" /> Bộ thẻ Lucky 64 Foil
-                </p>
-                <h3 className="mt-1 text-xl font-semibold text-paper">{current.title}</h3>
-                <p className="mt-2 text-[13px] leading-relaxed text-paper/80">{current.wish}</p>
-              </div>
-
-              <div className="relative z-10 flex items-center justify-between border-t border-paper/15 pt-3 text-[12px] text-paper/80">
-                <span className="inline-flex items-center gap-1 text-emerald-300">
-                  <Gift size={13} aria-hidden="true" /> +01 Free Pass
-                </span>
-                <span className="inline-flex items-center gap-1 font-medium text-paper/90">
-                  <RotateCw size={12} aria-hidden="true" /> Chạm để lật
-                </span>
               </div>
             </div>
 
-            {/* BACK FACE — Inspection Certificate */}
-            <div className="h2h-flip-face h2h-flip-back flex flex-col justify-between overflow-hidden rounded-2xl border-2 border-ink/20 bg-paper p-5 text-ink shadow-2xl">
-              <div>
-                <p className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-verified-ink">
-                  <ShieldCheck size={15} aria-hidden="true" /> CHỨNG NHẬN HYPEVERIFIED
-                </p>
-                <h3 className="mt-1.5 text-lg font-semibold text-ink">Hồ sơ kiểm định 12 bước</h3>
-                <p className="mt-1 text-[13px] text-muted">
-                  Tất cả thẻ sưu tầm phát hành xác định bằng băm SHA-256 gắn liền mã đơn hàng thật.
-                </p>
-              </div>
+            {/* BACK FACE — Engraved HypeVerified Foil Certificate */}
+            <div
+              className={`h2h-flip-face h2h-flip-back rounded-[22px] bg-gradient-to-br p-[4px] shadow-[0_24px_48px_-16px_rgba(45,49,66,0.42)] ${current.frameGradient}`}
+            >
+              <div className="h2h-holo-stage flex h-full w-full flex-col justify-between overflow-hidden rounded-[18px] p-5 text-ink">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="inline-flex items-center gap-1.5 text-[12px] font-bold text-verified-ink">
+                      <ShieldCheck size={15} aria-hidden="true" /> CHỨNG NHẬN HYPEVERIFIED
+                    </p>
+                    <span className="rounded-full bg-ink px-2 py-0.5 font-mono text-[11px] font-semibold text-paper">
+                      {current.shortLabel.toUpperCase()}
+                    </span>
+                  </div>
 
-              <ul className="my-3 space-y-2 text-[13px] text-ink">
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 size={15} aria-hidden="true" className="shrink-0 text-verified" />
-                  Đo kích thước & chụp ảnh cận cảnh lỗi
-                </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 size={15} aria-hidden="true" className="shrink-0 text-verified" />
-                  Vệ sinh khử khuẩn UV + đóng hộp Kraft
-                </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 size={15} aria-hidden="true" className="shrink-0 text-verified" />
-                  Tỷ lệ 5 hạng công khai minh bạch 100%
-                </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 size={15} aria-hidden="true" className="shrink-0 text-verified" />
-                  Bảo vệ Escrow 48h & hoàn tiền 7 ngày
-                </li>
-              </ul>
+                  <div className="mt-3 flex items-center gap-3 rounded-xl border border-ink/10 bg-surface/80 p-2.5">
+                    <div className="size-12 shrink-0 overflow-hidden rounded-lg border border-ink/15">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={current.image}
+                        alt={current.title}
+                        className="h-full w-full object-cover"
+                        draggable={false}
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="truncate text-base font-bold text-ink">{current.title}</h3>
+                      <p className="font-mono text-[12px] text-rust">{current.serial} · {current.rate}</p>
+                    </div>
+                  </div>
+                </div>
 
-              <div className="flex items-center justify-between border-t border-ink/12 pt-3 font-mono text-[12px] text-muted">
-                <span>SHA256 · VERIFIED</span>
-                <span className="inline-flex items-center gap-1 font-sans font-medium text-rust">
-                  <RotateCw size={12} aria-hidden="true" /> Lật mặt trước
-                </span>
+                <ul className="my-2 space-y-2 text-[13px] text-ink">
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 size={15} aria-hidden="true" className="shrink-0 text-verified" />
+                    Hồ sơ kiểm định 12 bước & ảnh cận cảnh
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 size={15} aria-hidden="true" className="shrink-0 text-verified" />
+                    Vệ sinh khử khuẩn UV + niêm phong Kraft
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 size={15} aria-hidden="true" className="shrink-0 text-verified" />
+                    Phân bổ ngẫu nhiên xác định bằng SHA-256
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 size={15} aria-hidden="true" className="shrink-0 text-verified" />
+                    Bảo vệ Escrow 48h & hoàn tiền 7 ngày
+                  </li>
+                </ul>
+
+                <div className="flex items-center justify-between border-t border-ink/12 pt-3 font-mono text-[12px] text-muted">
+                  <span>SHA256 · VERIFIED</span>
+                  <span className="inline-flex items-center gap-1 font-sans font-semibold text-rust">
+                    <RotateCw size={12} aria-hidden="true" /> Lật mặt trước
+                  </span>
+                </div>
               </div>
             </div>
           </div>

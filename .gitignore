@@ -34,3 +34,4 @@ __pycache__/
 Thumbs.db
 *.swp
 *.swo
+apps/web/AGENTS.md

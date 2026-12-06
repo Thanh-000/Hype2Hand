@@ -16,6 +16,13 @@ import { CollectorCard3D } from "@/components/ui/CollectorCard3D";
 import { TiltSurface } from "@/components/ui/TiltSurface";
 
 const BOX_ACCENTS = ["#BF4520", "#1B7F5C", "#2D3142", "#9E3616", "#145D45"];
+const BOX_MASCOTS = [
+  "/images/mascot/card-secret.jpg",
+  "/images/mascot/card-rare.jpg",
+  "/images/mascot/card-legendary.jpg",
+  "/images/mascot/card-ultra.jpg",
+  "/images/mascot/card-normal.jpg",
+];
 
 function BlindboxContent() {
   const router = useRouter();
@@ -131,10 +138,10 @@ function BlindboxContent() {
                     type="button"
                     onClick={() => selectBox(item)}
                     aria-pressed={active}
-                    className={`group h2h-card flex h-full w-full flex-col overflow-hidden rounded-xl border text-left ${
+                    className={`group h2h-card flex h-full w-full flex-col overflow-hidden rounded-xl border text-left backdrop-blur-md ${
                       active
-                        ? "border-rust bg-surface ring-2 ring-rust/20"
-                        : "border-ink/12 bg-surface"
+                        ? "border-rust bg-surface/92 ring-2 ring-rust/20"
+                        : "border-paper/70 bg-surface/80"
                     }`}
                   >
                     <SmartPhoto
@@ -162,7 +169,7 @@ function BlindboxContent() {
           {currentBox && currentSku && (
             <section
               aria-labelledby="selected-box-title"
-              className="mt-10 grid gap-8 rounded-2xl border border-ink/12 bg-surface p-6 sm:p-8 lg:grid-cols-2"
+              className="mt-10 grid gap-8 rounded-2xl border border-paper/70 bg-surface/80 p-6 shadow-sm backdrop-blur-md sm:p-8 lg:grid-cols-2"
             >
               <div>
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -198,10 +205,10 @@ function BlindboxContent() {
                 {viewMode === "3d" ? (
                   <Blindbox3DViewer
                     title={currentBox.name}
-                    subtitle={`Phân loại: ${currentSku.label} · Còn ${currentSku.stock} hộp`}
                     priceLabel={formatMoney(currentSku.price)}
                     accentHex={BOX_ACCENTS[currentBoxIndex % BOX_ACCENTS.length]}
                     rarityLabel={`Giá trị ${formatMoney(currentBox.range[0])}+`}
+                    mascotCardImage={BOX_MASCOTS[currentBoxIndex % BOX_MASCOTS.length]}
                     fallbackImage={currentBox.image}
                     fallbackAlt={currentBox.name}
                     compact

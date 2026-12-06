@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Gavel, ShieldCheck, Ticket, Wallet, X } from "lucide-react";
+import { ArrowLeft, Gavel, ShieldCheck, Ticket, Wallet, X } from "lucide-react";
 import {
   confirmAuctionRoomEntryDeposit,
   getAuctionRoom,
@@ -18,6 +18,7 @@ import { useAuth } from "@/lib/auth";
 import { conditionLabel, formatMoney, safeImage } from "@/lib/format";
 import type { AuctionRoom, AuctionRoomLot } from "@/lib/types";
 import { Breadcrumbs, SmartPhoto } from "@/components/BrandMark";
+import { AuctionRingCarousel3D } from "@/components/three/AuctionRingCarousel3D";
 import { TiltSurface } from "@/components/ui/TiltSurface";
 
 function AuctionsContent() {
@@ -27,6 +28,7 @@ function AuctionsContent() {
 
   const [rooms, setRooms] = useState<AuctionRoom[]>([]);
   const [selectedRoomId, setSelectedRoomId] = useState("");
+  const [enteredRoom, setEnteredRoom] = useState(() => Boolean(searchParams.get("room")));
   const [room, setRoom] = useState<AuctionRoom | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -55,6 +57,7 @@ function AuctionsContent() {
           res.items.find((r) => r.status === "live") ??
           res.items[0];
         if (initial) setSelectedRoomId(initial.room_id);
+        setEnteredRoom(Boolean(queryRoom));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -250,112 +253,155 @@ function AuctionsContent() {
     }
   };
 
+  const handleEnterRoomFromRing = (roomId: string) => {
+    setSelectedRoomId(roomId);
+    setEnteredRoom(true);
+    setError("");
+    setNotice("");
+    router.replace(`/auctions?room=${encodeURIComponent(roomId)}`, { scroll: false });
+  };
+
+  const handleReturnToRing = () => {
+    setEnteredRoom(false);
+    setError("");
+    setNotice("");
+    router.replace("/auctions", { scroll: false });
+  };
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <Breadcrumbs items={[{ label: "Trang chủ", href: "/" }, { label: "Phòng đấu giá C2C" }]} />
+      <Breadcrumbs
+        items={
+          enteredRoom && room
+            ? [
+                { label: "Trang chủ", href: "/" },
+                { label: "Sảnh vòng xoay đấu giá", href: "/auctions" },
+                { label: room.title },
+              ]
+            : [{ label: "Trang chủ", href: "/" }, { label: "Phòng đấu giá C2C" }]
+        }
+      />
 
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="max-w-2xl">
-          <p className="text-sm font-medium text-rust">Đấu giá tuần tự theo lô</p>
-          <h1 className="mt-1.5 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-            Phòng đấu giá đồ sưu tầm
-          </h1>
-          <p className="mt-2 text-base text-muted">
-            Trả giá minh bạch với bước giá thật từ máy chủ, đồng hồ đồng bộ thời gian thực và hoàn 100% tiền cọc nếu không thắng lô nào.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setGateOpen(true)}
-          className="h2h-btn inline-flex min-h-12 items-center gap-2 rounded-lg bg-rust px-5 text-base font-medium text-paper hover:bg-rust-hover"
-        >
-          <Ticket size={18} aria-hidden="true" />
-          {isJoinedActive ? "Đã vào phòng · Xem vé" : "Mở cổng vé vào phòng"}
-        </button>
-      </div>
-
-      {/* Room Switcher across ALL rooms */}
-      {rooms.length > 0 && (
-        <div className="mt-6 flex flex-wrap gap-2" role="tablist" aria-label="Chọn phòng đấu giá">
-          {rooms.map((item) => {
-            const active = item.room_id === selectedRoomId;
-            return (
-              <button
-                key={item.room_id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => {
-                  setSelectedRoomId(item.room_id);
-                  setError("");
-                  setNotice("");
-                  router.replace(`/auctions?room=${encodeURIComponent(item.room_id)}`, { scroll: false });
-                }}
-                className={`min-h-11 rounded-lg px-4 text-sm font-medium transition-colors ${
-                  active
-                    ? "bg-ink text-paper"
-                    : "border border-ink/15 bg-surface text-ink hover:bg-sand"
-                }`}
-              >
-                {item.title} · {item.status === "live" ? "Đang đấu" : item.status === "completed" ? "Đã kết" : "Sắp mở"}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {error && (
-        <p role="alert" className="mt-5 rounded-lg border border-danger/25 bg-danger-soft px-4 py-3 text-sm font-medium text-danger">
-          {error}
-        </p>
-      )}
-      {notice && (
-        <p role="status" className="mt-5 rounded-lg bg-verified-soft px-4 py-3 text-sm font-medium text-verified-ink">
-          {notice}
-        </p>
-      )}
-
-      {loading || !room ? (
-        <div className="mt-8 h-96 animate-pulse rounded-2xl bg-sand" aria-busy="true" />
-      ) : (
+      {!enteredRoom ? (
         <>
-          {/* Lot sequence bar */}
-          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {(room.lots ?? []).map((lot) => {
-              const isBidding = lot.status === "bidding";
-              const isSold = lot.status === "sold";
-              return (
-                <div
-                  key={lot.room_lot_id}
-                  className={`rounded-xl border p-3.5 text-sm ${
-                    isBidding
-                      ? "border-rust bg-rust text-paper"
-                      : isSold
-                      ? "border-verified/30 bg-verified-soft text-verified-ink"
-                      : "border-ink/12 bg-surface text-ink"
-                  }`}
-                >
-                  <p className="font-mono font-semibold">Lô #{lot.position}</p>
-                  <p className="mt-0.5 truncate text-sm opacity-90">{lot.title}</p>
-                  <p className="mt-1 font-mono text-[13px] opacity-85">
-                    {isBidding
-                      ? "Đang nhận trả giá"
-                      : isSold
-                      ? `Đã chốt · ${formatMoney(lot.current_bid_minor ?? lot.minimum_bid_minor)}`
-                      : lot.status === "ended_no_bids"
-                      ? "Kết thúc (chưa có bid)"
-                      : "Đang chờ lượt"}
-                  </p>
-                </div>
-              );
-            })}
+          <div className="mb-7 max-w-3xl">
+            <p className="text-sm font-medium text-rust">Đấu giá tuần tự theo lô · Chọn phòng trên vòng xoay 3D</p>
+            <h1 className="mt-1.5 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+              Sảnh phòng đấu giá đồ sưu tầm
+            </h1>
+            <p className="mt-2 text-base text-muted">
+              Kéo xoay vòng 3D để xem trước các phòng đấu giá đang mở, chọn phòng phù hợp rồi bấm vào phòng riêng để mở cổng vé và trả giá trực tiếp.
+            </p>
           </div>
 
-          {/* Main Auction Console */}
-          <div className="mt-6 grid gap-8 lg:grid-cols-[1.05fr_0.95fr]">
-            <TiltSurface maxTilt={4} className="rounded-2xl">
-              <article className="h-full overflow-hidden rounded-2xl border border-ink/12 bg-surface shadow-sm">
+          {loading ? (
+            <div className="h-[460px] animate-pulse rounded-3xl bg-sand" aria-busy="true" />
+          ) : rooms.length > 0 ? (
+            <AuctionRingCarousel3D
+              rooms={rooms}
+              initialRoomId={selectedRoomId}
+              passes={passes}
+              onEnterRoom={handleEnterRoomFromRing}
+            />
+          ) : (
+            <p className="rounded-2xl border border-ink/12 bg-surface p-8 text-center text-base text-muted">
+              Hiện chưa có phòng đấu giá nào đang mở.
+            </p>
+          )}
+        </>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-2xl">
+              <button
+                type="button"
+                onClick={handleReturnToRing}
+                className="h2h-btn mb-3 inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-3.5 text-sm font-medium text-ink hover:bg-sand"
+              >
+                <ArrowLeft size={16} aria-hidden="true" /> Quay lại vòng xoay chọn phòng
+              </button>
+              <p className="text-sm font-medium text-rust">Phòng đấu giá riêng · Đấu tuần tự theo lô</p>
+              <h1 className="mt-1 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+                {room?.title ?? "Phòng đấu giá đồ sưu tầm"}
+              </h1>
+              <p className="mt-2 text-base text-muted">
+                Trả giá minh bạch với bước giá thật từ máy chủ, đồng hồ đồng bộ thời gian thực và hoàn 100% tiền cọc nếu không thắng lô nào.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setGateOpen(true)}
+              className="h2h-btn inline-flex min-h-12 items-center gap-2 rounded-lg bg-rust px-5 text-base font-medium text-paper hover:bg-rust-hover"
+            >
+              <Ticket size={18} aria-hidden="true" />
+              {isJoinedActive ? "Đã vào phòng · Xem vé" : "Mở cổng vé vào phòng"}
+            </button>
+          </div>
+
+          {error && (
+            <p role="alert" className="mt-5 rounded-lg border border-danger/25 bg-danger-soft px-4 py-3 text-sm font-medium text-danger">
+              {error}
+            </p>
+          )}
+          {notice && (
+            <p role="status" className="mt-5 rounded-lg bg-verified-soft px-4 py-3 text-sm font-medium text-verified-ink">
+              {notice}
+            </p>
+          )}
+
+          {loading || !room ? (
+            <div className="mt-8 h-96 animate-pulse rounded-3xl bg-sand/70" aria-busy="true" />
+          ) : (
+            <div className="relative mt-6 overflow-hidden rounded-3xl border border-paper/60 p-4 shadow-[0_24px_60px_-20px_rgba(32,36,52,0.32)] ring-1 ring-ink/10 sm:p-6">
+              {/* Dynamic Frosted-Glass Product Backdrop for the Live Auction Room */}
+              <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={safeImage(activeLot?.image_url)}
+                  alt=""
+                  className="h-full w-full scale-115 object-cover blur-[30px] saturate-[1.35] brightness-[0.86] transition-all duration-700"
+                  draggable={false}
+                />
+                <div className="absolute inset-0 bg-[radial-gradient(ellipse_85%_75%_at_30%_25%,rgba(255,255,255,0.58)_0%,rgba(250,249,246,0.72)_58%,rgba(32,36,52,0.28)_100%)] backdrop-blur-2xl" />
+              </div>
+
+              {/* Lot sequence bar */}
+              <div className="relative z-10 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {(room.lots ?? []).map((lot) => {
+                  const isBidding = lot.status === "bidding";
+                  const isSold = lot.status === "sold";
+                  return (
+                    <div
+                      key={lot.room_lot_id}
+                      className={`rounded-xl border p-3.5 text-sm backdrop-blur-md ${
+                        isBidding
+                          ? "border-rust bg-rust/95 text-paper shadow-md"
+                          : isSold
+                          ? "border-verified/35 bg-verified-soft/90 text-verified-ink"
+                          : "border-paper/60 bg-surface/80 text-ink shadow-xs"
+                      }`}
+                    >
+                      <p className="font-mono font-semibold">Lô #{lot.position}</p>
+                      <p className="mt-0.5 truncate text-sm opacity-90">{lot.title}</p>
+                      <p className="mt-1 font-mono text-[13px] opacity-85">
+                        {isBidding
+                          ? "Đang nhận trả giá"
+                          : isSold
+                          ? `Đã chốt · ${formatMoney(lot.current_bid_minor ?? lot.minimum_bid_minor)}`
+                          : lot.status === "ended_no_bids"
+                          ? "Kết thúc (chưa có bid)"
+                          : "Đang chờ lượt"}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Main Auction Console */}
+              <div className="relative z-10 mt-6 grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
+                <TiltSurface maxTilt={4} className="rounded-2xl">
+                  <article className="h-full overflow-hidden rounded-2xl border border-paper/70 bg-surface/85 shadow-lg backdrop-blur-md">
                 <div className="relative">
                   <SmartPhoto
                     src={safeImage(activeLot?.image_url)}
@@ -394,8 +440,8 @@ function AuctionsContent() {
               </article>
             </TiltSurface>
 
-            {/* Dark Auction Bidding Panel — clean, zero debug buttons */}
-            <aside className="flex flex-col rounded-2xl bg-ink p-6 text-paper">
+            {/* Smoked Obsidian Glass Auction Bidding Panel — crisp contrast over frosted product backdrop */}
+            <aside className="flex flex-col rounded-2xl border border-paper/18 bg-[#1A1E2D]/92 p-6 text-paper shadow-xl backdrop-blur-xl">
               <div className="flex flex-wrap items-start justify-between gap-4 border-b border-paper/15 pb-5">
                 <div>
                   <p className="text-sm text-paper/75">
@@ -523,6 +569,8 @@ function AuctionsContent() {
               )}
             </aside>
           </div>
+            </div>
+          )}
         </>
       )}
 

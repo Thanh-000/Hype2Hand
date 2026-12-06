@@ -30,6 +30,7 @@
     color: #2D3142;
     font-size: 16px;
     scroll-padding-top: 5rem;
+    overflow-x: clip;
   }
 
   body {
@@ -55,6 +56,120 @@
     outline: 2px solid var(--color-rust);
     outline-offset: 3px;
   }
+}
+
+/* ========================================================================== */
+/* Site-Wide Iridescent Pearl Hologram Background System                      */
+/* ========================================================================== */
+.h2h-holo-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: linear-gradient(
+    132deg,
+    #FFF7F0 0%,
+    #F3FBF8 32%,
+    #F2F5FF 64%,
+    #FDF3FA 82%,
+    #FFF6EE 100%
+  );
+}
+
+.h2h-holo-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: -24%;
+  background:
+    radial-gradient(44% 40% at 12% 14%, rgba(255, 160, 114, 0.42) 0%, rgba(255, 160, 114, 0) 68%),
+    radial-gradient(42% 38% at 88% 16%, rgba(82, 214, 178, 0.34) 0%, rgba(82, 214, 178, 0) 68%),
+    radial-gradient(48% 44% at 52% 46%, rgba(146, 184, 255, 0.32) 0%, rgba(146, 184, 255, 0) 70%),
+    radial-gradient(42% 38% at 18% 84%, rgba(220, 164, 248, 0.28) 0%, rgba(220, 164, 248, 0) 68%),
+    radial-gradient(44% 40% at 82% 80%, rgba(255, 206, 122, 0.38) 0%, rgba(255, 206, 122, 0) 70%);
+  filter: blur(34px) saturate(1.18);
+  animation: h2h-holo-drift 20s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.h2h-holo-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      122deg,
+      rgba(255, 255, 255, 0) 8%,
+      rgba(255, 204, 168, 0.24) 26%,
+      rgba(136, 232, 206, 0.22) 44%,
+      rgba(164, 198, 255, 0.24) 62%,
+      rgba(236, 182, 248, 0.2) 78%,
+      rgba(255, 255, 255, 0) 94%
+    );
+  background-size: 240% 240%;
+  animation: h2h-holo-sheen-pan 15s ease-in-out infinite alternate;
+}
+
+/* Reusable translucent frosted-pearl glass panel over the site-wide hologram */
+.h2h-glass-surface {
+  background: rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+@keyframes h2h-holo-drift {
+  0% {
+    transform: translate3d(-2%, -1.5%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(2%, 1.5%, 0) scale(1.03);
+  }
+  100% {
+    transform: translate3d(-1.5%, 2%, 0) scale(1.01);
+  }
+}
+
+@keyframes h2h-holo-sheen-pan {
+  0% {
+    background-position: 0% 25%;
+  }
+  100% {
+    background-position: 100% 75%;
+  }
+}
+
+/* Pearlescent holographic studio panel for 3D stages */
+.h2h-holo-stage {
+  background:
+    radial-gradient(62% 54% at 22% 20%, rgba(255, 192, 152, 0.34) 0%, transparent 66%),
+    radial-gradient(56% 52% at 80% 24%, rgba(120, 224, 194, 0.28) 0%, transparent 64%),
+    radial-gradient(64% 58% at 54% 84%, rgba(164, 196, 255, 0.28) 0%, transparent 68%),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.84) 0%, rgba(248, 246, 255, 0.72) 52%, rgba(255, 246, 240, 0.78) 100%);
+  backdrop-filter: blur(12px);
+}
+
+/* Holographic warm-terracotta arena backdrop for 3D Circular Auction Ring */
+.h2h-ring-arena {
+  background:
+    radial-gradient(58% 64% at 18% 18%, rgba(232, 134, 82, 0.44) 0%, transparent 66%),
+    radial-gradient(50% 56% at 84% 22%, rgba(74, 190, 152, 0.22) 0%, transparent 64%),
+    radial-gradient(66% 62% at 50% 88%, rgba(242, 192, 114, 0.28) 0%, transparent 70%),
+    linear-gradient(142deg, #4B2C22 0%, #6D3B26 32%, #312B39 74%, #1E2433 100%);
+}
+
+/* Holographic prismatic foil overlay for CollectorCard3D */
+.h2h-foil-prism {
+  background-image:
+    repeating-linear-gradient(
+      125deg,
+      rgba(255, 232, 184, 0.16) 0%,
+      rgba(255, 146, 108, 0.18) 12%,
+      rgba(130, 226, 194, 0.18) 24%,
+      rgba(166, 206, 240, 0.18) 36%,
+      rgba(255, 232, 184, 0.16) 48%
+    );
+  background-size: 240% 240%;
+  mix-blend-mode: color-dodge;
 }
 
 .skip-link {
@@ -208,6 +323,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .h2h-holo-backdrop::before,
+  .h2h-holo-backdrop::after,
   .h2h-enter {
     animation: none;
   }

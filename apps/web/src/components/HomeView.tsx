@@ -126,10 +126,10 @@ export function HomeView({ journal }: { journal: ReactNode }) {
           <div className="space-y-3">
             <Blindbox3DViewer
               title={heroBox?.name ?? "Blindbox Vintage Curated"}
-              subtitle="12 bước kiểm định · Công khai tỷ lệ"
               priceLabel={formatMoney(heroBox?.price ?? 299_000)}
               accentHex="#BF4520"
-              rarityLabel="Thẻ Lucky 64 · Secret 3.2%"
+              rarityLabel="Thẻ HypeFox · Secret 3.2%"
+              mascotCardImage="/images/mascot/card-secret.jpg"
               fallbackImage="/h2h-hero.png"
               fallbackAlt="Hộp Blindbox carton niêm phong kèm áo khoác denim vintage đã kiểm định"
             />
@@ -160,7 +160,7 @@ export function HomeView({ journal }: { journal: ReactNode }) {
       </section>
 
       {/* Screen 2: Curated Blindbox Collection */}
-      <section className="border-t border-ink/10 bg-sand/55 py-16">
+      <section className="border-t border-ink/10 bg-surface/45 py-16 backdrop-blur-[2px]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-2xl">
@@ -196,7 +196,7 @@ export function HomeView({ journal }: { journal: ReactNode }) {
                 <TiltSurface key={item.id} maxTilt={4.5} className="rounded-xl">
                   <Link
                     href={`/blindbox?box=${encodeURIComponent(item.id)}`}
-                    className="group h2h-card flex h-full flex-col overflow-hidden rounded-xl border border-ink/12 bg-surface"
+                    className="group h2h-card flex h-full flex-col overflow-hidden rounded-xl border border-paper/70 bg-surface/82 shadow-xs backdrop-blur-md"
                   >
                     <SmartPhoto
                       src={item.image}
@@ -230,7 +230,7 @@ export function HomeView({ journal }: { journal: ReactNode }) {
       {/* Screen 3: Live Auctions & Direct Secondhand Categories */}
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="grid gap-12 lg:grid-cols-2">
-          <div>
+          <div className="min-w-0">
             <p className="text-sm font-medium text-rust">Sàn đấu giá C2C</p>
             <h2 className="mt-1 text-3xl font-semibold tracking-tight text-ink">
               Phòng đấu giá theo lô tuần tự
@@ -243,7 +243,7 @@ export function HomeView({ journal }: { journal: ReactNode }) {
                 <Link
                   key={r.room_id}
                   href={`/auctions?room=${encodeURIComponent(r.room_id)}`}
-                  className="h2h-card flex items-center justify-between gap-4 rounded-xl border border-ink/12 bg-surface p-4"
+                  className="h2h-card flex items-center justify-between gap-4 rounded-xl border border-paper/70 bg-surface/82 p-4 shadow-xs backdrop-blur-md"
                 >
                   <div className="min-w-0">
                     <span
@@ -285,7 +285,7 @@ export function HomeView({ journal }: { journal: ReactNode }) {
             </Link>
           </div>
 
-          <div>
+          <div className="min-w-0">
             <p className="text-sm font-medium text-rust">Mua trực tiếp</p>
             <h2 className="mt-1 text-3xl font-semibold tracking-tight text-ink">
               Sàn đồ cũ theo danh mục
@@ -298,7 +298,7 @@ export function HomeView({ journal }: { journal: ReactNode }) {
                 <Link
                   key={cat.id}
                   href={`/marketplace?category=${encodeURIComponent(cat.slug)}`}
-                  className="h2h-card flex items-center justify-between gap-3 rounded-xl border border-ink/12 bg-surface p-4"
+                  className="h2h-card flex items-center justify-between gap-3 rounded-xl border border-paper/70 bg-surface/82 p-4 shadow-xs backdrop-blur-md"
                 >
                   <div className="min-w-0">
                     <h3 className="truncate text-base font-semibold text-ink">{cat.name}</h3>
@@ -321,9 +321,9 @@ export function HomeView({ journal }: { journal: ReactNode }) {
       </section>
 
       {/* Screen 4: Circular Re-commerce Loop + Interactive 3D Collector Card */}
-      <section className="border-y border-ink/10 bg-sand/70 py-16">
+      <section className="border-y border-ink/10 bg-surface/45 py-16 backdrop-blur-[2px]">
         <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:px-8">
-          <div className="max-w-2xl">
+          <div className="min-w-0 max-w-2xl">
             <span className="inline-flex items-center gap-2 text-sm font-medium text-verified-ink">
               <Recycle size={17} aria-hidden="true" /> Vòng đời tuần hoàn & Thẻ sưu tầm xác thực
             </span>

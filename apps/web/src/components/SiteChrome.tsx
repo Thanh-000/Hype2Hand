@@ -41,8 +41,9 @@ export function StoreShell({ children }: { children: ReactNode }) {
 
   if (isAdminRoute) {
     return (
-      <div className="min-h-dvh bg-paper text-ink">
-        <div id="main-content" tabIndex={-1}>
+      <div className="relative min-h-dvh text-ink">
+        <div className="h2h-holo-backdrop opacity-75" aria-hidden="true" />
+        <div id="main-content" tabIndex={-1} className="relative z-10">
           {children}
         </div>
       </div>
@@ -50,14 +51,17 @@ export function StoreShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-paper text-ink">
-      <SiteHeader />
-      <main id="main-content" tabIndex={-1} className="flex-1 pb-20 md:pb-0">
-        {children}
-      </main>
-      <SiteFooter />
-      <MobileBottomNav />
-      <CartDrawer />
+    <div className="relative flex min-h-dvh flex-col text-ink">
+      <div className="h2h-holo-backdrop" aria-hidden="true" />
+      <div className="relative z-10 flex min-h-dvh flex-col">
+        <SiteHeader />
+        <main id="main-content" tabIndex={-1} className="flex-1 pb-20 md:pb-0">
+          {children}
+        </main>
+        <SiteFooter />
+        <MobileBottomNav />
+        <CartDrawer />
+      </div>
     </div>
   );
 }
@@ -117,7 +121,7 @@ function SiteHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-ink/12 bg-paper/95 backdrop-blur-xs">
+    <header className="sticky top-0 z-30 border-b border-ink/10 bg-surface/65 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link href="/" className="inline-flex min-h-11 items-center rounded-md">
           <BrandLockup />
@@ -581,7 +585,7 @@ function MobileBottomNav() {
   return (
     <nav
       aria-label="Điều hướng nhanh di động"
-      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-ink/15 bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xs md:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-ink/12 bg-surface/75 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
     >
       {links.map(({ href, label, Icon }) => {
         const active = href === "/" ? pathname === "/" : pathname.startsWith(href);

@@ -12,6 +12,7 @@ export interface Blindbox3DProps {
   priceLabel?: string;
   accentHex?: string;
   rarityLabel?: string;
+  mascotCardImage?: string;
   fallbackImage?: string;
   fallbackAlt?: string;
   compact?: boolean;
@@ -29,279 +30,235 @@ interface HotspotMeta {
 const HOTSPOTS: HotspotMeta[] = [
   {
     id: "seal",
-    label: "Tem niêm phong QR",
-    detail: "Tem chống mở 1 lần chứa mã tra cứu 12 bước kiểm định & ảnh gốc trước khi đóng hộp.",
-    world: [0.35, 0.05, 0.96],
+    label: "Dấu niêm phong H²H",
+    detail: "Huy hiệu niêm phong kim loại chống mở 1 lần, gắn liền hồ sơ kiểm định 12 bước.",
+    world: [0.36, 0.2, 0.96],
   },
   {
     id: "kraft",
     label: "Hộp Kraft tái chế",
-    detail: "Giấy kraft sóng 3 lớp tái chế 100%, không dùng màng co nhựa, chịu lực vận chuyển.",
-    world: [-0.96, -0.22, 0.22],
+    detail: "Bìa kraft dệt mịn tái chế 100%, không màng co nhựa, bảo vệ chống sốc khi vận chuyển.",
+    world: [-0.96, -0.2, 0.22],
   },
   {
     id: "card",
-    label: "Thẻ sưu tầm + Free Pass",
-    detail: "Mỗi hộp tặng ngẫu nhiên 1/64 thẻ Lucky Foil và 01 vé miễn phí vào phòng đấu giá C2C.",
-    world: [0.46, 0.96, 0.14],
+    label: "Thẻ HypeFox + Free Pass",
+    detail: "Mở hộp nhận ngẫu nhiên 1/64 thẻ linh vật HypeFox Foil cùng 01 vé vào phòng đấu giá.",
+    world: [0.46, 0.98, 0.14],
     onlyWhenOpen: true,
   },
 ];
 
-function createKraftTextures(title: string, subtitle: string, priceLabel: string, accentHex: string) {
+/**
+ * Minimalist icon-first designer kraft packaging textures (zero dense walls of text,
+ * crisp sculptural H²H emblem, clean accent band & geometric icons).
+ */
+function createDesignerBoxTextures(title: string, priceLabel: string, accentHex: string) {
   const size = 512;
 
-  // 1. Albedo Kraft Paper Texture
-  const albedoCanvas = document.createElement("canvas");
-  albedoCanvas.width = size;
-  albedoCanvas.height = size;
-  const ctx = albedoCanvas.getContext("2d")!;
+  // 1. Tactile matte kraft-cream side texture
+  const sideCanvas = document.createElement("canvas");
+  sideCanvas.width = size;
+  sideCanvas.height = size;
+  const ctx = sideCanvas.getContext("2d")!;
 
-  ctx.fillStyle = "#C9A984";
+  const baseGrad = ctx.createLinearGradient(0, 0, size, size);
+  baseGrad.addColorStop(0, "#E2D1B8");
+  baseGrad.addColorStop(0.5, "#D7C2A4");
+  baseGrad.addColorStop(1, "#CBB291");
+  ctx.fillStyle = baseGrad;
   ctx.fillRect(0, 0, size, size);
 
-  // Subtle vertical corrugation shading
-  for (let x = 0; x < size; x += 6) {
-    ctx.fillStyle = x % 12 === 0 ? "rgba(74, 52, 32, 0.04)" : "rgba(255, 248, 236, 0.04)";
-    ctx.fillRect(x, 0, 3, size);
-  }
-
-  // Organic kraft paper fibers
-  let seed = 42;
+  // Subtle tactile linen-kraft micro-grain
+  let seed = 77;
   const rand = () => {
     seed = (seed * 1664525 + 1013904223) % 4294967296;
     return seed / 4294967296;
   };
-  for (let i = 0; i < 1400; i++) {
+  for (let i = 0; i < 1100; i++) {
     const x = rand() * size;
     const y = rand() * size;
-    const len = 3 + rand() * 14;
-    const angle = rand() * Math.PI * 2;
-    ctx.strokeStyle = rand() > 0.45 ? "rgba(92, 65, 38, 0.13)" : "rgba(247, 236, 217, 0.16)";
-    ctx.lineWidth = 0.8 + rand() * 0.9;
+    const len = 2 + rand() * 10;
+    const a = rand() * Math.PI * 2;
+    ctx.strokeStyle = rand() > 0.5 ? "rgba(86, 62, 38, 0.08)" : "rgba(255, 250, 240, 0.13)";
+    ctx.lineWidth = 0.9;
     ctx.beginPath();
     ctx.moveTo(x, y);
-    ctx.lineTo(x + Math.cos(angle) * len, y + Math.sin(angle) * len);
+    ctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len);
     ctx.stroke();
   }
 
-  // Subtle edge vignette for cardboard realism
-  const edgeGrad = ctx.createRadialGradient(size / 2, size / 2, size * 0.25, size / 2, size / 2, size * 0.72);
-  edgeGrad.addColorStop(0, "rgba(255, 250, 240, 0.04)");
-  edgeGrad.addColorStop(1, "rgba(65, 44, 24, 0.16)");
-  ctx.fillStyle = edgeGrad;
-  ctx.fillRect(0, 0, size, size);
+  // Clean bottom navy collector sleeve band on all 4 sides
+  ctx.fillStyle = "#262A3A";
+  ctx.fillRect(0, size - 92, size, 92);
+  ctx.fillStyle = accentHex;
+  ctx.fillRect(0, size - 98, size, 6);
 
-  const sideTex = new THREE.CanvasTexture(albedoCanvas);
+  // Subtle side emblem icon (geometric star + recycle chevron)
+  ctx.strokeStyle = "rgba(45, 49, 66, 0.22)";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(size / 2, size * 0.42, 62, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = "rgba(45, 49, 66, 0.28)";
+  ctx.font = "700 32px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("H²H", size / 2, size * 0.42 + 11);
+
+  const sideTex = new THREE.CanvasTexture(sideCanvas);
   sideTex.colorSpace = THREE.SRGBColorSpace;
   sideTex.anisotropy = 4;
 
-  // 2. Front Label Kraft Texture (cloned base + H2H editorial print)
+  // 2. Icon-First Minimalist Front Face (NO overlapping text, sculptural emblem focus)
   const frontCanvas = document.createElement("canvas");
   frontCanvas.width = size;
   frontCanvas.height = size;
   const fctx = frontCanvas.getContext("2d")!;
-  fctx.drawImage(albedoCanvas, 0, 0);
+  fctx.drawImage(sideCanvas, 0, 0);
 
-  // Editorial navy border stamp
-  fctx.strokeStyle = "#2D3142";
-  fctx.lineWidth = 6;
-  fctx.strokeRect(28, 34, size - 56, size - 68);
+  // Clean upper kraft area (redraw clean center over side watermark)
+  fctx.fillStyle = baseGrad;
+  fctx.fillRect(40, 40, size - 80, size - 150);
+
+  // Delicate double editorial frame
+  fctx.strokeStyle = "rgba(45, 49, 66, 0.24)";
   fctx.lineWidth = 2;
-  fctx.strokeRect(40, 46, size - 80, size - 92);
+  fctx.strokeRect(32, 32, size - 64, size - 154);
 
-  // Top badge pill
-  fctx.fillStyle = "#2D3142";
-  fctx.fillRect(58, 66, 224, 42);
-  fctx.fillStyle = "#FAF9F6";
-  fctx.font = "700 22px system-ui, -apple-system, sans-serif";
-  fctx.fillText("H²H · CURATED", 76, 94);
+  // Center Sculptural Circular Emblem Crest (Icon-Forward!)
+  const cx = size / 2;
+  const cy = 228;
+  fctx.fillStyle = "#262A3A";
+  fctx.beginPath();
+  fctx.arc(cx, cy, 86, 0, Math.PI * 2);
+  fctx.fill();
 
-  // Verified emerald stamp right
-  fctx.fillStyle = "#1B7F5C";
-  fctx.fillRect(306, 66, 148, 42);
-  fctx.fillStyle = "#FAF9F6";
-  fctx.font = "600 18px monospace";
-  fctx.fillText("12-STEP OK", 322, 93);
+  // Warm gold outer crest ring
+  fctx.strokeStyle = "#E8B96A";
+  fctx.lineWidth = 5;
+  fctx.beginPath();
+  fctx.arc(cx, cy, 74, 0, Math.PI * 2);
+  fctx.stroke();
 
-  // Box Title
-  fctx.fillStyle = "#2D3142";
-  fctx.font = "700 34px system-ui, -apple-system, sans-serif";
-  const cleanTitle = title.length > 22 ? `${title.slice(0, 21)}…` : title;
-  fctx.fillText(cleanTitle, 58, 178);
-
-  // Subtitle
-  fctx.fillStyle = "#4E515F";
-  fctx.font = "500 20px system-ui, -apple-system, sans-serif";
-  const cleanSub = subtitle.length > 34 ? `${subtitle.slice(0, 33)}…` : subtitle;
-  fctx.fillText(cleanSub, 58, 214);
-
-  // Accent divider bar
+  // Stylized Fox Ear Silhouette Icon above H²H monogram
   fctx.fillStyle = accentHex;
-  fctx.fillRect(58, 240, size - 116, 8);
+  fctx.beginPath();
+  fctx.moveTo(cx - 34, cy - 18);
+  fctx.lineTo(cx - 22, cy - 52);
+  fctx.lineTo(cx - 4, cy - 26);
+  fctx.closePath();
+  fctx.fill();
+  fctx.beginPath();
+  fctx.moveTo(cx + 34, cy - 18);
+  fctx.lineTo(cx + 22, cy - 52);
+  fctx.lineTo(cx + 4, cy - 26);
+  fctx.closePath();
+  fctx.fill();
 
-  // Spec grid
-  fctx.fillStyle = "#2D3142";
-  fctx.font = "600 17px monospace";
-  fctx.fillText("PRICE", 58, 290);
-  fctx.fillText("BONUS", 252, 290);
-
-  fctx.fillStyle = accentHex;
-  fctx.font = "700 28px monospace";
-  fctx.fillText(priceLabel, 58, 326);
-
-  fctx.fillStyle = "#1B7F5C";
-  fctx.font = "700 22px system-ui, -apple-system, sans-serif";
-  fctx.fillText("+01 FREE PASS", 252, 324);
-
-  // Authentic QR block + barcode footer
+  // Bold H²H Monogram inside emblem
   fctx.fillStyle = "#FAF9F6";
-  fctx.fillRect(58, 362, 92, 92);
-  fctx.fillStyle = "#2D3142";
-  const qrPattern = [
-    "111010111",
-    "101001101",
-    "111010111",
-    "000110000",
-    "101101011",
-    "010011100",
-    "111010101",
-    "101001010",
-    "111011111",
-  ];
-  for (let r = 0; r < qrPattern.length; r++) {
-    for (let c = 0; c < qrPattern[r].length; c++) {
-      if (qrPattern[r][c] === "1") {
-        fctx.fillRect(68 + c * 8, 372 + r * 8, 7, 7);
-      }
-    }
-  }
+  fctx.font = "800 54px system-ui, -apple-system, sans-serif";
+  fctx.textAlign = "center";
+  fctx.fillText("H²H", cx, cy + 28);
 
-  fctx.fillStyle = "#2D3142";
-  fctx.font = "600 16px monospace";
-  fctx.fillText("QR INSPECTION SEAL", 170, 392);
-  fctx.fillStyle = "#4E515F";
-  fctx.font = "500 15px monospace";
-  fctx.fillText("ESCROW 48H · 7D REFUND", 170, 418);
-  fctx.fillText("LOT-VN-2026-H2H", 170, 444);
+  // 3 Minimal Icon Badges flanking the crest (Shield · Sparkle · QR)
+  const drawMiniIcon = (ix: number, iy: number, color: string, symbol: string) => {
+    fctx.fillStyle = color;
+    fctx.beginPath();
+    fctx.arc(ix, iy, 22, 0, Math.PI * 2);
+    fctx.fill();
+    fctx.fillStyle = "#FAF9F6";
+    fctx.font = "700 20px system-ui, sans-serif";
+    fctx.textAlign = "center";
+    fctx.fillText(symbol, ix, iy + 7);
+  };
+  drawMiniIcon(96, cy, "#1B7F5C", "✓");
+  drawMiniIcon(size - 96, cy, accentHex, "★");
+
+  // Compact single-line series label + price on the sleek dark navy lower band
+  fctx.textAlign = "left";
+  fctx.fillStyle = "#FAF9F6";
+  fctx.font = "600 23px system-ui, -apple-system, sans-serif";
+  const shortTitle = title.length > 19 ? `${title.slice(0, 18)}…` : title;
+  fctx.fillText(shortTitle, 36, size - 37);
+
+  fctx.textAlign = "right";
+  fctx.fillStyle = "#F5C97B";
+  fctx.font = "700 24px monospace";
+  fctx.fillText(priceLabel, size - 36, size - 37);
 
   const frontTex = new THREE.CanvasTexture(frontCanvas);
   frontTex.colorSpace = THREE.SRGBColorSpace;
   frontTex.anisotropy = 4;
 
-  // 3. Linear Bump Map (scalar: keep linear colorSpace)
+  // 3. Linear Bump Map (keep default linear colorSpace)
   const bumpCanvas = document.createElement("canvas");
   bumpCanvas.width = 256;
   bumpCanvas.height = 256;
   const bctx = bumpCanvas.getContext("2d")!;
   bctx.fillStyle = "#808080";
   bctx.fillRect(0, 0, 256, 256);
-  for (let x = 0; x < 256; x += 4) {
-    bctx.fillStyle = x % 8 === 0 ? "#8c8c8c" : "#747474";
-    bctx.fillRect(x, 0, 2, 256);
+  for (let i = 0; i < 600; i++) {
+    const x = rand() * 256;
+    const y = rand() * 256;
+    bctx.fillStyle = rand() > 0.5 ? "#8b8b8b" : "#757575";
+    bctx.fillRect(x, y, 3, 1);
   }
   const bumpTex = new THREE.CanvasTexture(bumpCanvas);
 
-  // 4. Rust Security Seal Texture
-  const sealCanvas = document.createElement("canvas");
-  sealCanvas.width = 512;
-  sealCanvas.height = 128;
-  const sctx = sealCanvas.getContext("2d")!;
-  sctx.fillStyle = accentHex;
-  sctx.fillRect(0, 0, 512, 128);
-  sctx.strokeStyle = "rgba(250, 249, 246, 0.35)";
-  sctx.lineWidth = 3;
-  sctx.strokeRect(8, 10, 496, 108);
-  sctx.fillStyle = "#FAF9F6";
-  sctx.font = "700 24px monospace";
-  sctx.fillText("HYPE2HAND · SEALED · VERIFIED", 38, 72);
-  const sealTex = new THREE.CanvasTexture(sealCanvas);
-  sealTex.colorSpace = THREE.SRGBColorSpace;
-  sealTex.anisotropy = 4;
+  // 4. Clean Satin Ribbon Texture (rich terracotta/accent satin with metallic gold edge trim)
+  const ribbonCanvas = document.createElement("canvas");
+  ribbonCanvas.width = 256;
+  ribbonCanvas.height = 256;
+  const rctx = ribbonCanvas.getContext("2d")!;
+  rctx.fillStyle = accentHex === "#BF4520" ? "#A63614" : accentHex;
+  rctx.fillRect(0, 0, 256, 256);
+  rctx.fillStyle = "rgba(45, 49, 66, 0.14)";
+  rctx.fillRect(0, 0, 256, 256);
+  rctx.fillStyle = "#E8B96A";
+  rctx.fillRect(14, 0, 10, 256);
+  rctx.fillRect(232, 0, 10, 256);
+  const ribbonTex = new THREE.CanvasTexture(ribbonCanvas);
+  ribbonTex.colorSpace = THREE.SRGBColorSpace;
 
-  // 5. Collector Card Foil Texture
+  // 5. Fallback Card Texture (until real mascot image texture loads cleanly)
   const cardCanvas = document.createElement("canvas");
-  cardCanvas.width = 384;
-  cardCanvas.height = 512;
+  cardCanvas.width = 256;
+  cardCanvas.height = 340;
   const cctx = cardCanvas.getContext("2d")!;
-  const grad = cctx.createLinearGradient(0, 0, 384, 512);
-  grad.addColorStop(0, "#242838");
-  grad.addColorStop(0.5, "#2D3142");
-  grad.addColorStop(1, "#182924");
-  cctx.fillStyle = grad;
-  cctx.fillRect(0, 0, 384, 512);
-
-  // Metallic frame
+  const cg = cctx.createLinearGradient(0, 0, 256, 340);
+  cg.addColorStop(0, "#242838");
+  cg.addColorStop(1, "#1B7F5C");
+  cctx.fillStyle = cg;
+  cctx.fillRect(0, 0, 256, 340);
   cctx.strokeStyle = "#E8B96A";
-  cctx.lineWidth = 10;
-  cctx.strokeRect(18, 18, 348, 476);
-  cctx.strokeStyle = accentHex;
-  cctx.lineWidth = 3;
-  cctx.strokeRect(32, 32, 320, 448);
+  cctx.lineWidth = 8;
+  cctx.strokeRect(12, 12, 232, 316);
+  const fallbackCardTex = new THREE.CanvasTexture(cardCanvas);
+  fallbackCardTex.colorSpace = THREE.SRGBColorSpace;
 
-  // Geometric crest (editorial star seal)
-  cctx.save();
-  cctx.translate(192, 210);
-  cctx.strokeStyle = "#E8B96A";
-  cctx.lineWidth = 4;
-  cctx.beginPath();
-  cctx.arc(0, 0, 76, 0, Math.PI * 2);
-  cctx.stroke();
-  cctx.beginPath();
-  cctx.arc(0, 0, 56, 0, Math.PI * 2);
-  cctx.strokeStyle = "rgba(255, 120, 79, 0.7)";
-  cctx.stroke();
-  cctx.fillStyle = "#FAF9F6";
-  cctx.font = "700 44px system-ui, sans-serif";
-  cctx.textAlign = "center";
-  cctx.fillText("H²H", 0, 14);
-  cctx.restore();
-
-  cctx.fillStyle = "#E8B96A";
-  cctx.font = "700 18px monospace";
-  cctx.textAlign = "center";
-  cctx.fillText("COLLECTOR SERIES · #01/64", 192, 76);
-
-  cctx.fillStyle = "#FAF9F6";
-  cctx.font = "700 26px system-ui, sans-serif";
-  cctx.fillText("THẺ MAY MẮN H²H", 192, 344);
-
-  cctx.fillStyle = "#1B7F5C";
-  cctx.fillRect(76, 370, 232, 42);
-  cctx.fillStyle = "#FAF9F6";
-  cctx.font = "700 18px monospace";
-  cctx.fillText("LEGENDARY FOIL", 192, 397);
-
-  cctx.fillStyle = "rgba(250, 249, 246, 0.72)";
-  cctx.font = "500 15px monospace";
-  cctx.fillText("VERIFIED · +01 AUCTION PASS", 192, 452);
-
-  const cardTex = new THREE.CanvasTexture(cardCanvas);
-  cardTex.colorSpace = THREE.SRGBColorSpace;
-  cardTex.anisotropy = 4;
-
-  // 6. Soft Radial Contact Shadow Texture
+  // 6. Soft Radial Contact Shadow
   const shadowCanvas = document.createElement("canvas");
   shadowCanvas.width = 256;
   shadowCanvas.height = 256;
   const shctx = shadowCanvas.getContext("2d")!;
   const shGrad = shctx.createRadialGradient(128, 128, 14, 128, 128, 124);
-  shGrad.addColorStop(0, "rgba(45, 49, 66, 0.34)");
-  shGrad.addColorStop(0.55, "rgba(45, 49, 66, 0.14)");
+  shGrad.addColorStop(0, "rgba(45, 49, 66, 0.3)");
+  shGrad.addColorStop(0.55, "rgba(45, 49, 66, 0.12)");
   shGrad.addColorStop(1, "rgba(45, 49, 66, 0)");
   shctx.fillStyle = shGrad;
   shctx.fillRect(0, 0, 256, 256);
   const shadowTex = new THREE.CanvasTexture(shadowCanvas);
 
-  return { sideTex, frontTex, bumpTex, sealTex, cardTex, shadowTex };
+  return { sideTex, frontTex, bumpTex, ribbonTex, fallbackCardTex, shadowTex };
 }
 
 export function Blindbox3DStage({
   title = "Blindbox Vintage Curated",
-  subtitle = "12 bước kiểm định · Công khai tỷ lệ",
   priceLabel = "299.000₫",
   accentHex = "#BF4520",
-  rarityLabel = "Tỷ lệ Secret 3.2%",
+  rarityLabel = "Thẻ HypeFox · Secret 3.2%",
+  mascotCardImage = "/images/mascot/card-secret.jpg",
   fallbackImage = "/h2h-hero.png",
   fallbackAlt = "Hộp Blindbox Hype2Hand niêm phong",
   compact = false,
@@ -315,15 +272,14 @@ export function Blindbox3DStage({
   const [webglFailed, setWebglFailed] = useState(false);
   const [showHotspots, setShowHotspots] = useState(false);
   const [activeHotspot, setActiveHotspot] = useState<string | null>(null);
-  const [hasInteracted, setHasInteracted] = useState(false);
 
   const openRef = useRef(isOpen);
   openRef.current = isOpen;
   const showHotspotsRef = useRef(showHotspots);
   showHotspotsRef.current = showHotspots;
 
-  const targetRotRef = useRef({ x: 0.24, y: -0.52 });
-  const currentRotRef = useRef({ x: 0.24, y: -0.52 });
+  const targetRotRef = useRef({ x: 0.24, y: -0.46 });
+  const currentRotRef = useRef({ x: 0.24, y: -0.46 });
   const draggingRef = useRef(false);
   const lastPointerRef = useRef({ x: 0, y: 0 });
   const velocityRef = useRef({ x: 0, y: 0 });
@@ -349,7 +305,7 @@ export function Blindbox3DStage({
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.06;
+    renderer.toneMappingExposure = 1.08;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.domElement.style.width = "100%";
     renderer.domElement.style.height = "100%";
@@ -360,27 +316,29 @@ export function Blindbox3DStage({
 
     const scene = new THREE.Scene();
 
-    // Studio softbox IBL via built-in RoomEnvironment (zero network fetch)
+    // Studio softbox IBL via RoomEnvironment
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     const roomEnv = new RoomEnvironment();
     const envRT = pmremGenerator.fromScene(roomEnv, 0.04);
     scene.environment = envRT.texture;
-    scene.environmentIntensity = 0.62;
+    scene.environmentIntensity = 0.68;
 
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 40);
     camera.position.set(0, 1.52, 5.45);
     camera.lookAt(0, 0.2, 0);
 
-    // Warm editorial 3-point lighting rig (cheap, zero heavy shadow-map passes)
-    scene.add(new THREE.HemisphereLight(0xfffaf3, 0x3b3f54, 0.9));
+    // Warm studio 3-point lighting with subtle pearlescent rim
+    scene.add(new THREE.HemisphereLight(0xfffaf3, 0x383e56, 0.95));
     const keyLight = new THREE.DirectionalLight(0xfff4e4, 1.35);
     keyLight.position.set(4.2, 6.2, 5.2);
     scene.add(keyLight);
-    const rimLight = new THREE.DirectionalLight(0xd7e1f2, 0.72);
+    const rimLight = new THREE.DirectionalLight(0xbce8de, 0.78);
     rimLight.position.set(-4.5, 3.2, -3.8);
     scene.add(rimLight);
 
-    const textures = createKraftTextures(title, subtitle, priceLabel, accentHex);
+    const textures = createDesignerBoxTextures(title, priceLabel, accentHex);
+    let loadedMascotTex: THREE.Texture | null = null;
+    let disposed = false;
 
     const geometries: THREE.BufferGeometry[] = [];
     const materials: THREE.Material[] = [];
@@ -397,8 +355,8 @@ export function Blindbox3DStage({
       new THREE.MeshStandardMaterial({
         map: textures.sideTex,
         bumpMap: textures.bumpTex,
-        bumpScale: 0.015,
-        roughness: 0.82,
+        bumpScale: 0.012,
+        roughness: 0.78,
         metalness: 0.04,
       })
     );
@@ -406,67 +364,84 @@ export function Blindbox3DStage({
       new THREE.MeshStandardMaterial({
         map: textures.frontTex,
         bumpMap: textures.bumpTex,
-        bumpScale: 0.012,
-        roughness: 0.76,
-        metalness: 0.05,
+        bumpScale: 0.01,
+        roughness: 0.72,
+        metalness: 0.06,
       })
     );
     const innerLiningMat = trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0x222636,
-        roughness: 0.88,
-        metalness: 0.05,
+        color: 0x1e2232,
+        roughness: 0.85,
+        metalness: 0.08,
       })
     );
-    const brassMat = trackMat(
+    const goldMat = trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0xd2a866,
-        roughness: 0.28,
-        metalness: 0.86,
+        color: 0xe2b669,
+        roughness: 0.24,
+        metalness: 0.88,
       })
     );
-    const sealMat = trackMat(
-      new THREE.MeshStandardMaterial({
-        map: textures.sealTex,
-        roughness: 0.36,
-        metalness: 0.14,
+    const ribbonMat = trackMat(
+      new THREE.MeshPhysicalMaterial({
+        map: textures.ribbonTex,
+        roughness: 0.5,
+        metalness: 0.1,
+        sheen: 0.35,
+        sheenColor: new THREE.Color(0xf4c99e),
       })
     );
     const tissueMat = trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0xf4efe6,
-        roughness: 0.92,
+        color: 0xf7f2e8,
+        roughness: 0.9,
         metalness: 0.02,
       })
     );
     const cardFrontMat = trackMat(
       new THREE.MeshPhysicalMaterial({
-        map: textures.cardTex,
-        roughness: 0.22,
-        metalness: 0.34,
+        map: textures.fallbackCardTex,
+        roughness: 0.18,
+        metalness: 0.22,
         clearcoat: 1.0,
-        clearcoatRoughness: 0.09,
+        clearcoatRoughness: 0.08,
         iridescence: 0.92,
-        iridescenceIOR: 1.34,
-        iridescenceThicknessRange: [120, 420],
+        iridescenceIOR: 1.36,
+        iridescenceThicknessMinimum: 120,
+        iridescenceThicknessMaximum: 440,
       })
     );
     const cardEdgeMat = trackMat(
       new THREE.MeshStandardMaterial({
         color: 0xe8b96a,
-        roughness: 0.24,
-        metalness: 0.82,
+        roughness: 0.22,
+        metalness: 0.85,
       })
     );
     const passMat = trackMat(
       new THREE.MeshPhysicalMaterial({
         color: 0x1b7f5c,
-        roughness: 0.28,
-        metalness: 0.3,
-        clearcoat: 0.85,
-        clearcoatRoughness: 0.14,
+        roughness: 0.26,
+        metalness: 0.35,
+        clearcoat: 0.9,
+        clearcoatRoughness: 0.12,
       })
     );
+
+    // Load real Chibi HypeFox illustration onto the 3D collector card inside the box!
+    const loader = new THREE.TextureLoader();
+    loader.load(mascotCardImage, (tex) => {
+      if (disposed) {
+        tex.dispose();
+        return;
+      }
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      loadedMascotTex = tex;
+      cardFrontMat.map = tex;
+      cardFrontMat.needsUpdate = true;
+    });
 
     const rootGroup = new THREE.Group();
     scene.add(rootGroup);
@@ -474,52 +449,75 @@ export function Blindbox3DStage({
     const boxGroup = new THREE.Group();
     rootGroup.add(boxGroup);
 
-    const W = 1.84;
-    const H = 1.46;
-    const D = 1.84;
-    const T = 0.065; // cardboard wall thickness
+    const W = 1.82;
+    const H = 1.44;
+    const D = 1.82;
+    const T = 0.065;
 
-    // Hollow 5-sided kraft box (so opening reveals a real interior cavity!)
+    // Hollow 5-wall designer kraft box
     const bottomMesh = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(W, T, D)), kraftSideMat);
     bottomMesh.position.y = -H / 2 + T / 2;
     boxGroup.add(bottomMesh);
 
-    // Front wall has the printed H2H label on +Z face
-    const frontWallMats = [kraftSideMat, kraftSideMat, kraftSideMat, kraftSideMat, kraftFrontMat, innerLiningMat];
-    const frontWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(W, H, T)), frontWallMats);
+    const frontWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(W, H, T)), [
+      kraftSideMat,
+      kraftSideMat,
+      kraftSideMat,
+      kraftSideMat,
+      kraftFrontMat,
+      innerLiningMat,
+    ]);
     frontWall.position.z = D / 2 - T / 2;
     boxGroup.add(frontWall);
 
-    const backWallMats = [kraftSideMat, kraftSideMat, kraftSideMat, kraftSideMat, innerLiningMat, kraftSideMat];
-    const backWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(W, H, T)), backWallMats);
+    const backWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(W, H, T)), [
+      kraftSideMat,
+      kraftSideMat,
+      kraftSideMat,
+      kraftSideMat,
+      innerLiningMat,
+      kraftSideMat,
+    ]);
     backWall.position.z = -D / 2 + T / 2;
     boxGroup.add(backWall);
 
-    const leftWallMats = [innerLiningMat, kraftSideMat, kraftSideMat, kraftSideMat, kraftSideMat, kraftSideMat];
-    const leftWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(T, H, D - T * 2)), leftWallMats);
+    const leftWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(T, H, D - T * 2)), [
+      innerLiningMat,
+      kraftSideMat,
+      kraftSideMat,
+      kraftSideMat,
+      kraftSideMat,
+      kraftSideMat,
+    ]);
     leftWall.position.x = -W / 2 + T / 2;
     boxGroup.add(leftWall);
 
-    const rightWallMats = [kraftSideMat, innerLiningMat, kraftSideMat, kraftSideMat, kraftSideMat, kraftSideMat];
-    const rightWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(T, H, D - T * 2)), rightWallMats);
+    const rightWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(T, H, D - T * 2)), [
+      kraftSideMat,
+      innerLiningMat,
+      kraftSideMat,
+      kraftSideMat,
+      kraftSideMat,
+      kraftSideMat,
+    ]);
     rightWall.position.x = W / 2 - T / 2;
     boxGroup.add(rightWall);
 
-    // Brass corner brackets (editorial craft accent)
-    const cornerGeo = trackGeo(new THREE.BoxGeometry(0.11, 0.14, 0.11));
-    const cornerPositions: [number, number, number][] = [
+    // Sleek brushed-gold bottom corner accents
+    const cornerGeo = trackGeo(new THREE.BoxGeometry(0.095, 0.12, 0.095));
+    const corners: [number, number, number][] = [
       [-W / 2 + 0.02, -H / 2 + 0.05, D / 2 - 0.02],
       [W / 2 - 0.02, -H / 2 + 0.05, D / 2 - 0.02],
       [-W / 2 + 0.02, -H / 2 + 0.05, -D / 2 + 0.02],
       [W / 2 - 0.02, -H / 2 + 0.05, -D / 2 + 0.02],
     ];
-    for (const [cx, cy, cz] of cornerPositions) {
-      const bracket = new THREE.Mesh(cornerGeo, brassMat);
+    for (const [cx, cy, cz] of corners) {
+      const bracket = new THREE.Mesh(cornerGeo, goldMat);
       bracket.position.set(cx, cy, cz);
       boxGroup.add(bracket);
     }
 
-    // Hinged top kraft flaps (left & right pivot outward on open)
+    // Hinged top kraft flaps
     const flapGeo = trackGeo(new THREE.BoxGeometry(W / 2 - 0.012, T * 0.85, D - 0.02));
     const leftFlapPivot = new THREE.Group();
     leftFlapPivot.position.set(-W / 2 + T / 2, H / 2, 0);
@@ -535,24 +533,37 @@ export function Blindbox3DStage({
     rightFlapPivot.add(rightFlapMesh);
     boxGroup.add(rightFlapPivot);
 
-    // Front security QR tape seal strip (peels smoothly as lid opens)
-    const sealTop = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.28, 0.016, D + 0.04)), sealMat);
-    sealTop.position.set(0, H / 2 + T * 0.9, 0);
-    boxGroup.add(sealTop);
+    // Sculptural Satin Ribbon + Metallic Seal Medallion (NO text overlap!)
+    const ribbonGroup = new THREE.Group();
+    const ribbonTop = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.24, 0.018, D + 0.03)), ribbonMat);
+    ribbonTop.position.set(0, H / 2 + T * 0.92, 0);
+    ribbonGroup.add(ribbonTop);
 
-    const sealFront = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.28, 0.36, 0.018)), sealMat);
-    sealFront.position.set(0, H / 2 - 0.16, D / 2 + 0.01);
-    boxGroup.add(sealFront);
+    const ribbonCross = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(W + 0.03, 0.018, 0.24)), ribbonMat);
+    ribbonCross.position.set(0, H / 2 + T * 0.94, 0);
+    ribbonGroup.add(ribbonCross);
 
-    // Interior tissue cushion
+    // Brushed gold embossed wax/foil seal medal sitting cleanly atop the ribbon intersection
+    const sealMedal = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.22, 0.23, 0.045, 36)), goldMat);
+    sealMedal.position.set(0, H / 2 + T * 1.15, 0);
+    ribbonGroup.add(sealMedal);
+
+    const sealRing = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.17, 0.018, 16, 36)), ribbonMat);
+    sealRing.rotation.x = Math.PI / 2;
+    sealRing.position.set(0, H / 2 + T * 1.48, 0);
+    ribbonGroup.add(sealRing);
+
+    boxGroup.add(ribbonGroup);
+
+    // Tissue cushion inside cavity
     const cushion = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(W - 0.22, 0.24, D - 0.22)), tissueMat);
     cushion.position.y = -0.18;
     boxGroup.add(cushion);
 
-    // Rising Holographic Collector Card inside the box
+    // Rising Full-Art Chibi HypeFox Collector Card + Emerald Free Pass inside
     const cardGroup = new THREE.Group();
-    cardGroup.position.set(0, 0.05, 0.04);
-    const cardGeo = trackGeo(new THREE.BoxGeometry(0.84, 1.14, 0.032));
+    cardGroup.position.set(0, 0.04, 0.04);
+    const cardGeo = trackGeo(new THREE.BoxGeometry(0.86, 1.16, 0.032));
     const cardMesh = new THREE.Mesh(cardGeo, [
       cardEdgeMat,
       cardEdgeMat,
@@ -563,14 +574,13 @@ export function Blindbox3DStage({
     ]);
     cardGroup.add(cardMesh);
 
-    // Emerald Free Session Pass badge tucked slightly behind/beside card
     const passMesh = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.56, 0.24, 0.026)), passMat);
     passMesh.position.set(0.36, -0.26, -0.07);
     passMesh.rotation.z = -0.16;
     cardGroup.add(passMesh);
     boxGroup.add(cardGroup);
 
-    // Baked soft radial contact shadow + minimal architectural turntable ring
+    // Soft radial contact shadow + subtle pearlescent turntable ring
     const shadowMat = trackMat(
       new THREE.MeshBasicMaterial({
         map: textures.shadowTex,
@@ -587,7 +597,7 @@ export function Blindbox3DStage({
       new THREE.MeshBasicMaterial({
         color: 0x2d3142,
         transparent: true,
-        opacity: 0.12,
+        opacity: 0.13,
         side: THREE.DoubleSide,
       })
     );
@@ -596,7 +606,6 @@ export function Blindbox3DStage({
     turntableRing.position.y = -H / 2 - 0.115;
     rootGroup.add(turntableRing);
 
-    // Sizing with ResizeObserver + post-mount defensive re-measure (avoids 300x150 bug)
     const updateSize = () => {
       const rect = container.getBoundingClientRect();
       const width = Math.max(1, Math.floor(rect.width));
@@ -610,7 +619,6 @@ export function Blindbox3DStage({
     ro.observe(container);
     const postMountTimer = window.setTimeout(updateSize, 80);
 
-    // Visibility & offscreen pausing for battery/GPU stewardship
     let inViewport = true;
     const io = new IntersectionObserver(
       (entries) => {
@@ -626,28 +634,28 @@ export function Blindbox3DStage({
     };
     document.addEventListener("visibilitychange", onVisibility);
 
-    // Frame-rate independent animation loop
-    const clock = new THREE.Clock();
+    let prevTime = performance.now();
+    let elapsed = 0;
     const projVec = new THREE.Vector3();
     let openProgress = openRef.current ? 1 : 0;
     let rafId = 0;
 
-    const animate = () => {
+    const animate = (now: number) => {
       rafId = window.requestAnimationFrame(animate);
       if (!inViewport || !tabVisible) {
-        clock.getDelta();
+        prevTime = now;
         return;
       }
-      const delta = Math.min(clock.getDelta(), 0.05);
-      const elapsed = clock.elapsedTime;
+      const delta = Math.min(Math.max((now - prevTime) / 1000, 0), 0.05);
+      prevTime = now;
+      elapsed += delta;
 
       if (resetSignalRef.current) {
-        targetRotRef.current = { x: 0.24, y: -0.52 };
+        targetRotRef.current = { x: 0.24, y: -0.46 };
         velocityRef.current = { x: 0, y: 0 };
         resetSignalRef.current = false;
       }
 
-      // Gentle studio turntable sway when idle & motion allowed
       if (!draggingRef.current) {
         targetRotRef.current.y += velocityRef.current.y;
         targetRotRef.current.x = THREE.MathUtils.clamp(
@@ -671,39 +679,34 @@ export function Blindbox3DStage({
       boxGroup.rotation.y = currentRotRef.current.y;
       boxGroup.position.y = reducedMotion ? 0.02 : Math.sin(elapsed * 1.45) * 0.045;
 
-      // Smooth hinged unboxing lid + rising collector card
       const targetOpen = openRef.current ? 1 : 0;
       openProgress = THREE.MathUtils.lerp(openProgress, targetOpen, reducedMotion ? 1 : 1 - Math.exp(-delta * 6.5));
 
-      const flapAngle = openProgress * 2.02; // ~115 degrees open
+      const flapAngle = openProgress * 2.02;
       leftFlapPivot.rotation.z = flapAngle;
       rightFlapPivot.rotation.z = -flapAngle;
 
-      // Security seal lifts & fades out cleanly when opened
-      const sealVis = Math.max(0, 1 - openProgress * 3.2);
-      sealTop.visible = sealVis > 0.02;
-      sealFront.visible = sealVis > 0.02;
-      sealTop.position.y = H / 2 + T * 0.9 + openProgress * 0.28;
-      sealFront.scale.y = Math.max(0.01, sealVis);
+      // Ribbon & seal medal gracefully lift away when opening
+      const sealVis = Math.max(0, 1 - openProgress * 3.0);
+      ribbonGroup.visible = sealVis > 0.02;
+      ribbonGroup.position.y = openProgress * 0.36;
+      ribbonGroup.scale.setScalar(Math.max(0.01, sealVis));
 
-      // Collector card glides upward out of the kraft cavity
-      cardGroup.position.y = THREE.MathUtils.lerp(0.02, 1.02, openProgress);
+      // Chibi HypeFox Collector Card rises smoothly out of the box
+      cardGroup.position.y = THREE.MathUtils.lerp(0.02, 1.04, openProgress);
       cardGroup.rotation.y = openProgress * (reducedMotion ? 0.14 : Math.sin(elapsed * 1.8) * 0.22);
       cardGroup.rotation.x = -openProgress * 0.08;
-      cardGroup.scale.setScalar(THREE.MathUtils.lerp(0.76, 0.94, openProgress));
+      cardGroup.scale.setScalar(THREE.MathUtils.lerp(0.76, 0.96, openProgress));
 
-      // Smoothly dolly camera slightly back when lid opens so full flaps & rising card stay framed cleanly
       camera.position.y = THREE.MathUtils.lerp(1.52, 1.78, openProgress);
       camera.position.z = THREE.MathUtils.lerp(5.45, 6.45, openProgress);
-      camera.lookAt(0, THREE.MathUtils.lerp(0.18, 0.42, openProgress), 0);
+      camera.lookAt(0, THREE.MathUtils.lerp(0.18, 0.44, openProgress), 0);
 
-      // Ground contact shadow softens subtly with box hover
       const shadowScale = 1 - boxGroup.position.y * 0.4;
       shadowPlane.scale.set(shadowScale, shadowScale, 1);
 
       renderer.render(scene, camera);
 
-      // Project 3D hotspot anchors directly to DOM buttons (zero React state re-renders!)
       const width = container.clientWidth;
       const height = container.clientHeight;
       for (const spot of HOTSPOTS) {
@@ -734,6 +737,7 @@ export function Blindbox3DStage({
     rafId = window.requestAnimationFrame(animate);
 
     return () => {
+      disposed = true;
       window.cancelAnimationFrame(rafId);
       window.clearTimeout(postMountTimer);
       ro.disconnect();
@@ -743,6 +747,7 @@ export function Blindbox3DStage({
       geometries.forEach((g) => g.dispose());
       materials.forEach((m) => m.dispose());
       Object.values(textures).forEach((t) => t.dispose());
+      loadedMascotTex?.dispose();
       envRT.dispose();
       roomEnv.dispose();
       pmremGenerator.dispose();
@@ -751,13 +756,12 @@ export function Blindbox3DStage({
         container.removeChild(renderer.domElement);
       }
     };
-  }, [title, subtitle, priceLabel, accentHex, staticMode, webglFailed]);
+  }, [title, priceLabel, accentHex, mascotCardImage, staticMode, webglFailed]);
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     draggingRef.current = true;
     lastPointerRef.current = { x: e.clientX, y: e.clientY };
     velocityRef.current = { x: 0, y: 0 };
-    setHasInteracted(true);
     e.currentTarget.setPointerCapture(e.pointerId);
   };
 
@@ -782,23 +786,18 @@ export function Blindbox3DStage({
     if (e.key === "ArrowLeft") {
       e.preventDefault();
       targetRotRef.current.y -= 0.3;
-      setHasInteracted(true);
     } else if (e.key === "ArrowRight") {
       e.preventDefault();
       targetRotRef.current.y += 0.3;
-      setHasInteracted(true);
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       targetRotRef.current.x = THREE.MathUtils.clamp(targetRotRef.current.x - 0.16, -0.42, 0.68);
-      setHasInteracted(true);
     } else if (e.key === "ArrowDown") {
       e.preventDefault();
       targetRotRef.current.x = THREE.MathUtils.clamp(targetRotRef.current.x + 0.16, -0.42, 0.68);
-      setHasInteracted(true);
     } else if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       setIsOpen((prev) => !prev);
-      setHasInteracted(true);
     } else if (e.key.toLowerCase() === "r") {
       e.preventDefault();
       resetSignalRef.current = true;
@@ -832,13 +831,13 @@ export function Blindbox3DStage({
 
   return (
     <div
-      className={`relative overflow-hidden rounded-2xl border border-ink/12 bg-[radial-gradient(circle_at_50%_38%,#FFFFFF_0%,#F4F1EA_58%,#EAE5DA_100%)] select-none ${
+      className={`h2h-holo-stage relative overflow-hidden rounded-2xl border border-ink/12 select-none ${
         compact ? "aspect-[4/3]" : "aspect-[4/3] lg:aspect-[5/4]"
       }`}
     >
       {/* Top ambient studio metadata strip */}
       <div className="pointer-events-none absolute top-3 right-3 left-3 z-10 flex items-center justify-between gap-2">
-        <span className="inline-flex max-w-[66%] items-center gap-1.5 truncate rounded-full border border-ink/12 bg-paper/92 px-3 py-1 font-mono text-[12px] font-medium text-ink backdrop-blur-xs">
+        <span className="inline-flex max-w-[66%] items-center gap-1.5 truncate rounded-full border border-ink/12 bg-paper/90 px-3 py-1 font-mono text-[12px] font-medium text-ink backdrop-blur-xs">
           <Sparkles size={13} aria-hidden="true" className="shrink-0 text-rust" />
           <span className="truncate">
             3D Studio <span className="hidden sm:inline">· {rarityLabel}</span>
@@ -848,7 +847,7 @@ export function Blindbox3DStage({
         <button
           type="button"
           onClick={() => setStaticMode(true)}
-          className="h2h-btn pointer-events-auto inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-ink/12 bg-paper/92 px-2.5 text-[13px] font-medium text-ink backdrop-blur-xs hover:bg-surface"
+          className="h2h-btn pointer-events-auto inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-ink/12 bg-paper/90 px-2.5 text-[13px] font-medium text-ink backdrop-blur-xs hover:bg-surface"
           title="Chuyển sang ảnh chụp tĩnh"
         >
           <ImageIcon size={14} aria-hidden="true" /> Ảnh tĩnh
@@ -920,20 +919,12 @@ export function Blindbox3DStage({
         </div>
       )}
 
-      {/* Subtle rotation hint before first interaction */}
-      {!hasInteracted && !activeSpotInfo && (
-        <p className="pointer-events-none absolute bottom-16 left-1/2 z-10 -translate-x-1/2 rounded-full bg-ink/75 px-3 py-1 text-[12px] font-medium text-paper backdrop-blur-xs">
-          Kéo để xoay 360° · Chạm nút để mở hộp
-        </p>
-      )}
-
       {/* Bottom Interactive Controls Bar */}
       <div className="absolute right-3.5 bottom-3.5 left-3.5 z-10 flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => {
             setIsOpen((prev) => !prev);
-            setHasInteracted(true);
           }}
           aria-pressed={isOpen}
           className="h2h-btn inline-flex min-h-10 items-center gap-2 rounded-lg bg-ink px-3.5 text-[13px] font-medium text-paper shadow-md hover:bg-ink/90"
@@ -957,7 +948,6 @@ export function Blindbox3DStage({
               const next = !showHotspots;
               setShowHotspots(next);
               setActiveHotspot(next ? (isOpen ? "card" : "seal") : null);
-              setHasInteracted(true);
             }}
             className={`h2h-btn inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-[13px] font-medium backdrop-blur-xs ${
               showHotspots
@@ -971,7 +961,6 @@ export function Blindbox3DStage({
             type="button"
             onClick={() => {
               resetSignalRef.current = true;
-              setHasInteracted(true);
             }}
             aria-label="Đặt lại góc nhìn 3D"
             className="h2h-btn grid size-10 place-items-center rounded-lg border border-ink/15 bg-paper/92 text-ink backdrop-blur-xs hover:bg-surface"
