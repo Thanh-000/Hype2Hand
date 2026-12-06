@@ -13,36 +13,64 @@ const MODE_META: Record<
     label: string;
     badge: string;
     caption: string;
-    coreColor: number;
     ringColor: number;
     scanVisible: boolean;
+    cycleSpeed: number;
+    hueOffset: number;
   }
 > = {
   escrow: {
     label: "Escrow 48h",
     badge: "3D Vault · Khóa bảo chứng 48h",
     caption: "Tạm giữ tiền an toàn cho tới khi đối chiếu thực tế.",
-    coreColor: 0xbf4520,
-    ringColor: 0xe8b96a,
+    ringColor: 0xf0c678,
     scanVisible: false,
+    cycleSpeed: 0.58,
+    hueOffset: 0,
   },
   uv_scan: {
     label: "Quét UV 12 bước",
     badge: "3D Scanner · HypeVerified UV-C",
     caption: "Soi lỗi cận cảnh, vệ sinh khử khuẩn & gắn QR Passport.",
-    coreColor: 0x1b7f5c,
     ringColor: 0x5ee6b8,
     scanVisible: true,
+    cycleSpeed: 0.72,
+    hueOffset: 3.4,
   },
   encryption: {
     label: "Mã hóa 91/2025",
     badge: "3D Cipher · PBKDF2-SHA256 & TLS",
     caption: "Bảo vệ dữ liệu cá nhân & chống gian lận đấu giá.",
-    coreColor: 0x3b6ee8,
     ringColor: 0xf4c878,
     scanVisible: false,
+    cycleSpeed: 0.95,
+    hueOffset: 2.2,
   },
 };
+
+/**
+ * Curated pearlescent hologram spectrum (6 jewel-tone stops) for continuous
+ * smooth color cycling on the 3D shield body, inner crest, and dynamic rim lighting.
+ */
+const SHIELD_PRISM_STOPS = [
+  new THREE.Color(0xe45a2d), // Sunset Terracotta
+  new THREE.Color(0xec6b98), // Rose Champagne Hologram
+  new THREE.Color(0x7c5ce8), // Royal Amethyst Prism
+  new THREE.Color(0x2878ea), // Sapphire Crystal
+  new THREE.Color(0x19a97c), // HypeVerified Emerald Mint
+  new THREE.Color(0xe89b2d), // Solar Amber Gold
+];
+
+function sampleSpectrum(phase: number, out: THREE.Color): THREE.Color {
+  const n = SHIELD_PRISM_STOPS.length;
+  const wrapped = ((phase % n) + n) % n;
+  const idxA = Math.floor(wrapped);
+  const idxB = (idxA + 1) % n;
+  const frac = wrapped - idxA;
+  // Smoothstep easing between stops for silky transitions
+  const t = frac * frac * (3 - 2 * frac);
+  return out.copy(SHIELD_PRISM_STOPS[idxA]).lerp(SHIELD_PRISM_STOPS[idxB], t);
+}
 
 function createShieldShape(): THREE.Shape {
   const s = new THREE.Shape();
@@ -118,7 +146,7 @@ export function TrustShield3DStage() {
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, 4 / 3, 0.1, 40);
-    camera.position.set(0, 0.15, 5.2);
+    camera.position.set(0, 0.1, 5.55);
     camera.lookAt(0, 0, 0);
 
     const pmrem = new THREE.PMREMGenerator(renderer);
@@ -152,7 +180,7 @@ export function TrustShield3DStage() {
     const sculpture = new THREE.Group();
     scene.add(sculpture);
 
-    // 1. Sculpted Frosted Navy-Pearl Main Shield Body
+    // 1. Sculpted Continuous Color-Morphing Iridescent Prism Shield Body
     const shieldShape = createShieldShape();
     const shieldGeo = trackGeo(
       new THREE.ExtrudeGeometry(shieldShape, {
@@ -167,70 +195,62 @@ export function TrustShield3DStage() {
 
     const shieldMat = trackMat(
       new THREE.MeshPhysicalMaterial({
-        color: 0x22273a,
-        roughness: 0.24,
-        metalness: 0.35,
+        color: 0xe45a2d,
+        emissive: new THREE.Color(0xe45a2d),
+        emissiveIntensity: 0.24,
+        roughness: 0.16,
+        metalness: 0.36,
         clearcoat: 1.0,
-        clearcoatRoughness: 0.08,
-        iridescence: 0.85,
+        clearcoatRoughness: 0.06,
+        iridescence: 1.0,
         iridescenceIOR: 1.38,
         iridescenceThicknessMinimum: 140,
-        iridescenceThicknessMaximum: 440,
+        iridescenceThicknessMaximum: 480,
       })
     );
     const shieldMesh = new THREE.Mesh(shieldGeo, shieldMat);
     sculpture.add(shieldMesh);
 
-    // 2. Brushed Champagne-Gold Outer Rim Frame
+    // 2. Brushed Champagne-Gold Outer Rim Frame (centered around shield body for clean 360° silhouette)
     const goldMat = trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0xe8b96a,
-        roughness: 0.22,
-        metalness: 0.9,
+        color: 0xf0c678,
+        roughness: 0.18,
+        metalness: 0.88,
       })
     );
     const outerRimGeo = trackGeo(
       new THREE.ExtrudeGeometry(shieldShape, {
-        depth: 0.14,
+        depth: 0.16,
         bevelEnabled: true,
-        bevelThickness: 0.05,
+        bevelThickness: 0.055,
         bevelSize: 0.11,
         bevelSegments: 4,
       })
     );
     outerRimGeo.center();
     const outerRim = new THREE.Mesh(outerRimGeo, goldMat);
-    outerRim.position.z = -0.05;
+    outerRim.position.z = 0;
     sculpture.add(outerRim);
 
-    // 3. Center Iridescent Crystal Medallion Disc + Glowing Emerald Checkmark
+    // 3. Double-Sided Center Iridescent Crystal Medallion + Pearl Checkmark (both front & back)
     const medallionMat = trackMat(
       new THREE.MeshPhysicalMaterial({
-        color: 0xbf4520,
-        roughness: 0.16,
-        metalness: 0.28,
+        color: 0x7c5ce8,
+        emissive: new THREE.Color(0x7c5ce8),
+        emissiveIntensity: 0.28,
+        roughness: 0.14,
+        metalness: 0.26,
         clearcoat: 1.0,
-        iridescence: 0.92,
-        iridescenceIOR: 1.34,
+        clearcoatRoughness: 0.06,
+        iridescence: 1.0,
+        iridescenceIOR: 1.35,
         iridescenceThicknessMinimum: 120,
-        iridescenceThicknessMaximum: 420,
+        iridescenceThicknessMaximum: 460,
       })
     );
-    const medallion = new THREE.Mesh(
-      trackGeo(new THREE.CylinderGeometry(0.54, 0.54, 0.08, 48)),
-      medallionMat
-    );
-    medallion.rotation.x = Math.PI / 2;
-    medallion.position.set(0, 0.05, 0.19);
-    sculpture.add(medallion);
-
-    const medallionRing = new THREE.Mesh(
-      trackGeo(new THREE.TorusGeometry(0.55, 0.032, 20, 64)),
-      goldMat
-    );
-    medallionRing.position.set(0, 0.05, 0.23);
-    sculpture.add(medallionRing);
-
+    const medallionGeo = trackGeo(new THREE.CylinderGeometry(0.54, 0.54, 0.08, 48));
+    const medallionRingGeo = trackGeo(new THREE.TorusGeometry(0.55, 0.032, 20, 64));
     const checkGeo = trackGeo(
       new THREE.ExtrudeGeometry(createCheckmarkShape(), {
         depth: 0.07,
@@ -243,17 +263,38 @@ export function TrustShield3DStage() {
     checkGeo.center();
     const checkMat = trackMat(
       new THREE.MeshPhysicalMaterial({
-        color: 0xfff8ee,
-        roughness: 0.12,
-        metalness: 0.15,
+        color: 0xfffdf9,
+        roughness: 0.1,
+        metalness: 0.12,
         clearcoat: 1.0,
-        emissive: new THREE.Color(0x2d4a3e),
-        emissiveIntensity: 0.25,
+        emissive: new THREE.Color(0xfff4e6),
+        emissiveIntensity: 0.22,
       })
     );
-    const checkMesh = new THREE.Mesh(checkGeo, checkMat);
-    checkMesh.position.set(0.02, 0.06, 0.27);
-    sculpture.add(checkMesh);
+
+    const mountCrest = (side: 1 | -1) => {
+      const crest = new THREE.Group();
+      const disc = new THREE.Mesh(medallionGeo, medallionMat);
+      disc.rotation.x = Math.PI / 2;
+      disc.position.set(0, 0.05, 0.19);
+      crest.add(disc);
+
+      const ring = new THREE.Mesh(medallionRingGeo, goldMat);
+      ring.position.set(0, 0.05, 0.23);
+      crest.add(ring);
+
+      const check = new THREE.Mesh(checkGeo, checkMat);
+      check.position.set(0.02, 0.06, 0.27);
+      crest.add(check);
+
+      if (side === -1) {
+        crest.rotation.y = Math.PI;
+      }
+      sculpture.add(crest);
+    };
+
+    mountCrest(1);
+    mountCrest(-1);
 
     // 4. Dual Orbiting Gyroscope Security Rings + 3 Orbiting Gems (Lock, Crystal, Gold Node)
     const ringMat1 = trackMat(
@@ -360,8 +401,11 @@ export function TrustShield3DStage() {
 
     let prevTime = performance.now();
     let elapsed = 0;
+    let colorPhase = 0;
     let rafId = 0;
-    const targetCoreColor = new THREE.Color();
+    const shieldTargetColor = new THREE.Color();
+    const crestTargetColor = new THREE.Color();
+    const orbitTargetColor = new THREE.Color();
     const targetRingColor = new THREE.Color();
 
     const animate = (now: number) => {
@@ -391,13 +435,32 @@ export function TrustShield3DStage() {
       sculpture.rotation.y = currentRotRef.current.y;
       sculpture.position.y = reducedMotion ? 0 : Math.sin(elapsed * 1.6) * 0.07;
 
-      // Smoothly transition physical materials to match selected trust mode
+      // Continuous smooth holographic color cycling on shield body, crest, translucent orbit & dynamic lights
       const cfg = MODE_META[modeRef.current];
-      targetCoreColor.setHex(cfg.coreColor);
+      if (!reducedMotion) {
+        colorPhase += dt * cfg.cycleSpeed;
+      }
+      const phase = colorPhase + cfg.hueOffset;
+      sampleSpectrum(phase, shieldTargetColor);
+      sampleSpectrum(phase + 1.8, crestTargetColor);
+      sampleSpectrum(phase + 3.2, orbitTargetColor);
+
+      const colorLerp = reducedMotion ? 1 : Math.min(1, dt * 4.5);
+      shieldMat.color.lerp(shieldTargetColor, colorLerp);
+      shieldMat.emissive.lerp(shieldTargetColor, colorLerp);
+      medallionMat.color.lerp(crestTargetColor, colorLerp);
+      medallionMat.emissive.lerp(crestTargetColor, colorLerp);
+      ringMat2.color.lerp(orbitTargetColor, colorLerp);
+      rimLight.color.lerp(shieldTargetColor, colorLerp);
+      accentLight.color.lerp(crestTargetColor, colorLerp);
+
       targetRingColor.setHex(cfg.ringColor);
-      medallionMat.color.lerp(targetCoreColor, dt * 4.5);
-      ringMat1.color.lerp(targetRingColor, dt * 4.5);
-      accentLight.color.lerp(targetCoreColor, dt * 4.5);
+      ringMat1.color.lerp(targetRingColor, colorLerp);
+
+      // Subtle living iridescence shimmer thickness wave
+      if (!reducedMotion) {
+        shieldMat.iridescenceThicknessMaximum = 440 + Math.sin(elapsed * 1.9) * 110;
+      }
 
       if (!reducedMotion) {
         const speedBoost = modeRef.current === "encryption" ? 1.85 : 1.0;
