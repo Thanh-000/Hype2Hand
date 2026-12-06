@@ -33,6 +33,7 @@ import { conditionLabel, formatMoney, safeImage } from "@/lib/format";
 import type { AuctionRoom, AuctionRoomLot } from "@/lib/types";
 import { Breadcrumbs, SmartPhoto } from "@/components/BrandMark";
 import { AuctionRingCarousel3D } from "@/components/three/AuctionRingCarousel3D";
+import { GlassSelect } from "@/components/ui/GlassSelect";
 
 function AuctionsContent() {
   const router = useRouter();
@@ -357,7 +358,7 @@ function AuctionsContent() {
       ) : (
         <>
           {/* Compact Single-Row Room Command Bar (fits theater cleanly above the fold) */}
-          <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-paper/80 bg-surface/82 px-4 py-3 shadow-xs backdrop-blur-md">
+          <header className="relative z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-paper/80 bg-surface/82 px-4 py-3 shadow-xs backdrop-blur-md">
             <div className="flex min-w-0 flex-wrap items-center gap-2.5 sm:gap-3">
               <button
                 type="button"
@@ -408,22 +409,19 @@ function AuctionsContent() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              {/* Quick Room Switcher without leaving the theater */}
+              {/* Custom Frosted-Glass Quick Room Switcher (no ugly native <select>) */}
               {rooms.length > 1 && (
-                <label className="inline-flex items-center gap-1.5 text-xs font-medium text-muted">
-                  <span className="sr-only">Chuyển nhanh sang phòng khác</span>
-                  <select
-                    value={selectedRoomId}
-                    onChange={(e) => handleEnterRoomFromRing(e.target.value)}
-                    className="min-h-10 rounded-xl border border-ink/14 bg-paper/90 px-3 text-[13px] font-medium text-ink"
-                  >
-                    {rooms.map((r, idx) => (
-                      <option key={r.room_id} value={r.room_id}>
-                        Phòng {String(idx + 1).padStart(2, "0")} · {r.status === "live" ? "Đang đấu" : "Sắp mở"}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <GlassSelect
+                  value={selectedRoomId}
+                  ariaLabel="Chuyển nhanh sang phòng đấu giá khác"
+                  onChange={(roomId) => handleEnterRoomFromRing(roomId)}
+                  options={rooms.map((r, idx) => ({
+                    value: r.room_id,
+                    label: `Phòng ${String(idx + 1).padStart(2, "0")}`,
+                    hint: r.status === "live" ? "Đang đấu" : "Sắp mở",
+                    icon: <Gavel size={13} aria-hidden="true" />,
+                  }))}
+                />
               )}
 
               {/* Compact Wallet & Pass Status */}
