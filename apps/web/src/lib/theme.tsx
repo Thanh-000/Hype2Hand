@@ -13,6 +13,7 @@ import {
 
 export type ThemeMode = "light" | "dark";
 type TransitionDirection = "to-dark" | "to-light" | null;
+type ActiveDirection = Exclude<TransitionDirection, null>;
 
 type ThemeContextValue = {
   theme: ThemeMode;
@@ -44,6 +45,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>("light");
   const [transitionDir, setTransitionDir] = useState<TransitionDirection>(null);
   const [transitionKey, setTransitionKey] = useState(0);
+  const [warmupActive, setWarmupActive] = useState(false);
 
   const themeRef = useRef<ThemeMode>("light");
   const transitioningRef = useRef(false);
@@ -82,7 +84,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     [clearSwapCleanup]
   );
 
-  // Hydrate saved theme from localStorage on client mount
+  // Hydrate saved theme from localStorage on client mount & lazily pre-warm
+  // offscreen transition sprites + the single ImageShader GPU pipeline while idle.
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
@@ -99,7 +102,18 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       applyDomTheme("light");
     }
 
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let warmTimer = 0;
+    if (!reducedMotion && !gpuPipelineWarmed) {
+      warmTimer = window.setTimeout(() => {
+        getSpritePack("to-dark");
+        getSpritePack("to-light");
+        setWarmupActive(true);
+      }, 550);
+    }
+
     return () => {
+      if (warmTimer) window.clearTimeout(warmTimer);
       clearSwapCleanup();
       if (typeof document !== "undefined") {
         document.documentElement.classList.remove(
@@ -132,7 +146,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
       transitioningRef.current = true;
       document.documentElement.classList.add("h2h-theme-transitioning");
-      const dir: TransitionDirection = next === "dark" ? "to-dark" : "to-light";
+      const dir: ActiveDirection = next === "dark" ? "to-dark" : "to-light";
       setTransitionKey((k) => k + 1);
       setTransitionDir(dir);
     },
@@ -144,7 +158,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [setTheme]);
 
   const handleTransitionSwap = useCallback(
-    (dir: Exclude<TransitionDirection, null>) => {
+    (dir: ActiveDirection) => {
       commitThemeInstant(dir === "to-dark" ? "dark" : "light");
     },
     [commitThemeInstant]
@@ -156,6 +170,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       document.documentElement.classList.remove("h2h-theme-transitioning");
     }
     setTransitionDir(null);
+  }, []);
+
+  const handleWarmupDone = useCallback(() => {
+    setWarmupActive(false);
   }, []);
 
   const value = useMemo(
@@ -171,6 +189,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   return (
     <ThemeContext.Provider value={value}>
       {children}
+      {warmupActive && !transitionDir && (
+        <GpuPipelineWarmupCanvas onDone={handleWarmupDone} />
+      )}
       {transitionDir && (
         <StarlightTransitionCanvas
           key={transitionKey}
@@ -184,7 +205,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 }
 
 /* ========================================================================== */
-/* Hardware-Accelerated Single-Canvas 60fps Star-Comet / Dawn Transition      */
+/* Pure drawImage Single-Pipeline 60fps Star-Comet / Dawn Transition          */
 /* ========================================================================== */
 
 type EmberSpec = {
@@ -206,7 +227,25 @@ type CurtainStarSpec = {
   bright: boolean;
 };
 
-// 28 deterministic stardust embers rising in the comet's wake (no per-mount allocations)
+type SpritePack = {
+  curtainTex: HTMLCanvasElement;
+  cometBeamSprite: HTMLCanvasElement;
+  sideCometSprite: HTMLCanvasElement | null;
+  starCoreSprite: HTMLCanvasElement;
+  sparkSprite: HTMLCanvasElement;
+};
+
+const CURTAIN_TEX_W = 512;
+const CURTAIN_TEX_H = 640;
+const CURTAIN_APEX_FRAC = 48 / CURTAIN_TEX_H; // 0.075
+const CURTAIN_SIDE_FRAC = 108 / CURTAIN_TEX_H; // 0.16875
+
+// Module-level sprite cache baked ONCE on CPU (`willReadFrequently: true`) so
+// Skia Graphite/Dawn compiles ZERO clip/stroke/gradient/blend shaders on click.
+const SPRITE_PACK_CACHE: Partial<Record<ActiveDirection, SpritePack>> = {};
+let gpuPipelineWarmed = false;
+
+// 28 deterministic stardust embers rising in the comet's wake
 const STARDUST_EMBERS: EmberSpec[] = Array.from({ length: 28 }, (_, i) => {
   const s1 = Math.sin(i * 12.9898 + 1.7) * 43758.5453;
   const r1 = s1 - Math.floor(s1);
@@ -214,7 +253,6 @@ const STARDUST_EMBERS: EmberSpec[] = Array.from({ length: 28 }, (_, i) => {
   const r2 = s2 - Math.floor(s2);
   const s3 = Math.sin(i * 39.425 + 5.9) * 43758.5453;
   const r3 = s3 - Math.floor(s3);
-  // Concentrate ~60% near the central comet beam corridor, rest flanking softly
   const centered = i % 5 !== 0;
   const xFrac = centered ? 0.3 + r1 * 0.4 : 0.1 + r1 * 0.8;
   return {
@@ -222,14 +260,14 @@ const STARDUST_EMBERS: EmberSpec[] = Array.from({ length: 28 }, (_, i) => {
     startYFrac: 0.92 + r2 * 0.24,
     riseFrac: 0.72 + r3 * 0.44,
     driftX: (xFrac - 0.5) * 95 + (r2 - 0.5) * 34,
-    size: 4 + r3 * 6.5,
+    size: 4.5 + r3 * 6.5,
     delay: (i % 14) * 0.022,
     phase: r1 * Math.PI * 2,
     twinkleFreq: 8 + r2 * 10,
   };
 });
 
-// 32 subtle stars painted directly inside the rising midnight sky curtain
+// 32 subtle stars painted inside the rising midnight sky curtain
 const CURTAIN_STARS: CurtainStarSpec[] = Array.from({ length: 32 }, (_, i) => {
   const s1 = Math.sin(i * 91.73 + 2.3) * 43758.5453;
   const r1 = s1 - Math.floor(s1);
@@ -257,27 +295,15 @@ function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
-function createRadialSprite(
-  size: number,
-  stops: ReadonlyArray<readonly [number, string]>
-): HTMLCanvasElement {
+function createCpuCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D | null] {
   const off = document.createElement("canvas");
-  off.width = size;
-  off.height = size;
-  const g = off.getContext("2d");
-  if (!g) return off;
-  const half = size * 0.5;
-  const grad = g.createRadialGradient(half, half, 0, half, half, half);
-  for (const [offset, color] of stops) {
-    grad.addColorStop(offset, color);
-  }
-  g.fillStyle = grad;
-  g.fillRect(0, 0, size, size);
-  return off;
+  off.width = w;
+  off.height = h;
+  return [off, off.getContext("2d", { willReadFrequently: true })];
 }
 
-function drawFourPointStar(
-  ctx: CanvasRenderingContext2D,
+function drawFourPointPath(
+  g: CanvasRenderingContext2D,
   cx: number,
   cy: number,
   outerR: number,
@@ -285,22 +311,434 @@ function drawFourPointStar(
   rotation: number,
   fillStyle: string
 ) {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(rotation);
-  ctx.beginPath();
-  ctx.moveTo(0, -outerR);
-  ctx.lineTo(innerR, -innerR);
-  ctx.lineTo(outerR, 0);
-  ctx.lineTo(innerR, innerR);
-  ctx.lineTo(0, outerR);
-  ctx.lineTo(-innerR, innerR);
-  ctx.lineTo(-outerR, 0);
-  ctx.lineTo(-innerR, -innerR);
-  ctx.closePath();
-  ctx.fillStyle = fillStyle;
-  ctx.fill();
-  ctx.restore();
+  g.save();
+  g.translate(cx, cy);
+  g.rotate(rotation);
+  g.beginPath();
+  g.moveTo(0, -outerR);
+  g.lineTo(innerR, -innerR);
+  g.lineTo(outerR, 0);
+  g.lineTo(innerR, innerR);
+  g.lineTo(0, outerR);
+  g.lineTo(-innerR, innerR);
+  g.lineTo(-outerR, 0);
+  g.lineTo(-innerR, -innerR);
+  g.closePath();
+  g.fillStyle = fillStyle;
+  g.fill();
+  g.restore();
+}
+
+function buildCurtainTexture(isDark: boolean): HTMLCanvasElement {
+  const [off, g] = createCpuCanvas(CURTAIN_TEX_W, CURTAIN_TEX_H);
+  if (!g) return off;
+
+  const sideY = 108;
+  const ctrlY = -12; // Midpoint at x=256 is 0.5*108 + 0.5*(-12) = 48px
+
+  // 1) Curved deep midnight sky or warm sunrise curtain with soft radial nebulae baked in
+  g.save();
+  g.beginPath();
+  g.moveTo(0, CURTAIN_TEX_H);
+  g.lineTo(0, sideY);
+  g.quadraticCurveTo(CURTAIN_TEX_W * 0.5, ctrlY, CURTAIN_TEX_W, sideY);
+  g.lineTo(CURTAIN_TEX_W, CURTAIN_TEX_H);
+  g.closePath();
+
+  const skyGrad = g.createLinearGradient(0, 48, 0, CURTAIN_TEX_H);
+  if (isDark) {
+    skyGrad.addColorStop(0, "#151A4A");
+    skyGrad.addColorStop(0.42, "#0D1234");
+    skyGrad.addColorStop(1, "#090E28");
+  } else {
+    skyGrad.addColorStop(0, "#FFF8F0");
+    skyGrad.addColorStop(0.5, "#FFEBD7");
+    skyGrad.addColorStop(1, "#FFE1C6");
+  }
+  g.fillStyle = skyGrad;
+  g.fill();
+
+  g.clip();
+  const drawNebula = (
+    cx: number,
+    cy: number,
+    r: number,
+    c0: string,
+    c1: string,
+    c2: string
+  ) => {
+    const ng = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+    ng.addColorStop(0, c0);
+    ng.addColorStop(0.48, c1);
+    ng.addColorStop(1, c2);
+    g.fillStyle = ng;
+    g.fillRect(cx - r, cy - r, r * 2, r * 2);
+  };
+
+  if (isDark) {
+    drawNebula(96, 280, 210, "rgba(139, 92, 246, 0.36)", "rgba(99, 102, 241, 0.14)", "rgba(79, 70, 229, 0)");
+    drawNebula(412, 235, 195, "rgba(56, 189, 248, 0.28)", "rgba(37, 99, 235, 0.12)", "rgba(30, 58, 138, 0)");
+    drawNebula(280, 510, 200, "rgba(139, 92, 246, 0.28)", "rgba(99, 102, 241, 0.1)", "rgba(79, 70, 229, 0)");
+  } else {
+    drawNebula(110, 290, 210, "rgba(255, 174, 96, 0.42)", "rgba(255, 210, 132, 0.18)", "rgba(255, 174, 96, 0)");
+    drawNebula(405, 250, 190, "rgba(255, 152, 138, 0.28)", "rgba(255, 200, 158, 0.12)", "rgba(255, 152, 138, 0)");
+    drawNebula(260, 500, 200, "rgba(255, 196, 118, 0.34)", "rgba(255, 222, 162, 0.14)", "rgba(255, 196, 118, 0)");
+  }
+  g.restore();
+
+  // 2) Luminous 3-layer curved aurora / sunrise horizon rim baked directly along the arch
+  const outerGrad = g.createLinearGradient(0, 0, CURTAIN_TEX_W, 0);
+  const midGrad = g.createLinearGradient(0, 0, CURTAIN_TEX_W, 0);
+  const coreGrad = g.createLinearGradient(0, 0, CURTAIN_TEX_W, 0);
+
+  if (isDark) {
+    outerGrad.addColorStop(0, "rgba(99, 102, 241, 0.08)");
+    outerGrad.addColorStop(0.24, "rgba(139, 92, 246, 0.44)");
+    outerGrad.addColorStop(0.5, "rgba(125, 211, 252, 0.68)");
+    outerGrad.addColorStop(0.76, "rgba(96, 165, 250, 0.44)");
+    outerGrad.addColorStop(1, "rgba(99, 102, 241, 0.08)");
+
+    midGrad.addColorStop(0, "rgba(139, 92, 246, 0.14)");
+    midGrad.addColorStop(0.28, "rgba(167, 139, 250, 0.78)");
+    midGrad.addColorStop(0.5, "rgba(224, 242, 254, 0.96)");
+    midGrad.addColorStop(0.72, "rgba(125, 211, 252, 0.78)");
+    midGrad.addColorStop(1, "rgba(99, 102, 241, 0.14)");
+
+    coreGrad.addColorStop(0, "rgba(186, 230, 253, 0)");
+    coreGrad.addColorStop(0.22, "rgba(224, 242, 254, 0.72)");
+    coreGrad.addColorStop(0.5, "rgba(255, 255, 255, 1)");
+    coreGrad.addColorStop(0.78, "rgba(224, 242, 254, 0.72)");
+    coreGrad.addColorStop(1, "rgba(186, 230, 253, 0)");
+  } else {
+    outerGrad.addColorStop(0, "rgba(251, 146, 60, 0.1)");
+    outerGrad.addColorStop(0.26, "rgba(253, 186, 116, 0.5)");
+    outerGrad.addColorStop(0.5, "rgba(254, 240, 138, 0.76)");
+    outerGrad.addColorStop(0.74, "rgba(253, 186, 116, 0.5)");
+    outerGrad.addColorStop(1, "rgba(251, 146, 60, 0.1)");
+
+    midGrad.addColorStop(0, "rgba(251, 146, 60, 0.16)");
+    midGrad.addColorStop(0.28, "rgba(254, 215, 170, 0.8)");
+    midGrad.addColorStop(0.5, "rgba(255, 255, 255, 0.98)");
+    midGrad.addColorStop(0.72, "rgba(254, 215, 170, 0.8)");
+    midGrad.addColorStop(1, "rgba(251, 146, 60, 0.16)");
+
+    coreGrad.addColorStop(0, "rgba(255, 247, 237, 0)");
+    coreGrad.addColorStop(0.24, "rgba(254, 243, 199, 0.76)");
+    coreGrad.addColorStop(0.5, "rgba(255, 255, 255, 1)");
+    coreGrad.addColorStop(0.76, "rgba(254, 243, 199, 0.76)");
+    coreGrad.addColorStop(1, "rgba(255, 247, 237, 0)");
+  }
+
+  g.save();
+  g.globalCompositeOperation = "lighter";
+  g.lineCap = "round";
+  g.beginPath();
+  g.moveTo(-10, sideY + 2);
+  g.quadraticCurveTo(CURTAIN_TEX_W * 0.5, ctrlY, CURTAIN_TEX_W + 10, sideY + 2);
+
+  g.globalAlpha = 0.44;
+  g.lineWidth = 38;
+  g.strokeStyle = outerGrad;
+  g.stroke();
+
+  g.globalAlpha = 0.78;
+  g.lineWidth = 13;
+  g.strokeStyle = midGrad;
+  g.stroke();
+
+  g.globalAlpha = 0.96;
+  g.lineWidth = 3;
+  g.strokeStyle = coreGrad;
+  g.stroke();
+  g.restore();
+
+  return off;
+}
+
+function buildCometBeamSprite(isDark: boolean): HTMLCanvasElement {
+  const w = 160;
+  const h = 384;
+  const cx = w * 0.5;
+  const [off, g] = createCpuCanvas(w, h);
+  if (!g) return off;
+
+  g.globalCompositeOperation = "lighter";
+
+  // Soft outer feathered vertical light column (3 stacked soft widths for zero hard edge)
+  const outerLayers = [
+    { topW: 44, botW: 78, alpha: 0.24 },
+    { topW: 28, botW: 52, alpha: 0.36 },
+    { topW: 16, botW: 30, alpha: 0.46 },
+  ];
+  const outerGrad = g.createLinearGradient(cx, 0, cx, h);
+  if (isDark) {
+    outerGrad.addColorStop(0, "rgba(125, 211, 252, 0.85)");
+    outerGrad.addColorStop(0.28, "rgba(139, 92, 246, 0.56)");
+    outerGrad.addColorStop(0.68, "rgba(59, 130, 246, 0.2)");
+    outerGrad.addColorStop(1, "rgba(30, 27, 75, 0)");
+  } else {
+    outerGrad.addColorStop(0, "rgba(254, 240, 138, 0.85)");
+    outerGrad.addColorStop(0.36, "rgba(251, 146, 60, 0.48)");
+    outerGrad.addColorStop(0.76, "rgba(251, 146, 60, 0.14)");
+    outerGrad.addColorStop(1, "rgba(251, 146, 60, 0)");
+  }
+
+  for (const layer of outerLayers) {
+    g.globalAlpha = layer.alpha;
+    g.beginPath();
+    g.moveTo(cx - layer.topW, 6);
+    g.lineTo(cx + layer.topW, 6);
+    g.lineTo(cx + layer.botW, h);
+    g.lineTo(cx - layer.botW, h);
+    g.closePath();
+    g.fillStyle = outerGrad;
+    g.fill();
+  }
+
+  // Glowing mid comet ribbon
+  const ribbonGrad = g.createLinearGradient(cx, 0, cx, h * 0.88);
+  if (isDark) {
+    ribbonGrad.addColorStop(0, "rgba(255, 255, 255, 0.98)");
+    ribbonGrad.addColorStop(0.18, "rgba(186, 230, 253, 0.9)");
+    ribbonGrad.addColorStop(0.5, "rgba(167, 139, 250, 0.56)");
+    ribbonGrad.addColorStop(0.84, "rgba(79, 70, 229, 0.16)");
+    ribbonGrad.addColorStop(1, "rgba(79, 70, 229, 0)");
+  } else {
+    ribbonGrad.addColorStop(0, "rgba(255, 255, 255, 0.96)");
+    ribbonGrad.addColorStop(0.24, "rgba(254, 240, 138, 0.8)");
+    ribbonGrad.addColorStop(0.66, "rgba(251, 146, 60, 0.28)");
+    ribbonGrad.addColorStop(1, "rgba(251, 146, 60, 0)");
+  }
+  g.globalAlpha = 1;
+  g.beginPath();
+  g.moveTo(cx - 10, 0);
+  g.lineTo(cx + 10, 0);
+  g.lineTo(cx + 2.2, h * 0.88);
+  g.lineTo(cx - 2.2, h * 0.88);
+  g.closePath();
+  g.fillStyle = ribbonGrad;
+  g.fill();
+
+  // Razor-sharp incandescent inner white streak
+  const coreGrad = g.createLinearGradient(cx, 0, cx, h * 0.56);
+  coreGrad.addColorStop(0, "rgba(255, 255, 255, 1)");
+  coreGrad.addColorStop(0.4, isDark ? "rgba(224, 242, 254, 0.78)" : "rgba(254, 249, 195, 0.78)");
+  coreGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
+  g.beginPath();
+  g.moveTo(cx - 3.6, 0);
+  g.lineTo(cx + 3.6, 0);
+  g.lineTo(cx + 0.7, h * 0.56);
+  g.lineTo(cx - 0.7, h * 0.56);
+  g.closePath();
+  g.fillStyle = coreGrad;
+  g.fill();
+
+  return off;
+}
+
+function buildSideCometSprite(): HTMLCanvasElement {
+  const w = 44;
+  const h = 240;
+  const cx = w * 0.5;
+  const headY = 22;
+  const [off, g] = createCpuCanvas(w, h);
+  if (!g) return off;
+
+  g.globalCompositeOperation = "lighter";
+
+  // Slim luminous vertical light tail
+  const tailGrad = g.createLinearGradient(cx, headY, cx, h);
+  tailGrad.addColorStop(0, "rgba(255, 255, 255, 0.94)");
+  tailGrad.addColorStop(0.24, "rgba(125, 211, 252, 0.7)");
+  tailGrad.addColorStop(0.64, "rgba(139, 92, 246, 0.3)");
+  tailGrad.addColorStop(1, "rgba(79, 70, 229, 0)");
+  g.beginPath();
+  g.moveTo(cx - 3, headY);
+  g.lineTo(cx + 3, headY);
+  g.lineTo(cx + 0.7, h);
+  g.lineTo(cx - 0.7, h);
+  g.closePath();
+  g.fillStyle = tailGrad;
+  g.fill();
+
+  // Soft cyan-white comet head glow
+  const headGrad = g.createRadialGradient(cx, headY, 0, cx, headY, 20);
+  headGrad.addColorStop(0, "rgba(255, 255, 255, 1)");
+  headGrad.addColorStop(0.32, "rgba(165, 243, 252, 0.86)");
+  headGrad.addColorStop(0.68, "rgba(167, 139, 250, 0.36)");
+  headGrad.addColorStop(1, "rgba(79, 70, 229, 0)");
+  g.fillStyle = headGrad;
+  g.fillRect(0, 0, w, 44);
+
+  return off;
+}
+
+function buildStarCoreSprite(isDark: boolean): HTMLCanvasElement {
+  const size = 224;
+  const half = size * 0.5;
+  const [off, g] = createCpuCanvas(size, size);
+  if (!g) return off;
+
+  // Radiant outer bloom halo
+  const halo = g.createRadialGradient(half, half, 0, half, half, half);
+  if (isDark) {
+    halo.addColorStop(0, "rgba(255, 255, 255, 0.98)");
+    halo.addColorStop(0.2, "rgba(186, 230, 253, 0.86)");
+    halo.addColorStop(0.46, "rgba(139, 92, 246, 0.42)");
+    halo.addColorStop(0.75, "rgba(79, 70, 229, 0.12)");
+    halo.addColorStop(1, "rgba(79, 70, 229, 0)");
+  } else {
+    halo.addColorStop(0, "rgba(255, 255, 255, 0.98)");
+    halo.addColorStop(0.22, "rgba(254, 240, 138, 0.86)");
+    halo.addColorStop(0.5, "rgba(251, 146, 60, 0.42)");
+    halo.addColorStop(0.78, "rgba(249, 115, 22, 0.1)");
+    halo.addColorStop(1, "rgba(249, 115, 22, 0)");
+  }
+  g.fillStyle = halo;
+  g.fillRect(0, 0, size, size);
+
+  // Crisp 4-point crystalline white diamond star + diagonal prism glint
+  drawFourPointPath(g, half, half, 54, 8.8, 0, "#FFFFFF");
+  g.globalAlpha = 0.86;
+  drawFourPointPath(
+    g,
+    half,
+    half,
+    33,
+    5.4,
+    Math.PI * 0.25,
+    isDark ? "#E0F2FE" : "#FEF3C7"
+  );
+  g.globalAlpha = 1;
+
+  return off;
+}
+
+function buildSparkSprite(isDark: boolean): HTMLCanvasElement {
+  const size = 32;
+  const half = size * 0.5;
+  const [off, g] = createCpuCanvas(size, size);
+  if (!g) return off;
+
+  const grad = g.createRadialGradient(half, half, 0, half, half, half);
+  if (isDark) {
+    grad.addColorStop(0, "rgba(255, 255, 255, 1)");
+    grad.addColorStop(0.32, "rgba(165, 243, 252, 0.88)");
+    grad.addColorStop(0.68, "rgba(167, 139, 250, 0.36)");
+    grad.addColorStop(1, "rgba(79, 70, 229, 0)");
+  } else {
+    grad.addColorStop(0, "rgba(255, 255, 255, 1)");
+    grad.addColorStop(0.34, "rgba(253, 224, 71, 0.84)");
+    grad.addColorStop(0.7, "rgba(251, 146, 60, 0.32)");
+    grad.addColorStop(1, "rgba(249, 115, 22, 0)");
+  }
+  g.fillStyle = grad;
+  g.fillRect(0, 0, size, size);
+  return off;
+}
+
+function getSpritePack(direction: ActiveDirection): SpritePack {
+  const cached = SPRITE_PACK_CACHE[direction];
+  if (cached) return cached;
+  const isDark = direction === "to-dark";
+  const pack: SpritePack = {
+    curtainTex: buildCurtainTexture(isDark),
+    cometBeamSprite: buildCometBeamSprite(isDark),
+    sideCometSprite: isDark ? buildSideCometSprite() : null,
+    starCoreSprite: buildStarCoreSprite(isDark),
+    sparkSprite: buildSparkSprite(isDark),
+  };
+  SPRITE_PACK_CACHE[direction] = pack;
+  return pack;
+}
+
+/**
+ * Invisible GPU-accelerated 260x260 canvas (sized above Chromium's 128x129
+ * ShouldAccelerate threshold, displayed at 2x2px with 0.002 opacity) mounted
+ * briefly during post-load idle (3 frames) to pre-compile Skia Graphite/Dawn's
+ * `ImageShader + source-over` RenderPipeline before the user clicks Moon/Sun.
+ */
+function GpuPipelineWarmupCanvas({ onDone }: { onDone: () => void }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
+
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) {
+      onDoneRef.current();
+      return;
+    }
+    const ctx = canvas.getContext("2d", { alpha: true });
+    if (!ctx) {
+      gpuPipelineWarmed = true;
+      onDoneRef.current();
+      return;
+    }
+
+    const darkPack = getSpritePack("to-dark");
+    const lightPack = getSpritePack("to-light");
+    let raf1 = 0;
+    let raf2 = 0;
+    let raf3 = 0;
+
+    raf1 = window.requestAnimationFrame(() => {
+      ctx.clearRect(0, 0, 260, 260);
+      // Warm opaque & translucent axis-aligned drawImage + edge-clipped drawImage
+      ctx.globalAlpha = 1;
+      ctx.drawImage(darkPack.curtainTex, 0, -24, 260, 320);
+      ctx.globalAlpha = 0.85;
+      ctx.drawImage(darkPack.cometBeamSprite, 80, 20, 100, 220);
+      if (darkPack.sideCometSprite) {
+        ctx.drawImage(darkPack.sideCometSprite, 24, 40, 32, 160);
+      }
+      ctx.drawImage(darkPack.sparkSprite, 40, 40, 16, 16);
+      // Warm rotated translucent drawImage
+      ctx.save();
+      ctx.translate(130, 130);
+      ctx.rotate(0.45);
+      ctx.globalAlpha = 0.78;
+      ctx.drawImage(darkPack.starCoreSprite, -64, -64, 128, 128);
+      ctx.restore();
+      ctx.globalAlpha = 1;
+
+      raf2 = window.requestAnimationFrame(() => {
+        ctx.clearRect(0, 0, 260, 260);
+        ctx.globalAlpha = 0.65;
+        ctx.drawImage(lightPack.curtainTex, 0, 0, 260, 260);
+        ctx.drawImage(lightPack.cometBeamSprite, 90, 20, 80, 180);
+        ctx.drawImage(lightPack.sparkSprite, 60, 60, 18, 18);
+        ctx.save();
+        ctx.translate(130, 130);
+        ctx.rotate(0.85);
+        ctx.drawImage(lightPack.starCoreSprite, -56, -56, 112, 112);
+        ctx.restore();
+        ctx.globalAlpha = 1;
+
+        raf3 = window.requestAnimationFrame(() => {
+          gpuPipelineWarmed = true;
+          onDoneRef.current();
+        });
+      });
+    });
+
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+      window.cancelAnimationFrame(raf3);
+    };
+  }, []);
+
+  return (
+    <canvas
+      ref={ref}
+      width={260}
+      height={260}
+      aria-hidden="true"
+      className="pointer-events-none fixed right-0 bottom-0 z-[119]"
+      style={{ width: 2, height: 2, opacity: 0.002 }}
+    />
+  );
 }
 
 function StarlightTransitionCanvas({
@@ -308,8 +746,8 @@ function StarlightTransitionCanvas({
   onSwap,
   onComplete,
 }: {
-  direction: Exclude<TransitionDirection, null>;
-  onSwap: (dir: Exclude<TransitionDirection, null>) => void;
+  direction: ActiveDirection;
+  onSwap: (dir: ActiveDirection) => void;
   onComplete: () => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -332,124 +770,11 @@ function StarlightTransitionCanvas({
     const totalDuration = isDark ? 880 : 680;
     const swapPoint = isDark ? 0.58 : 0.56;
     const dissolveStart = isDark ? 0.62 : 0.6;
-
-    // Pre-render ultra-lightweight radial glow textures ONCE (eliminates blur/shadowBlur)
-    const heroHaloSprite = isDark
-      ? createRadialSprite(128, [
-          [0, "rgba(255, 255, 255, 0.98)"],
-          [0.2, "rgba(186, 230, 253, 0.85)"],
-          [0.48, "rgba(139, 92, 246, 0.42)"],
-          [0.76, "rgba(79, 70, 229, 0.12)"],
-          [1, "rgba(79, 70, 229, 0)"],
-        ])
-      : createRadialSprite(128, [
-          [0, "rgba(255, 255, 255, 0.98)"],
-          [0.24, "rgba(254, 240, 138, 0.84)"],
-          [0.54, "rgba(251, 146, 60, 0.42)"],
-          [0.8, "rgba(249, 115, 22, 0.1)"],
-          [1, "rgba(249, 115, 22, 0)"],
-        ]);
-
-    const sparkSprite = isDark
-      ? createRadialSprite(32, [
-          [0, "rgba(255, 255, 255, 1)"],
-          [0.32, "rgba(165, 243, 252, 0.85)"],
-          [0.68, "rgba(167, 139, 250, 0.35)"],
-          [1, "rgba(79, 70, 229, 0)"],
-        ])
-      : createRadialSprite(32, [
-          [0, "rgba(255, 255, 255, 1)"],
-          [0.34, "rgba(253, 224, 71, 0.82)"],
-          [0.7, "rgba(251, 146, 60, 0.32)"],
-          [1, "rgba(249, 115, 22, 0)"],
-        ]);
-
-    const nebulaA = isDark
-      ? createRadialSprite(160, [
-          [0, "rgba(139, 92, 246, 0.38)"],
-          [0.48, "rgba(99, 102, 241, 0.16)"],
-          [1, "rgba(79, 70, 229, 0)"],
-        ])
-      : createRadialSprite(160, [
-          [0, "rgba(255, 174, 96, 0.44)"],
-          [0.5, "rgba(255, 210, 132, 0.2)"],
-          [1, "rgba(255, 174, 96, 0)"],
-        ]);
-
-    const nebulaB = isDark
-      ? createRadialSprite(160, [
-          [0, "rgba(56, 189, 248, 0.28)"],
-          [0.5, "rgba(37, 99, 235, 0.14)"],
-          [1, "rgba(30, 58, 138, 0)"],
-        ])
-      : createRadialSprite(160, [
-          [0, "rgba(255, 152, 138, 0.3)"],
-          [0.52, "rgba(255, 200, 158, 0.14)"],
-          [1, "rgba(255, 152, 138, 0)"],
-        ]);
+    const sprites = getSpritePack(direction);
 
     let width = window.innerWidth;
     let height = window.innerHeight;
     let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    let skyGradient: CanvasGradient;
-    let rimOuterGrad: CanvasGradient;
-    let rimMidGrad: CanvasGradient;
-    let rimCoreGrad: CanvasGradient;
-
-    const buildGradients = () => {
-      skyGradient = ctx.createLinearGradient(0, 0, 0, height);
-      if (isDark) {
-        skyGradient.addColorStop(0, "#141846");
-        skyGradient.addColorStop(0.45, "#0D1234");
-        skyGradient.addColorStop(1, "#090E28");
-      } else {
-        skyGradient.addColorStop(0, "#FFF7EE");
-        skyGradient.addColorStop(0.5, "#FFEBD7");
-        skyGradient.addColorStop(1, "#FFE1C6");
-      }
-
-      rimOuterGrad = ctx.createLinearGradient(0, 0, width, 0);
-      rimMidGrad = ctx.createLinearGradient(0, 0, width, 0);
-      rimCoreGrad = ctx.createLinearGradient(0, 0, width, 0);
-
-      if (isDark) {
-        rimOuterGrad.addColorStop(0, "rgba(99, 102, 241, 0.08)");
-        rimOuterGrad.addColorStop(0.26, "rgba(139, 92, 246, 0.42)");
-        rimOuterGrad.addColorStop(0.5, "rgba(125, 211, 252, 0.62)");
-        rimOuterGrad.addColorStop(0.74, "rgba(96, 165, 250, 0.42)");
-        rimOuterGrad.addColorStop(1, "rgba(99, 102, 241, 0.08)");
-
-        rimMidGrad.addColorStop(0, "rgba(139, 92, 246, 0.12)");
-        rimMidGrad.addColorStop(0.28, "rgba(167, 139, 250, 0.72)");
-        rimMidGrad.addColorStop(0.5, "rgba(224, 242, 254, 0.94)");
-        rimMidGrad.addColorStop(0.72, "rgba(125, 211, 252, 0.74)");
-        rimMidGrad.addColorStop(1, "rgba(99, 102, 241, 0.12)");
-
-        rimCoreGrad.addColorStop(0, "rgba(186, 230, 253, 0)");
-        rimCoreGrad.addColorStop(0.22, "rgba(224, 242, 254, 0.68)");
-        rimCoreGrad.addColorStop(0.5, "rgba(255, 255, 255, 0.98)");
-        rimCoreGrad.addColorStop(0.78, "rgba(224, 242, 254, 0.68)");
-        rimCoreGrad.addColorStop(1, "rgba(186, 230, 253, 0)");
-      } else {
-        rimOuterGrad.addColorStop(0, "rgba(251, 146, 60, 0.1)");
-        rimOuterGrad.addColorStop(0.28, "rgba(253, 186, 116, 0.48)");
-        rimOuterGrad.addColorStop(0.5, "rgba(254, 240, 138, 0.72)");
-        rimOuterGrad.addColorStop(0.72, "rgba(253, 186, 116, 0.48)");
-        rimOuterGrad.addColorStop(1, "rgba(251, 146, 60, 0.1)");
-
-        rimMidGrad.addColorStop(0, "rgba(251, 146, 60, 0.16)");
-        rimMidGrad.addColorStop(0.3, "rgba(254, 215, 170, 0.78)");
-        rimMidGrad.addColorStop(0.5, "rgba(255, 255, 255, 0.95)");
-        rimMidGrad.addColorStop(0.7, "rgba(254, 215, 170, 0.78)");
-        rimMidGrad.addColorStop(1, "rgba(251, 146, 60, 0.16)");
-
-        rimCoreGrad.addColorStop(0, "rgba(255, 247, 237, 0)");
-        rimCoreGrad.addColorStop(0.25, "rgba(254, 243, 199, 0.72)");
-        rimCoreGrad.addColorStop(0.5, "rgba(255, 255, 255, 0.98)");
-        rimCoreGrad.addColorStop(0.75, "rgba(254, 243, 199, 0.72)");
-        rimCoreGrad.addColorStop(1, "rgba(255, 247, 237, 0)");
-      }
-    };
 
     const resize = () => {
       width = window.innerWidth;
@@ -460,7 +785,6 @@ function StarlightTransitionCanvas({
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      buildGradients();
     };
     resize();
     window.addEventListener("resize", resize);
@@ -475,38 +799,26 @@ function StarlightTransitionCanvas({
       delay: number,
       alphaScale: number
     ) => {
+      if (!sprites.sideCometSprite || alphaScale <= 0.01) return;
       const localP = clamp01((progress - delay) / (swapPoint - delay * 0.4));
-      if (localP <= 0 || alphaScale <= 0.01) return;
-      const ease = 0.45 * easeOutCubic(localP) + 0.55 * easeInOutCubic(localP);
-      const headY = height * (1.06 - 1.24 * ease);
-      const tailLen = height * 0.28;
-      if (headY - 24 > height || headY + tailLen < -40) return;
+      if (localP <= 0) return;
+      const ease = 0.25 * easeOutCubic(localP) + 0.75 * easeInOutCubic(localP);
+      const headY = height * (1.06 - 1.28 * ease);
+      const spriteH = height * 0.3;
+      const spriteW = 44;
+      if (headY - 24 > height || headY + spriteH < -40) return;
 
       const fade = Math.sin(Math.min(1, localP * 1.08) * Math.PI) * alphaScale;
       if (fade <= 0.01) return;
 
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
       ctx.globalAlpha = fade;
-
-      const tailGrad = ctx.createLinearGradient(xPos, headY, xPos, headY + tailLen);
-      tailGrad.addColorStop(0, "rgba(255, 255, 255, 0.9)");
-      tailGrad.addColorStop(0.26, "rgba(125, 211, 252, 0.65)");
-      tailGrad.addColorStop(0.65, "rgba(139, 92, 246, 0.28)");
-      tailGrad.addColorStop(1, "rgba(79, 70, 229, 0)");
-
-      ctx.beginPath();
-      ctx.moveTo(xPos - 2.6, headY);
-      ctx.lineTo(xPos + 2.6, headY);
-      ctx.lineTo(xPos + 0.6, headY + tailLen);
-      ctx.lineTo(xPos - 0.6, headY + tailLen);
-      ctx.closePath();
-      ctx.fillStyle = tailGrad;
-      ctx.fill();
-
-      const headR = 16;
-      ctx.drawImage(sparkSprite, xPos - headR, headY - headR, headR * 2, headR * 2);
-      ctx.restore();
+      ctx.drawImage(
+        sprites.sideCometSprite,
+        xPos - spriteW * 0.5,
+        headY - spriteH * (22 / 240),
+        spriteW,
+        spriteH
+      );
     };
 
     const drawFrame = (now: number) => {
@@ -520,7 +832,7 @@ function StarlightTransitionCanvas({
 
       ctx.clearRect(0, 0, width, height);
 
-      // Phase 1 (0 -> swapPoint): rising star-comet & curved horizon sweeps bottom -> top
+      // Phase 1 (0 -> swapPoint): rising star-comet & curved aurora horizon sweeps bottom -> top
       const p1 = clamp01(progress / swapPoint);
       const sweep = 0.22 * easeOutCubic(p1) + 0.78 * easeInOutCubic(p1);
 
@@ -532,235 +844,82 @@ function StarlightTransitionCanvas({
       const curtainAlpha = 1 - easeInOutCubic(dissolveP);
 
       const starX = width * 0.5;
-      const starY = height * (1.08 - 1.26 * sweep);
+      const starY = height * (1.08 - 1.32 * sweep);
 
-      // Horizon rim directly attached to the rising star's exact Y-front
-      const domeArc = Math.min(height * 0.085, 72) * Math.sin(p1 * Math.PI);
-      const curtainApexY = p1 >= 1 ? -40 : Math.min(height + 24, starY + height * 0.015);
-      const curtainSideY = p1 >= 1 ? -40 : curtainApexY + domeArc;
+      // Pre-baked curved curtain + glowing aurora rim directly anchored to starY
+      const drawH = height * 1.44;
+      const apexOffset = drawH * CURTAIN_APEX_FRAC;
+      const sideOffset = drawH * CURTAIN_SIDE_FRAC;
+      const apexY = starY + height * 0.015;
+      const drawTopY = apexY - apexOffset;
+      const sideY = drawTopY + sideOffset;
 
-      // 1) Sky Curtain (Deep Starry Midnight Violet-Blue or Warm Sunset Pearl Dawn)
-      if (curtainAlpha > 0.004 && curtainApexY < height + 20) {
-        const isFullScreen = curtainSideY <= 0 && curtainApexY <= 0;
-        ctx.save();
+      // 1) Sky Curtain + Curved Luminous Aurora Horizon Rim (single drawImage — ZERO clip/stroke!)
+      if (curtainAlpha > 0.004 && drawTopY < height + 16) {
         ctx.globalAlpha = curtainAlpha;
-        if (isFullScreen) {
-          ctx.fillStyle = skyGradient;
-          ctx.fillRect(0, 0, width, height);
-        } else {
-          ctx.beginPath();
-          ctx.moveTo(0, height + 2);
-          ctx.lineTo(0, curtainSideY);
-          ctx.quadraticCurveTo(width * 0.5, curtainApexY - domeArc * 0.45, width, curtainSideY);
-          ctx.lineTo(width, height + 2);
-          ctx.closePath();
-          ctx.fillStyle = skyGradient;
-          ctx.fill();
-          // Clip soft hologram nebula washes + subtle painted stars inside the rising curtain
-          ctx.clip();
-        }
+        ctx.drawImage(sprites.curtainTex, 0, drawTopY, width, drawH);
 
-        const nebSizeA = Math.max(width, height) * 0.62;
-        const nebSizeB = Math.max(width, height) * 0.54;
-        ctx.drawImage(
-          nebulaA,
-          width * 0.18 - nebSizeA * 0.5,
-          height * 0.42 - nebSizeA * 0.5,
-          nebSizeA,
-          nebSizeA
-        );
-        ctx.drawImage(
-          nebulaB,
-          width * 0.8 - nebSizeB * 0.5,
-          height * 0.34 - nebSizeB * 0.5,
-          nebSizeB,
-          nebSizeB
-        );
-        ctx.drawImage(
-          nebulaA,
-          width * 0.54 - nebSizeB * 0.45,
-          height * 0.82 - nebSizeB * 0.45,
-          nebSizeB * 0.9,
-          nebSizeB * 0.9
-        );
-
+        // Subtle painted stars inside the midnight curtain using analytical parabola bound (zero clip!)
         if (isDark) {
+          const domeDelta = sideY - apexY;
           for (let i = 0; i < CURTAIN_STARS.length; i++) {
             const st = CURTAIN_STARS[i];
             const sy = st.yFrac * height;
-            if (sy < curtainApexY - 12) continue;
+            const u = 2 * st.xFrac - 1;
+            const rimYAtX = apexY + domeDelta * u * u;
+            if (sy < rimYAtX + 10) continue;
+
             const sx = st.xFrac * width;
             const twinkle = 0.55 + 0.45 * Math.sin(progress * 11 + st.phase);
             ctx.globalAlpha = curtainAlpha * (st.bright ? 0.92 : 0.64) * twinkle;
             const sz = st.size * (0.85 + 0.25 * twinkle);
-            ctx.drawImage(sparkSprite, sx - sz, sy - sz, sz * 2, sz * 2);
+            ctx.drawImage(sprites.sparkSprite, sx - sz, sy - sz, sz * 2, sz * 2);
           }
         }
-        ctx.restore();
       }
 
-      // 2) Luminous Curved Horizon Aurora Rim (3 stacked soft strokes — zero blur filter!)
-      if (p1 < 1 && curtainApexY < height + 30 && curtainSideY > -50) {
-        const rimAlpha = Math.sin(Math.min(1, p1 * 1.04) * Math.PI);
-        if (rimAlpha > 0.01) {
-          const ctrlY = curtainApexY - domeArc * 0.45;
-          ctx.save();
-          ctx.globalCompositeOperation = "lighter";
-          ctx.lineCap = "round";
-
-          ctx.beginPath();
-          ctx.moveTo(-12, curtainSideY);
-          ctx.quadraticCurveTo(width * 0.5, ctrlY, width + 12, curtainSideY);
-
-          ctx.globalAlpha = 0.46 * rimAlpha;
-          ctx.lineWidth = isDark ? 34 : 38;
-          ctx.strokeStyle = rimOuterGrad;
-          ctx.stroke();
-
-          ctx.globalAlpha = 0.78 * rimAlpha;
-          ctx.lineWidth = isDark ? 12 : 14;
-          ctx.strokeStyle = rimMidGrad;
-          ctx.stroke();
-
-          ctx.globalAlpha = 0.95 * rimAlpha;
-          ctx.lineWidth = 2.6;
-          ctx.strokeStyle = rimCoreGrad;
-          ctx.stroke();
-
-          ctx.restore();
-        }
-      }
-
-      // 3) Flanking Side Star-Streaks (Light -> Dark)
+      // 2) Flanking Companion Side Star-Streaks (Light -> Dark)
       if (isDark && progress < 0.78) {
         const sideAlpha = progress > 0.56 ? clamp01(1 - (progress - 0.56) / 0.22) : 1;
         drawSideComet(width * 0.22, progress, 0.055, sideAlpha);
         drawSideComet(width * 0.78, progress, 0.09, sideAlpha);
       }
 
-      // 4) Hero Rising Vertical Comet Light Trail + Radiant 4-Point Crystalline Star
+      // 3) Hero Vertical Comet Light Trail + Rotating Radiant 4-Point Crystalline Star
       if (progress < 0.78) {
         const heroFadeIn = clamp01(progress / 0.07);
         const heroFadeOut = progress > 0.54 ? clamp01(1 - (progress - 0.54) / 0.24) : 1;
         const heroAlpha = heroFadeIn * heroFadeOut;
 
         if (heroAlpha > 0.01) {
-          const tailLen = height * (isDark ? 0.58 : 0.46);
+          const beamW = isDark ? 156 : 192;
+          const tailLen = height * (isDark ? 0.6 : 0.48);
+
+          ctx.globalAlpha = heroAlpha;
+          ctx.drawImage(
+            sprites.cometBeamSprite,
+            starX - beamW * 0.5,
+            starY - 4,
+            beamW,
+            tailLen
+          );
+
+          const scale = 0.84 + 0.24 * Math.sin(p1 * Math.PI);
+          const starR =
+            Math.min(126, Math.max(78, Math.min(width, height) * 0.138)) * scale;
+          const rot = p1 * Math.PI * 0.72;
 
           ctx.save();
-          ctx.globalCompositeOperation = "lighter";
-
-          // Broad atmospheric vertical light beam
-          const beamTopW = isDark ? 34 : 44;
-          const beamBotW = isDark ? 68 : 88;
-          const beamGrad = ctx.createLinearGradient(starX, starY, starX, starY + tailLen);
-          if (isDark) {
-            beamGrad.addColorStop(0, "rgba(125, 211, 252, 0.46)");
-            beamGrad.addColorStop(0.32, "rgba(139, 92, 246, 0.28)");
-            beamGrad.addColorStop(0.68, "rgba(59, 130, 246, 0.11)");
-            beamGrad.addColorStop(1, "rgba(30, 27, 75, 0)");
-          } else {
-            beamGrad.addColorStop(0, "rgba(254, 240, 138, 0.48)");
-            beamGrad.addColorStop(0.38, "rgba(251, 146, 60, 0.24)");
-            beamGrad.addColorStop(1, "rgba(251, 146, 60, 0)");
-          }
+          ctx.translate(starX, starY);
+          ctx.rotate(rot);
           ctx.globalAlpha = heroAlpha;
-          ctx.beginPath();
-          ctx.moveTo(starX - beamTopW, starY + 8);
-          ctx.lineTo(starX + beamTopW, starY + 8);
-          ctx.lineTo(starX + beamBotW, starY + tailLen);
-          ctx.lineTo(starX - beamBotW, starY + tailLen);
-          ctx.closePath();
-          ctx.fillStyle = beamGrad;
-          ctx.fill();
-
-          // Luminous inner comet light trail (vệt sáng từ dưới lên)
-          const innerTailLen = tailLen * 0.88;
-          const ribbonGrad = ctx.createLinearGradient(
-            starX,
-            starY,
-            starX,
-            starY + innerTailLen
-          );
-          if (isDark) {
-            ribbonGrad.addColorStop(0, "rgba(255, 255, 255, 0.96)");
-            ribbonGrad.addColorStop(0.16, "rgba(186, 230, 253, 0.88)");
-            ribbonGrad.addColorStop(0.48, "rgba(167, 139, 250, 0.54)");
-            ribbonGrad.addColorStop(0.8, "rgba(79, 70, 229, 0.18)");
-            ribbonGrad.addColorStop(1, "rgba(79, 70, 229, 0)");
-          } else {
-            ribbonGrad.addColorStop(0, "rgba(255, 255, 255, 0.94)");
-            ribbonGrad.addColorStop(0.24, "rgba(254, 240, 138, 0.76)");
-            ribbonGrad.addColorStop(0.65, "rgba(251, 146, 60, 0.28)");
-            ribbonGrad.addColorStop(1, "rgba(251, 146, 60, 0)");
-          }
-          ctx.beginPath();
-          ctx.moveTo(starX - 9, starY);
-          ctx.lineTo(starX + 9, starY);
-          ctx.lineTo(starX + 2, starY + innerTailLen);
-          ctx.lineTo(starX - 2, starY + innerTailLen);
-          ctx.closePath();
-          ctx.fillStyle = ribbonGrad;
-          ctx.fill();
-
-          // Incandescent razor core streak
-          const coreLen = innerTailLen * 0.56;
-          const coreGrad = ctx.createLinearGradient(starX, starY, starX, starY + coreLen);
-          coreGrad.addColorStop(0, "rgba(255, 255, 255, 1)");
-          coreGrad.addColorStop(0.4, isDark ? "rgba(224, 242, 254, 0.72)" : "rgba(254, 249, 195, 0.72)");
-          coreGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
-          ctx.beginPath();
-          ctx.moveTo(starX - 3.2, starY);
-          ctx.lineTo(starX + 3.2, starY);
-          ctx.lineTo(starX + 0.6, starY + coreLen);
-          ctx.lineTo(starX - 0.6, starY + coreLen);
-          ctx.closePath();
-          ctx.fillStyle = coreGrad;
-          ctx.fill();
-
-          // Radiant Star Head Aura Halo (blitted sprite — zero blur filter)
-          const haloR = Math.min(126, Math.max(76, Math.min(width, height) * 0.135));
-          ctx.globalAlpha = heroAlpha * 0.96;
-          ctx.drawImage(
-            heroHaloSprite,
-            starX - haloR,
-            starY - haloR,
-            haloR * 2,
-            haloR * 2
-          );
-
-          // Crisp rotating 4-point crystalline star + diagonal prism glint
-          const scale = 0.84 + 0.24 * Math.sin(p1 * Math.PI);
-          const rot = p1 * Math.PI * 0.72;
-          ctx.globalAlpha = heroAlpha;
-          drawFourPointStar(
-            ctx,
-            starX,
-            starY,
-            44 * scale,
-            7.2 * scale,
-            rot,
-            "#FFFFFF"
-          );
-          ctx.globalAlpha = heroAlpha * 0.84;
-          drawFourPointStar(
-            ctx,
-            starX,
-            starY,
-            27 * scale,
-            4.5 * scale,
-            rot + Math.PI * 0.25,
-            isDark ? "#E0F2FE" : "#FEF3C7"
-          );
-
+          ctx.drawImage(sprites.starCoreSprite, -starR, -starR, starR * 2, starR * 2);
           ctx.restore();
         }
       }
 
-      // 5) 28 Delicate Glowing Stardust Embers Rising & Gently Shimmering Out
+      // 4) 28 Delicate Glowing Stardust Embers Rising & Gently Shimmering Out
       const emberCount = isDark ? STARDUST_EMBERS.length : 20;
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
       for (let i = 0; i < emberCount; i++) {
         const e = STARDUST_EMBERS[i];
         const localP = clamp01((progress - e.delay) / (1 - e.delay));
@@ -778,14 +937,15 @@ function StarlightTransitionCanvas({
             ? localP / 0.18
             : clamp01(1 - (localP - 0.18) / 0.82);
         const twinkle = 0.65 + 0.35 * Math.sin(localP * e.twinkleFreq + e.phase);
-        const emberAlpha = env * twinkle * (isDark ? 0.92 : 0.78);
+        const emberAlpha = env * twinkle * (isDark ? 0.94 : 0.8);
         if (emberAlpha <= 0.01) continue;
 
         const sz = e.size * (0.75 + 0.35 * Math.sin(localP * Math.PI));
         ctx.globalAlpha = emberAlpha;
-        ctx.drawImage(sparkSprite, ex - sz, ey - sz, sz * 2, sz * 2);
+        ctx.drawImage(sprites.sparkSprite, ex - sz, ey - sz, sz * 2, sz * 2);
       }
-      ctx.restore();
+
+      ctx.globalAlpha = 1;
 
       // Trigger exact 1-frame theme swap the moment the opaque curtain covers 100% of screen
       if (!swapped && progress >= swapPoint) {

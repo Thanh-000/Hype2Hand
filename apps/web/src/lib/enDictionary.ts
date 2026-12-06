@@ -63,6 +63,12 @@ const EXACT_MAP: Record<string, string> = {
   "Cổng quản trị vận hành": "Operations Admin Portal",
   "Nền tảng đồ cũ kiểm định kết hợp Blindbox B2C tuyển chọn và sàn đấu giá C2C minh bạch với bảo vệ thanh toán Escrow 48 giờ.":
     "A verified secondhand platform combining curated B2C Blindboxes and transparent C2C auctions protected by 48-hour Escrow.",
+  "Đống Đa, Hà Nội": "Dong Da, Hanoi",
+  "Liên hệ hỗ trợ:": "Support contact:",
+  "© 2026 Hype2Hand · Đống Đa, Hà Nội · Liên hệ hỗ trợ:":
+    "© 2026 Hype2Hand · Dong Da, Hanoi · Support contact:",
+  "© 2026 Hype2Hand · Đống Đa, Hà Nội · Liên hệ hỗ trợ: support@hype2hand.example":
+    "© 2026 Hype2Hand · Dong Da, Hanoi · Support contact: support@hype2hand.example",
   "Tuân thủ Nghị định 117/2025/NĐ-CP và Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15.":
     "Compliant with Decree 117/2025/ND-CP and Personal Data Protection Law 91/2025/QH15.",
   "Không tìm thấy trang bạn yêu cầu": "Page Not Found",
@@ -79,7 +85,7 @@ const EXACT_MAP: Record<string, string> = {
   // 2. HomeView Hero & Sections
   // =========================================================================
   "Sàn đồ cũ kiểm định cho người trẻ tại Việt Nam":
-    "Verified secondhand marketplace for collectors in Vietnam",
+    "Verified thrift marketplace in Vietnam",
   "Đồ cũ tuyển chọn, mở hộp và đấu giá minh bạch.":
     "Curated thrift, tactile blindboxes & transparent auctions.",
   "Mỗi sản phẩm đi qua 12 bước kiểm định và vệ sinh trước khi niêm phong QR. Mua Blindbox từ 299.000₫ để nhận vé vào phòng đấu giá C2C hoặc chọn trực tiếp món độc bản với bảo vệ Escrow 48 giờ.":
@@ -1946,8 +1952,15 @@ const REGEX_RULES: Array<[RegExp, (...args: string[]) => string]> = [
     (_m, sec, calls) => `Cycle ${sec} · ${calls} hammer calls`,
   ],
   [
-    /^© 2026 Hype2Hand · Đống Đa, Hà Nội · Liên hệ hỗ trợ:\s*(.+)$/i,
-    (_m, email) => `© 2026 Hype2Hand · Dong Da, Hanoi · Support: ${email}`,
+    /^© 2026 Hype2Hand · Đống Đa, Hà Nội · Liên hệ hỗ trợ:\s*(.*)$/i,
+    (_m, email) =>
+      email
+        ? `© 2026 Hype2Hand · Dong Da, Hanoi · Support contact: ${email}`
+        : "© 2026 Hype2Hand · Dong Da, Hanoi · Support contact:",
+  ],
+  [
+    /^Liên hệ hỗ trợ:\s*(.*)$/i,
+    (_m, email) => (email ? `Support contact: ${email}` : "Support contact:"),
   ],
   [/^Độ hoàn thiện:\s*(.+)$/i, (_m, val) => `Integrity: ${val}`],
   [/^Đăng ký nhận bài mới\s*·\s*(\d+)$/i, (_m, n) => `Subscribe to new stories · ${n}`],
@@ -2024,6 +2037,7 @@ const INLINE_REPLACEMENTS: Array<[RegExp, string]> = [
   [/ẤN PHẨM CHUYÊN SÂU/g, "IN-DEPTH ISSUES"],
   [/HÀ NỘI/g, "HANOI"],
   [/Đống Đa, Hà Nội/g, "Dong Da, Hanoi"],
+  [/Liên hệ hỗ trợ:/g, "Support contact:"],
   [/Vai trò:/g, "Roles:"],
   [/Quyền:/g, "Roles:"],
   [/Người ký gửi:/g, "Consigned by:"],

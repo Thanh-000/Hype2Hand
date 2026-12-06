@@ -86,15 +86,34 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = locale;
-    const match = ROUTE_TITLES[pathname];
+    const normalizedPath =
+      pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
+    const match = ROUTE_TITLES[normalizedPath];
     if (!match) return;
-    document.title = match[locale];
-    // Re-apply after Next.js head manager finishes client-route metadata update
-    const rafId = window.requestAnimationFrame(() => {
-      document.title = match[locale];
-    });
+
+    const expectedTitle = match[locale];
+    const syncTitle = () => {
+      if (document.title !== expectedTitle) {
+        document.title = expectedTitle;
+      }
+    };
+
+    syncTitle();
+    const rafId = window.requestAnimationFrame(syncTitle);
+
+    // Next.js App Router head reconciliation can overwrite <title> asynchronously after mount/navigation.
+    const headObserver = new MutationObserver(syncTitle);
+    if (document.head) {
+      headObserver.observe(document.head, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      });
+    }
+
     return () => {
       window.cancelAnimationFrame(rafId);
+      headObserver.disconnect();
     };
   }, [locale, pathname]);
 
