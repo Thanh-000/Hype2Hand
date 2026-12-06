@@ -89,6 +89,9 @@ def normalize_email(email: str) -> str:
 @router.post("/register", response_model=TokenResponse, status_code=201)
 def register(payload: RegisterRequest, db: Session = Depends(get_session)):
     email = normalize_email(payload.email)
+    display_name = payload.display_name.strip()
+    if len(display_name) < 2:
+        raise HTTPException(status_code=422, detail="Display name must contain at least 2 visible characters")
     existing = db.execute(select(User).where(User.email_normalized == email)).scalar_one_or_none()
     if existing:
         raise HTTPException(status_code=409, detail="Email already registered")
@@ -96,7 +99,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_session)):
         email_normalized=email,
         email_display=payload.email,
         password_hash=hash_password(payload.password),
-        display_name=payload.display_name.strip(),
+        display_name=display_name,
         account_status="active",
     )
     db.add(user)

@@ -4,7 +4,8 @@ import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db.models.identity import User
@@ -123,10 +124,13 @@ def create_journal_comment(
     post = db.get(JournalPost, post_id)
     if post is None or post.status != "published":
         raise HTTPException(status_code=404, detail="Journal post not found")
+    cleaned_body = payload.body.strip()
+    if len(cleaned_body) < 2:
+        raise HTTPException(status_code=422, detail="Comment must contain at least 2 visible characters")
     comment = JournalComment(
         post_id=post.id,
         user_id=current.user.id,
-        body=payload.body.strip(),
+        body=cleaned_body,
     )
     db.add(comment)
     db.commit()
@@ -175,7 +179,10 @@ def subscribe_journal(
     ).scalar_one_or_none()
     if existing is None:
         db.add(JournalSubscription(user_id=current.user.id))
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
     return {"subscribed": True, "subscriber_count": _subscriber_count(db)}
 
 
@@ -214,7 +221,11 @@ def toggle_journal_like(
     else:
         db.delete(existing)
         liked = False
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        liked = True
     like_count = db.execute(
         select(func.count(JournalPostLike.id)).where(JournalPostLike.post_id == post.id)
     ).scalar_one()
@@ -226,12 +237,16 @@ def record_journal_view(
     post_id: uuid.UUID,
     db: Session = Depends(get_session),
 ):
-    post = db.get(JournalPost, post_id)
-    if post is None or post.status != "published":
+    result = db.execute(
+        update(JournalPost)
+        .where(JournalPost.id == post_id, JournalPost.status == "published")
+        .values(view_count=func.coalesce(JournalPost.view_count, 0) + 1)
+        .returning(JournalPost.view_count)
+    ).scalar_one_or_none()
+    if result is None:
         raise HTTPException(status_code=404, detail="Journal post not found")
-    post.view_count = int(post.view_count or 0) + 1
     db.commit()
-    return {"view_count": post.view_count}
+    return {"view_count": int(result)}
 
 
 def _wallet_payload(db: Session, user_id) -> dict[str, object]:

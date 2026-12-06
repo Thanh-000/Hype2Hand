@@ -104,17 +104,20 @@ def review_listing(listing_id: uuid.UUID, payload: ReviewListingRequest, current
     listing = db.get(AuctionListing, listing_id)
     if listing is None:
         raise HTTPException(status_code=404, detail="Listing not found")
+    previous_status = listing.moderation_status
     listing.moderation_status = payload.decision
     if payload.decision == "approved":
         listing.status = "active"
         listing.approved_at = datetime.now(timezone.utc)
+    elif payload.decision == "rejected":
+        listing.status = "rejected"
     listing.updated_at = datetime.now(timezone.utc)
     db.add(AuditEvent(
         actor_user_id=current.user.id,
         action_code="AUCTION_LISTING_REVIEW",
         entity_type="auction_listing",
         entity_id=listing.id,
-        before_data={"moderation_status": "pending_review"},
+        before_data={"moderation_status": previous_status},
         after_data={"moderation_status": payload.decision},
         reason=payload.reason,
     ))
@@ -196,17 +199,22 @@ def moderation_queue(current: CurrentUser = Depends(require_role("MODERATOR", "A
 
 @router.get("/shop/inventory")
 def shop_inventory(current: CurrentUser = Depends(require_role("SHOP_OPERATOR", "ADMIN")), db: Session = Depends(get_session)):
-    skus = db.execute(select(BlindboxSku).order_by(BlindboxSku.sku_code)).scalars().all()
-    items = []
-    for sku in skus:
-        inventory = db.get(ShopInventory, sku.id)
-        items.append({
-            "sku_id": str(sku.id), "sku_code": sku.sku_code,
+    rows = db.execute(
+        select(BlindboxSku, ShopInventory)
+        .outerjoin(ShopInventory, ShopInventory.sku_id == BlindboxSku.id)
+        .order_by(BlindboxSku.sku_code)
+    ).all()
+    items = [
+        {
+            "sku_id": str(sku.id),
+            "sku_code": sku.sku_code,
             "status": sku.status,
             "on_hand_qty": inventory.on_hand_qty if inventory else 0,
             "reserved_qty": inventory.reserved_qty if inventory else 0,
             "available_qty": max((inventory.on_hand_qty - inventory.reserved_qty) if inventory else 0, 0),
-        })
+        }
+        for sku, inventory in rows
+    ]
     return {"items": items}
 
 
@@ -230,6 +238,7 @@ def create_shop_shipment(order_id: uuid.UUID, payload: ShipmentRequest, current:
         currency_code=order.currency_code,
     )
     db.add(shipment)
+    order.status = "ready_to_ship"
     db.commit()
     db.refresh(shipment)
     return {"shipment_id": str(shipment.id), "tracking_number": shipment.tracking_number, "status": shipment.status, "idempotent": False}

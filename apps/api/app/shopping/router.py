@@ -109,6 +109,71 @@ def _product_payload(db: Session, product: RecommerceProduct, include_reviews: b
     return result
 
 
+def _product_payloads_bulk(db: Session, products: list[RecommerceProduct]) -> list[dict[str, object]]:
+    if not products:
+        return []
+    product_ids = [p.id for p in products]
+    category_ids = list({p.category_id for p in products})
+    seller_ids = list({p.seller_profile_id for p in products})
+
+    categories = {
+        row.id: row
+        for row in db.execute(select(Category).where(Category.id.in_(category_ids))).scalars().all()
+    }
+    sellers = {
+        row.id: row
+        for row in db.execute(select(SellerProfile).where(SellerProfile.id.in_(seller_ids))).scalars().all()
+    }
+    images_by_product: dict[uuid.UUID, list[RecommerceProductImage]] = {pid: [] for pid in product_ids}
+    for img in db.execute(
+        select(RecommerceProductImage)
+        .where(RecommerceProductImage.product_id.in_(product_ids))
+        .order_by(RecommerceProductImage.product_id, RecommerceProductImage.sort_order)
+    ).scalars().all():
+        images_by_product[img.product_id].append(img)
+
+    stats_by_product: dict[uuid.UUID, tuple[float, int]] = {}
+    for pid, avg_stars, cnt in db.execute(
+        select(
+            RecommerceReview.product_id,
+            func.avg(RecommerceReview.stars),
+            func.count(RecommerceReview.id),
+        )
+        .where(RecommerceReview.product_id.in_(product_ids))
+        .group_by(RecommerceReview.product_id)
+    ).all():
+        stats_by_product[pid] = (float(avg_stars or 0), int(cnt or 0))
+
+    star_counts_by_product: dict[uuid.UUID, dict[str, int]] = {pid: {} for pid in product_ids}
+    for pid, star, cnt in db.execute(
+        select(RecommerceReview.product_id, RecommerceReview.stars, func.count(RecommerceReview.id))
+        .where(RecommerceReview.product_id.in_(product_ids))
+        .group_by(RecommerceReview.product_id, RecommerceReview.stars)
+    ).all():
+        star_counts_by_product[pid][str(star)] = int(cnt)
+
+    payloads: list[dict[str, object]] = []
+    for product in products:
+        category = categories.get(product.category_id)
+        seller = sellers.get(product.seller_profile_id)
+        rating_avg, review_count = stats_by_product.get(product.id, (0.0, 0))
+        payloads.append({
+            "id": str(product.id), "title": product.title, "slug": product.slug,
+            "description": product.description, "condition_code": product.condition_code,
+            "defects_disclosure": product.defects_disclosure, "included_items": product.included_items,
+            "price_minor": product.price_minor, "currency_code": product.currency_code,
+            "available_quantity": max(product.stock_quantity - product.reserved_quantity, 0),
+            "status": product.status, "category_id": str(product.category_id),
+            "category_name": category.name if category else None,
+            "category_slug": category.slug if category else None,
+            "seller_name": seller.seller_name if seller else "H2H Seller",
+            "images": [{"url": image.image_url, "alt": image.alt_text} for image in images_by_product.get(product.id, [])],
+            "rating_average": round(rating_avg, 1), "review_count": review_count,
+            "rating_counts": star_counts_by_product.get(product.id, {}),
+        })
+    return payloads
+
+
 @router.get("/categories")
 def list_shopping_categories(db: Session = Depends(get_session)):
     categories = db.execute(
@@ -170,7 +235,7 @@ def list_shopping_products(
     else:
         ordering = (RecommerceProduct.published_at.desc().nullslast(), RecommerceProduct.created_at.desc())
     products = db.execute(query.order_by(*ordering).limit(limit).offset(offset)).scalars().all()
-    return {"items": [_product_payload(db, product) for product in products], "total": total, "limit": limit, "offset": offset, "sort": sort}
+    return {"items": _product_payloads_bulk(db, products), "total": total, "limit": limit, "offset": offset, "sort": sort}
 
 
 @router.get("/products/{product_id}")
@@ -335,6 +400,12 @@ def confirm_shopping_order(order_id: uuid.UUID, current: CurrentUser = Depends(g
         return {"order_id": str(order.id), "order_status": order.status, "payment_status": order.payment_status, "idempotent": True}
     if order.status != "awaiting_payment":
         raise HTTPException(status_code=409, detail="Order cannot be confirmed")
+    if order.payment_method == "wallet":
+        raise HTTPException(status_code=409, detail="Wallet orders must be paid via /pay-wallet")
+    if order.payment_due_at is not None:
+        due = order.payment_due_at if order.payment_due_at.tzinfo else order.payment_due_at.replace(tzinfo=timezone.utc)
+        if datetime.now(timezone.utc) > due:
+            raise HTTPException(status_code=409, detail="Order payment window has expired")
     attempt = db.execute(select(PaymentAttempt).where(PaymentAttempt.recommerce_order_id == order.id).order_by(PaymentAttempt.attempt_number.desc())).scalars().first()
     items = db.execute(select(RecommerceOrderItem).where(RecommerceOrderItem.order_id == order.id)).scalars().all()
     for item in items:
@@ -368,6 +439,10 @@ def pay_shopping_order_with_wallet(order_id: uuid.UUID, current: CurrentUser = D
         return {"order_id": str(order.id), "order_number": order.order_number, "order_status": order.status, "payment_status": order.payment_status, "idempotent": True}
     if order.status != "awaiting_payment":
         raise HTTPException(status_code=409, detail="Order cannot be paid with wallet")
+    if order.payment_due_at is not None:
+        due = order.payment_due_at if order.payment_due_at.tzinfo else order.payment_due_at.replace(tzinfo=timezone.utc)
+        if datetime.now(timezone.utc) > due:
+            raise HTTPException(status_code=409, detail="Order payment window has expired")
 
     items = db.execute(select(RecommerceOrderItem).where(RecommerceOrderItem.order_id == order.id)).scalars().all()
     debit(
@@ -443,7 +518,10 @@ def create_product_review(product_id: uuid.UUID, payload: ReviewRequest, current
         .order_by(RecommerceOrder.created_at.desc())).scalars().first()
     if purchased is None:
         raise HTTPException(status_code=403, detail="Only verified buyers can review this product")
-    review = RecommerceReview(product_id=product.id, buyer_user_id=current.user.id, order_item_id=purchased.id, stars=payload.stars, comment=payload.comment.strip())
+    cleaned_comment = payload.comment.strip()
+    if len(cleaned_comment) < 2:
+        raise HTTPException(status_code=422, detail="Review comment must contain at least 2 visible characters")
+    review = RecommerceReview(product_id=product.id, buyer_user_id=current.user.id, order_item_id=purchased.id, stars=payload.stars, comment=cleaned_comment)
     db.add(review)
     try:
         db.commit()

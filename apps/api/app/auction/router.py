@@ -72,6 +72,14 @@ def _room_advance(db: Session, room: AuctionRoom, now: datetime) -> None:
     if next_lot is None:
         room.status = "completed"
         room.ends_at = now
+        winner_ids = set(
+            db.execute(
+                select(AuctionRoomLot.winner_user_id).where(
+                    AuctionRoomLot.room_id == room.id,
+                    AuctionRoomLot.winner_user_id.is_not(None),
+                )
+            ).scalars().all()
+        )
         participants = db.execute(
             select(AuctionRoomParticipant)
             .where(
@@ -82,6 +90,8 @@ def _room_advance(db: Session, room: AuctionRoom, now: datetime) -> None:
             .with_for_update()
         ).scalars().all()
         for participant in participants:
+            if participant.user_id in winner_ids:
+                continue
             participant.deposit_refunded_at = now
             participant.status = "refunded"
             if participant.entry_deposit_minor > 0:
@@ -787,6 +797,10 @@ def place_bid(
     bidder_user_id = bidder.id
     if bidder.account_status != "active":
         raise HTTPException(status_code=404, detail="Active bidder account not found")
+
+    seller = db.get(SellerProfile, listing.seller_profile_id)
+    if seller is not None and seller.user_id == bidder_user_id:
+        raise HTTPException(status_code=403, detail="Sellers cannot bid on their own listing")
 
     if payload.idempotency_key:
         existing = db.execute(

@@ -10,8 +10,11 @@ from sqlalchemy.orm import Session
 from app.db.models.storefront import SessionPass, UserWallet, WalletTransaction
 
 
-def get_or_create_wallet(db: Session, user_id: uuid.UUID) -> UserWallet:
-    wallet = db.execute(select(UserWallet).where(UserWallet.user_id == user_id)).scalar_one_or_none()
+def get_or_create_wallet(db: Session, user_id: uuid.UUID, *, for_update: bool = False) -> UserWallet:
+    query = select(UserWallet).where(UserWallet.user_id == user_id)
+    if for_update:
+        query = query.with_for_update()
+    wallet = db.execute(query).scalar_one_or_none()
     if wallet is None:
         wallet = UserWallet(user_id=user_id, balance_minor=0, escrow_minor=0, currency_code="VND")
         db.add(wallet)
@@ -54,7 +57,7 @@ def credit(
 ) -> UserWallet:
     if amount_minor <= 0:
         raise HTTPException(status_code=422, detail="Amount must be positive")
-    wallet = get_or_create_wallet(db, user_id)
+    wallet = get_or_create_wallet(db, user_id, for_update=True)
     wallet.balance_minor += amount_minor
     _record(
         db,
@@ -81,7 +84,7 @@ def debit(
 ) -> UserWallet:
     if amount_minor <= 0:
         raise HTTPException(status_code=422, detail="Amount must be positive")
-    wallet = get_or_create_wallet(db, user_id)
+    wallet = get_or_create_wallet(db, user_id, for_update=True)
     if wallet.balance_minor < amount_minor:
         raise HTTPException(status_code=409, detail="Số dư Ví H²H không đủ")
     wallet.balance_minor -= amount_minor

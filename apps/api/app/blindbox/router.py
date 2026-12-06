@@ -178,6 +178,12 @@ def update_cart_item(cart_id: uuid.UUID, sku_id: uuid.UUID, quantity: int = Quer
     if quantity == 0:
         db.delete(item)
     else:
+        inventory = db.get(ShopInventory, sku_id)
+        if inventory is None:
+            raise HTTPException(status_code=409, detail="Inventory record missing")
+        available = max(inventory.on_hand_qty - inventory.reserved_qty, 0)
+        if quantity > available:
+            raise HTTPException(status_code=409, detail="Insufficient stock")
         item.quantity = quantity
     db.commit()
     return {"cart_id": str(cart.id), "sku_id": str(sku_id), "quantity": quantity}
@@ -341,6 +347,12 @@ def simulate_payment(attempt_id: uuid.UUID, payload: SimulatePaymentRequest, cur
     payment_method = (order.policy_snapshot or {}).get("payment_method")
     if payment_method == "cod":
         raise HTTPException(status_code=409, detail="COD orders must be confirmed as due on delivery")
+    if payment_method == "wallet":
+        raise HTTPException(status_code=409, detail="Wallet orders must be settled via the wallet payment endpoint")
+    if order.payment_due_at is not None:
+        due = order.payment_due_at if order.payment_due_at.tzinfo else order.payment_due_at.replace(tzinfo=timezone.utc)
+        if datetime.now(timezone.utc) > due and order.payment_status != "paid":
+            raise HTTPException(status_code=409, detail="Order payment window has expired")
 
     if payload.result == "failed":
         attempt.status = "failed"
@@ -489,6 +501,10 @@ def pay_blindbox_order_with_wallet(
         }
     if order.status != "awaiting_payment":
         raise HTTPException(status_code=409, detail="Order cannot be paid with wallet")
+    if order.payment_due_at is not None:
+        due = order.payment_due_at if order.payment_due_at.tzinfo else order.payment_due_at.replace(tzinfo=timezone.utc)
+        if datetime.now(timezone.utc) > due:
+            raise HTTPException(status_code=409, detail="Order payment window has expired")
 
     reservations = db.execute(
         select(InventoryReservation).where(
