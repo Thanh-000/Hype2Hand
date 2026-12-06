@@ -3,298 +3,449 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useLocale } from "@/lib/i18n";
-import { translateViToEn } from "@/lib/enDictionary";
 
-const SKIP_TEXT_TAGS = new Set([
-  "SCRIPT",
-  "STYLE",
-  "NOSCRIPT",
-  "CODE",
-  "PRE",
-  "SVG",
-  "CANVAS",
-  "TEXTAREA",
-]);
+type TranslateFn = (raw: string) => string;
 
-const SKIP_ATTR_TAGS = new Set([
+interface CachedTranslation {
+  vi: string;
+  en: string;
+}
+
+const SKIP_SUBTREE_TAGS = new Set([
   "SCRIPT",
   "STYLE",
   "NOSCRIPT",
   "SVG",
+  "svg",
   "CANVAS",
 ]);
+
+const SKIP_TEXT_ONLY_TAGS = new Set(["CODE", "PRE", "TEXTAREA"]);
 
 const TRANSLATABLE_ATTRS = ["placeholder", "aria-label", "title", "alt"] as const;
+type TranslatableAttr = (typeof TRANSLATABLE_ATTRS)[number];
+
+let cachedTranslator: TranslateFn | null = null;
+let translatorPromise: Promise<TranslateFn> | null = null;
 
 /**
- * Reversible live DOM bilingual translator layered alongside native useLocale() hooks.
- * - Preserves exact original Vietnamese text & attributes in WeakMaps for 100% lossless EN -> VI restoration.
- * - Batches incremental subtree mutations via requestAnimationFrame and pauses during `h2h-theme-swapping`
- *   so Light <-> Dark transitions stay locked at 60fps with zero DOM sweep stalls.
+ * Dynamically loads the 191 KB Vietnamese -> English dictionary chunk ONLY when
+ * English mode is actually requested (0 dictionary bytes loaded or parsed in default VI mode).
+ */
+function loadEnTranslator(): Promise<TranslateFn> {
+  if (cachedTranslator) {
+    return Promise.resolve(cachedTranslator);
+  }
+  if (!translatorPromise) {
+    translatorPromise = import("@/lib/enDictionary")
+      .then((mod) => {
+        cachedTranslator = mod.translateViToEn;
+        return cachedTranslator;
+      })
+      .catch((err) => {
+        translatorPromise = null;
+        throw err;
+      });
+  }
+  return translatorPromise;
+}
+
+function isThemeSwapping(): boolean {
+  const cls = document.documentElement.classList;
+  return (
+    cls.contains("h2h-theme-swapping") ||
+    cls.contains("h2h-theme-transitioning")
+  );
+}
+
+function hasSkippedSubtreeAncestor(node: Node | null): boolean {
+  let cur: Node | null = node;
+  while (cur && cur !== document.body) {
+    if (cur.nodeType === Node.ELEMENT_NODE) {
+      const el = cur as Element;
+      if (SKIP_SUBTREE_TAGS.has(el.tagName) || el.hasAttribute("data-no-translate")) {
+        return true;
+      }
+    }
+    cur = cur.parentNode;
+  }
+  return false;
+}
+
+function hasSkipTextOnlyAncestor(node: Node | null, stopAt?: Node | null): boolean {
+  let cur: Node | null = node;
+  while (cur && cur !== document.body && cur !== stopAt) {
+    if (cur.nodeType === Node.ELEMENT_NODE) {
+      if (SKIP_TEXT_ONLY_TAGS.has((cur as Element).tagName)) {
+        return true;
+      }
+    }
+    cur = cur.parentNode;
+  }
+  return false;
+}
+
+/**
+ * Reversible, zero-VI-overhead live DOM bilingual translator layered alongside native useLocale().
+ * - Lazily code-splits `enDictionary.ts` (~191 KB) via dynamic `import()` ONLY when `locale === "en"`.
+ * - Runs ZERO DOM walkers, observers, or allocations on default Vietnamese ("vi") load.
+ * - Caches translated Text nodes & attributes in WeakMaps (`{ vi, en }`) for O(1) instant VI <-> EN toggles.
+ * - Uses `NodeFilter.FILTER_REJECT` to skip `<script>`, `<style>`, `<canvas>`, `<svg>`, `<noscript>`,
+ *   and `[data-no-translate]` subtrees in O(1), micro-batches MutationObserver updates via rAF,
+ *   and drains self-mutation records via `observer.takeRecords()`.
  */
 export function BilingualRuntime() {
   const { locale } = useLocale();
   const pathname = usePathname();
-  const originalTextRef = useRef(new WeakMap<Text, string>());
-  const originalAttrRef = useRef(new WeakMap<Element, Record<string, string>>());
+
+  const textCacheRef = useRef(new WeakMap<Text, CachedTranslation>());
+  const attrCacheRef = useRef(
+    new WeakMap<Element, Partial<Record<TranslatableAttr, CachedTranslation>>>()
+  );
+  const hasTranslatedRef = useRef(false);
 
   useEffect(() => {
-    const origText = originalTextRef.current;
-    const origAttrs = originalAttrRef.current;
-    let isMutating = false;
-    let rafId = 0;
-    const dirtyNodes = new Set<Node>();
-    const dirtyAttrElements = new Set<Element>();
+    const textCache = textCacheRef.current;
+    const attrCache = attrCacheRef.current;
 
-    const isThemeSwapping = (): boolean =>
-      document.documentElement.classList.contains("h2h-theme-swapping") ||
-      document.documentElement.classList.contains("h2h-theme-transitioning");
-
-    const shouldSkipText = (node: Node | null): boolean => {
-      let cur: Node | null = node;
-      while (cur && cur !== document.body) {
-        if (cur instanceof Element) {
-          if (SKIP_TEXT_TAGS.has(cur.tagName) || cur.hasAttribute("data-no-translate")) {
-            return true;
-          }
-        }
-        cur = cur.parentNode;
-      }
-      return false;
-    };
-
-    const shouldSkipAttr = (el: Element): boolean => {
-      if (SKIP_ATTR_TAGS.has(el.tagName) || el.hasAttribute("data-no-translate")) {
-        return true;
-      }
-      let cur: Node | null = el.parentNode;
-      while (cur && cur !== document.body) {
-        if (cur instanceof Element) {
-          if (SKIP_ATTR_TAGS.has(cur.tagName) || cur.hasAttribute("data-no-translate")) {
-            return true;
-          }
-        }
-        cur = cur.parentNode;
-      }
-      return false;
-    };
-
-    const processTextNode = (textNode: Text, targetLocale: "vi" | "en") => {
-      const currentVal = textNode.nodeValue ?? "";
-
-      if (targetLocale === "vi") {
-        const savedVi = origText.get(textNode);
-        if (savedVi !== undefined) {
-          if (currentVal !== savedVi) {
-            textNode.nodeValue = savedVi;
-          }
-          origText.delete(textNode);
-        }
+    // Fast path for default Vietnamese mode: ZERO DOM work if never translated to EN.
+    if (locale === "vi") {
+      if (!hasTranslatedRef.current || !document.body) {
         return;
       }
 
-      if (!currentVal.trim() || shouldSkipText(textNode.parentNode)) return;
-
-      const knownOriginal = origText.get(textNode);
-      if (knownOriginal !== undefined) {
-        const expectedEn = translateViToEn(knownOriginal);
-        if (currentVal === expectedEn) {
-          return;
+      const restoreTextNode = (textNode: Text) => {
+        const cached = textCache.get(textNode);
+        if (!cached || cached.vi === cached.en) return;
+        const currentVal = textNode.nodeValue ?? "";
+        if (currentVal === cached.en) {
+          textNode.nodeValue = cached.vi;
+        } else if (currentVal !== cached.vi) {
+          textCache.delete(textNode);
         }
-      }
+      };
 
-      const nextEn = translateViToEn(currentVal);
-      if (nextEn !== currentVal) {
-        origText.set(textNode, currentVal);
-        textNode.nodeValue = nextEn;
-      } else if (knownOriginal !== undefined) {
-        // React replaced this node with non-Vietnamese content; clear stale snapshot
-        origText.delete(textNode);
-      }
-    };
-
-    const processElementAttrs = (el: Element, targetLocale: "vi" | "en") => {
-      if (targetLocale === "vi") {
-        const saved = origAttrs.get(el);
+      const restoreElementAttrs = (el: Element) => {
+        const saved = attrCache.get(el);
         if (!saved) return;
         for (const attr of TRANSLATABLE_ATTRS) {
-          if (saved[attr] !== undefined) {
-            if (el.getAttribute(attr) !== saved[attr]) {
-              el.setAttribute(attr, saved[attr]);
-            }
+          const entry = saved[attr];
+          if (!entry || entry.vi === entry.en) continue;
+          const curVal = el.getAttribute(attr);
+          if (curVal === entry.en) {
+            el.setAttribute(attr, entry.vi);
+          } else if (curVal !== entry.vi) {
             delete saved[attr];
           }
         }
-        origAttrs.delete(el);
-        return;
-      }
+      };
 
-      if (shouldSkipAttr(el)) return;
-      const saved = origAttrs.get(el) ?? {};
-      let hasSaved = Object.keys(saved).length > 0;
-
-      for (const attr of TRANSLATABLE_ATTRS) {
-        const curVal = el.getAttribute(attr);
-        if (curVal === null || !curVal.trim()) continue;
-
-        if (saved[attr] !== undefined && curVal === translateViToEn(saved[attr])) {
-          continue;
-        }
-
-        const nextEn = translateViToEn(curVal);
-        if (nextEn !== curVal) {
-          saved[attr] = curVal;
-          hasSaved = true;
-          el.setAttribute(attr, nextEn);
-        } else if (saved[attr] !== undefined) {
-          delete saved[attr];
-        }
-      }
-
-      if (hasSaved) {
-        origAttrs.set(el, saved);
-      }
-    };
-
-    const sweep = (root: Node, targetLocale: "vi" | "en") => {
-      isMutating = true;
-      try {
-        if (root.nodeType === Node.TEXT_NODE) {
-          processTextNode(root as Text, targetLocale);
-          return;
-        }
-        if (root instanceof Element) {
-          if (targetLocale === "en" && shouldSkipAttr(root)) {
-            return;
-          }
-          processElementAttrs(root, targetLocale);
-        }
-        const walker = document.createTreeWalker(
-          root,
-          NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT
-        );
-        let node: Node | null = walker.nextNode();
-        while (node) {
-          if (node.nodeType === Node.TEXT_NODE) {
-            processTextNode(node as Text, targetLocale);
-          } else if (node.nodeType === Node.ELEMENT_NODE) {
-            processElementAttrs(node as Element, targetLocale);
-          }
-          node = walker.nextNode();
-        }
-      } finally {
-        isMutating = false;
-      }
-    };
-
-    const flushDirty = () => {
-      rafId = 0;
-      if (isThemeSwapping()) {
-        rafId = window.requestAnimationFrame(flushDirty);
-        return;
-      }
-      const batch = Array.from(dirtyNodes);
-      dirtyNodes.clear();
-      for (const target of batch) {
-        if (target.isConnected) {
-          sweep(target, "en");
-        }
-      }
-      if (dirtyAttrElements.size > 0) {
-        const attrBatch = Array.from(dirtyAttrElements);
-        dirtyAttrElements.clear();
-        isMutating = true;
-        try {
-          for (const el of attrBatch) {
-            if (el.isConnected) {
-              processElementAttrs(el, "en");
+      restoreElementAttrs(document.body);
+      const walker = document.createTreeWalker(
+        document.body,
+        NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT,
+        {
+          acceptNode(node) {
+            if (node.nodeType === Node.ELEMENT_NODE) {
+              const el = node as Element;
+              if (SKIP_SUBTREE_TAGS.has(el.tagName) || el.hasAttribute("data-no-translate")) {
+                return NodeFilter.FILTER_REJECT;
+              }
+              return NodeFilter.FILTER_ACCEPT;
             }
-          }
-        } finally {
-          isMutating = false;
+            return NodeFilter.FILTER_ACCEPT;
+          },
         }
-      }
-    };
+      );
 
-    const scheduleFlush = () => {
-      if (!rafId) {
-        rafId = window.requestAnimationFrame(flushDirty);
+      let node: Node | null = walker.nextNode();
+      while (node) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          restoreTextNode(node as Text);
+        } else {
+          restoreElementAttrs(node as Element);
+        }
+        node = walker.nextNode();
       }
-    };
 
-    if (locale === "vi") {
-      sweep(document.body, "vi");
+      hasTranslatedRef.current = false;
       return;
     }
 
-    // Initial full sweep in EN mode (deferred by 1 frame if mid theme swap)
-    if (isThemeSwapping()) {
-      dirtyNodes.add(document.body);
-      scheduleFlush();
-    } else {
-      sweep(document.body, "en");
-    }
+    // English ("en") mode: lazily load dictionary chunk on first activation
+    let cancelled = false;
+    let observer: MutationObserver | null = null;
+    let rafId = 0;
+    let routeFollowUpRaf = 0;
+    let isMutating = false;
+    const dirtyNodes = new Set<Node>();
+    const dirtyAttrElements = new Set<Element>();
 
-    // Secondary post-paint pass for client route transitions & dynamically hydrated widgets
-    const routeFollowUpRaf = window.requestAnimationFrame(() => {
+    const startEnRuntime = (translate: TranslateFn) => {
+      if (cancelled || !document.body) return;
+      hasTranslatedRef.current = true;
+
+      const processTextNode = (textNode: Text, skipTextCheck: boolean) => {
+        const currentVal = textNode.nodeValue ?? "";
+        if (!currentVal.trim()) return;
+        if (skipTextCheck && hasSkipTextOnlyAncestor(textNode.parentNode)) return;
+
+        const cached = textCache.get(textNode);
+        if (cached) {
+          if (currentVal === cached.en) {
+            return;
+          }
+          if (currentVal === cached.vi) {
+            if (cached.en !== currentVal) {
+              textNode.nodeValue = cached.en;
+            }
+            return;
+          }
+        }
+
+        const nextEn = translate(currentVal);
+        textCache.set(textNode, { vi: currentVal, en: nextEn });
+        if (nextEn !== currentVal) {
+          textNode.nodeValue = nextEn;
+        }
+      };
+
+      const processElementAttrs = (el: Element) => {
+        let saved = attrCache.get(el);
+        for (const attr of TRANSLATABLE_ATTRS) {
+          const curVal = el.getAttribute(attr);
+          if (curVal === null || !curVal.trim()) continue;
+
+          const entry = saved?.[attr];
+          if (entry) {
+            if (curVal === entry.en) continue;
+            if (curVal === entry.vi) {
+              if (entry.en !== curVal) {
+                el.setAttribute(attr, entry.en);
+              }
+              continue;
+            }
+          }
+
+          const nextEn = translate(curVal);
+          if (!saved) {
+            saved = {};
+            attrCache.set(el, saved);
+          }
+          saved[attr] = { vi: curVal, en: nextEn };
+          if (nextEn !== curVal) {
+            el.setAttribute(attr, nextEn);
+          }
+        }
+      };
+
+      const sweep = (root: Node) => {
+        if (!root.isConnected && root !== document.body) return;
+        if (hasSkippedSubtreeAncestor(root)) return;
+
+        isMutating = true;
+        try {
+          if (root.nodeType === Node.TEXT_NODE) {
+            processTextNode(root as Text, true);
+            return;
+          }
+
+          const rootInsideSkipText = hasSkipTextOnlyAncestor(root);
+          if (root.nodeType === Node.ELEMENT_NODE) {
+            processElementAttrs(root as Element);
+          }
+
+          const walker = document.createTreeWalker(
+            root,
+            NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT,
+            {
+              acceptNode(node) {
+                if (node.nodeType === Node.ELEMENT_NODE) {
+                  const el = node as Element;
+                  if (
+                    SKIP_SUBTREE_TAGS.has(el.tagName) ||
+                    el.hasAttribute("data-no-translate")
+                  ) {
+                    return NodeFilter.FILTER_REJECT;
+                  }
+                  return NodeFilter.FILTER_ACCEPT;
+                }
+                const val = node.nodeValue;
+                if (!val || !val.trim()) {
+                  return NodeFilter.FILTER_SKIP;
+                }
+                return NodeFilter.FILTER_ACCEPT;
+              },
+            }
+          );
+
+          let node: Node | null = walker.nextNode();
+          while (node) {
+            if (node.nodeType === Node.TEXT_NODE) {
+              if (!rootInsideSkipText && !hasSkipTextOnlyAncestor(node.parentNode, root)) {
+                processTextNode(node as Text, false);
+              }
+            } else {
+              processElementAttrs(node as Element);
+            }
+            node = walker.nextNode();
+          }
+        } finally {
+          // Discard records generated synchronously by our own DOM updates
+          observer?.takeRecords();
+          isMutating = false;
+        }
+      };
+
+      const flushDirty = () => {
+        rafId = 0;
+        if (cancelled) return;
+        if (isThemeSwapping()) {
+          rafId = window.requestAnimationFrame(flushDirty);
+          return;
+        }
+
+        if (dirtyNodes.has(document.body)) {
+          dirtyNodes.clear();
+          dirtyAttrElements.clear();
+          sweep(document.body);
+          return;
+        }
+
+        if (dirtyNodes.size > 0) {
+          const batch = Array.from(dirtyNodes);
+          dirtyNodes.clear();
+          for (const target of batch) {
+            if (target.isConnected) {
+              sweep(target);
+            }
+          }
+        }
+
+        if (dirtyAttrElements.size > 0) {
+          const attrBatch = Array.from(dirtyAttrElements);
+          dirtyAttrElements.clear();
+          isMutating = true;
+          try {
+            for (const el of attrBatch) {
+              if (el.isConnected && !hasSkippedSubtreeAncestor(el)) {
+                processElementAttrs(el);
+              }
+            }
+          } finally {
+            observer?.takeRecords();
+            isMutating = false;
+          }
+        }
+      };
+
+      const scheduleFlush = () => {
+        if (!rafId && !cancelled) {
+          rafId = window.requestAnimationFrame(flushDirty);
+        }
+      };
+
+      observer = new MutationObserver((records) => {
+        if (isMutating || cancelled) return;
+        let queued = false;
+
+        for (const record of records) {
+          if (record.type === "characterData") {
+            const target = record.target;
+            if (
+              target.nodeType === Node.TEXT_NODE &&
+              !hasSkippedSubtreeAncestor(target.parentNode) &&
+              !hasSkipTextOnlyAncestor(target.parentNode)
+            ) {
+              dirtyNodes.add(target);
+              queued = true;
+            }
+          } else if (record.type === "attributes") {
+            const target = record.target;
+            if (
+              target.nodeType === Node.ELEMENT_NODE &&
+              !hasSkippedSubtreeAncestor(target)
+            ) {
+              dirtyAttrElements.add(target as Element);
+              queued = true;
+            }
+          } else if (record.type === "childList") {
+            for (const added of record.addedNodes) {
+              if (added.nodeType === Node.TEXT_NODE) {
+                if (
+                  added.nodeValue?.trim() &&
+                  !hasSkippedSubtreeAncestor(added.parentNode) &&
+                  !hasSkipTextOnlyAncestor(added.parentNode)
+                ) {
+                  dirtyNodes.add(added);
+                  queued = true;
+                }
+              } else if (added.nodeType === Node.ELEMENT_NODE) {
+                const el = added as Element;
+                if (
+                  !SKIP_SUBTREE_TAGS.has(el.tagName) &&
+                  !el.hasAttribute("data-no-translate") &&
+                  !hasSkippedSubtreeAncestor(el.parentNode)
+                ) {
+                  dirtyNodes.add(el);
+                  queued = true;
+                }
+              }
+            }
+          }
+        }
+
+        if (queued) {
+          scheduleFlush();
+        }
+      });
+
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ["placeholder", "aria-label", "title", "alt"],
+      });
+
+      // Initial full sweep in EN mode (deferred by 1 frame if mid theme swap)
       if (isThemeSwapping()) {
         dirtyNodes.add(document.body);
         scheduleFlush();
       } else {
-        sweep(document.body, "en");
+        sweep(document.body);
       }
-    });
 
-    const observer = new MutationObserver((records) => {
-      if (isMutating) return;
-      let queued = false;
-
-      for (const record of records) {
-        if (record.type === "characterData") {
-          const target = record.target;
-          if (target.nodeType === Node.TEXT_NODE && !shouldSkipText(target.parentNode)) {
-            dirtyNodes.add(target);
-            queued = true;
-          }
-        } else if (record.type === "attributes") {
-          const target = record.target;
-          if (target instanceof Element && !shouldSkipAttr(target)) {
-            dirtyAttrElements.add(target);
-            queued = true;
-          }
-        } else if (record.type === "childList") {
-          for (const added of record.addedNodes) {
-            if (added.nodeType === Node.TEXT_NODE) {
-              if (!shouldSkipText(added.parentNode)) {
-                dirtyNodes.add(added);
-                queued = true;
-              }
-            } else if (added instanceof Element) {
-              if (!SKIP_ATTR_TAGS.has(added.tagName) && !added.hasAttribute("data-no-translate") && !shouldSkipAttr(added)) {
-                dirtyNodes.add(added);
-                queued = true;
-              }
-            }
-          }
+      // Secondary post-paint pass for client route transitions & dynamically hydrated widgets
+      routeFollowUpRaf = window.requestAnimationFrame(() => {
+        routeFollowUpRaf = 0;
+        if (cancelled || !document.body) return;
+        if (isThemeSwapping()) {
+          dirtyNodes.add(document.body);
+          scheduleFlush();
+        } else {
+          sweep(document.body);
         }
-      }
+      });
+    };
 
-      if (queued) {
-        scheduleFlush();
-      }
-    });
-
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-      characterData: true,
-      attributes: true,
-      attributeFilter: ["placeholder", "aria-label", "title", "alt"],
-    });
+    if (cachedTranslator) {
+      startEnRuntime(cachedTranslator);
+    } else {
+      void loadEnTranslator()
+        .then((translate) => {
+          startEnRuntime(translate);
+        })
+        .catch(() => undefined);
+    }
 
     return () => {
-      observer.disconnect();
-      window.cancelAnimationFrame(routeFollowUpRaf);
+      cancelled = true;
+      observer?.disconnect();
+      observer = null;
+      if (routeFollowUpRaf) {
+        window.cancelAnimationFrame(routeFollowUpRaf);
+      }
       if (rafId) {
         window.cancelAnimationFrame(rafId);
       }

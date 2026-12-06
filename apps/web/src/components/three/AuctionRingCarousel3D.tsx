@@ -111,69 +111,21 @@ export function AuctionRingCarousel3D({
   const flickVelRef = useRef(0);
   const radiusRef = useRef(440);
   const activeSlotRef = useRef(activeSlot);
+  const wakeLoopRef = useRef<(() => void) | null>(null);
   activeSlotRef.current = activeSlot;
 
   useEffect(() => {
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const motionMql = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let reduced = motionMql.matches;
     const stageEl = stageRef.current;
 
-    const recomputeRadius = () => {
-      const w = stageEl?.clientWidth ?? 1120;
-      const cardW = w < 560 ? 226 : w < 900 ? 244 : 262;
-      const gap = w < 560 ? 16 : 22;
-      radiusRef.current = Math.round((cardW + gap) / (2 * Math.tan(Math.PI / slotCount)));
-    };
-    recomputeRadius();
-
-    const ro = stageEl ? new ResizeObserver(recomputeRadius) : null;
-    if (stageEl && ro) ro.observe(stageEl);
-
+    let inViewport = true;
+    let tabVisible = !document.hidden;
     let rafId = 0;
     let lastTime = performance.now();
+    let lastRenderAt = 0;
 
-    const tick = (now: number) => {
-      rafId = window.requestAnimationFrame(tick);
-      const dt = Math.min(Math.max((now - lastTime) / 1000, 0.001), 0.04);
-      lastTime = now;
-
-      if (holdRemainingRef.current > 0) {
-        holdRemainingRef.current = Math.max(0, holdRemainingRef.current - dt);
-      }
-
-      if (draggingRef.current) {
-        // Direct 1:1 pointer control while dragging
-        spinRateRef.current = 0;
-      } else if (manualTargetRef.current !== null) {
-        // Smooth critically damped ease toward user-selected room (arrow / tab / side card)
-        const diff = manualTargetRef.current - angleRef.current;
-        if (Math.abs(diff) < 0.08) {
-          angleRef.current = manualTargetRef.current;
-          manualTargetRef.current = null;
-          spinRateRef.current = 0;
-          holdRemainingRef.current = 2.0;
-        } else {
-          angleRef.current += diff * (1 - Math.exp(-dt * 9.5));
-        }
-      } else if (Math.abs(flickVelRef.current) > 0.6) {
-        // Coast smoothly from drag flick directly back into continuous auto-spin (no abrupt stop!)
-        angleRef.current += flickVelRef.current * dt;
-        const targetFlow = reduced || hoverPausedRef.current ? 0 : -AUTO_SPIN_DEG_PER_SEC;
-        flickVelRef.current += (targetFlow - flickVelRef.current) * (1 - Math.exp(-dt * 4.2));
-        if (Math.abs(flickVelRef.current - targetFlow) < 1.2) {
-          spinRateRef.current = flickVelRef.current;
-          flickVelRef.current = 0;
-        }
-      } else {
-        // Silky continuous 1.5x auto-spin with smooth velocity easing on hover/resume
-        const desiredRate =
-          reduced || hoverPausedRef.current || holdRemainingRef.current > 0
-            ? 0
-            : -AUTO_SPIN_DEG_PER_SEC;
-        const easeFactor = 1 - Math.exp(-dt * (desiredRate === 0 ? 7.5 : 3.2));
-        spinRateRef.current += (desiredRate - spinRateRef.current) * easeFactor;
-        angleRef.current += spinRateRef.current * dt;
-      }
-
+    const applyCardLayout = () => {
       const radius = radiusRef.current;
       const curAngle = angleRef.current;
       if (ringRef.current) {
@@ -215,10 +167,151 @@ export function AuctionRingCarousel3D({
       }
     };
 
-    rafId = window.requestAnimationFrame(tick);
+    const stopLoop = () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const needsAnimationInReducedMode = () =>
+      draggingRef.current ||
+      manualTargetRef.current !== null ||
+      Math.abs(flickVelRef.current) > 0.6;
+
+    const tick = (now: number) => {
+      if (!inViewport || !tabVisible) {
+        rafId = 0;
+        return;
+      }
+
+      // Throttle idle mobile auto-spin to ~30fps while keeping drag/snap & desktop silky 60fps
+      const isIdleMobile =
+        window.innerWidth < 768 &&
+        !draggingRef.current &&
+        manualTargetRef.current === null &&
+        Math.abs(flickVelRef.current) <= 0.6;
+      if (isIdleMobile && now - lastRenderAt < 33) {
+        rafId = window.requestAnimationFrame(tick);
+        return;
+      }
+      lastRenderAt = now;
+
+      const dt = Math.min(Math.max((now - lastTime) / 1000, 0.001), 0.04);
+      lastTime = now;
+
+      if (holdRemainingRef.current > 0) {
+        holdRemainingRef.current = Math.max(0, holdRemainingRef.current - dt);
+      }
+
+      if (draggingRef.current) {
+        // Direct 1:1 pointer control while dragging
+        spinRateRef.current = 0;
+      } else if (manualTargetRef.current !== null) {
+        // Smooth critically damped ease toward user-selected room (arrow / tab / side card)
+        const diff = manualTargetRef.current - angleRef.current;
+        if (Math.abs(diff) < 0.08) {
+          angleRef.current = manualTargetRef.current;
+          manualTargetRef.current = null;
+          spinRateRef.current = 0;
+          holdRemainingRef.current = 2.0;
+        } else {
+          angleRef.current += diff * (1 - Math.exp(-dt * (reduced ? 20 : 9.5)));
+        }
+      } else if (Math.abs(flickVelRef.current) > 0.6) {
+        // Coast smoothly from drag flick directly back into continuous auto-spin (no abrupt stop!)
+        angleRef.current += flickVelRef.current * dt;
+        const targetFlow = reduced || hoverPausedRef.current ? 0 : -AUTO_SPIN_DEG_PER_SEC;
+        flickVelRef.current += (targetFlow - flickVelRef.current) * (1 - Math.exp(-dt * 4.2));
+        if (Math.abs(flickVelRef.current - targetFlow) < 1.2) {
+          spinRateRef.current = flickVelRef.current;
+          flickVelRef.current = 0;
+        }
+      } else {
+        // Silky continuous 1.5x auto-spin with smooth velocity easing on hover/resume
+        const desiredRate =
+          reduced || hoverPausedRef.current || holdRemainingRef.current > 0
+            ? 0
+            : -AUTO_SPIN_DEG_PER_SEC;
+        const easeFactor = 1 - Math.exp(-dt * (desiredRate === 0 ? 7.5 : 3.2));
+        spinRateRef.current += (desiredRate - spinRateRef.current) * easeFactor;
+        angleRef.current += spinRateRef.current * dt;
+      }
+
+      applyCardLayout();
+
+      // Stop loop completely once settled under prefers-reduced-motion (0% idle CPU)
+      if (reduced && !needsAnimationInReducedMode() && Math.abs(spinRateRef.current) < 0.05) {
+        spinRateRef.current = 0;
+        rafId = 0;
+        return;
+      }
+
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const syncLoop = () => {
+      if (!inViewport || !tabVisible) {
+        stopLoop();
+        return;
+      }
+      if (reduced && !needsAnimationInReducedMode()) {
+        stopLoop();
+        applyCardLayout();
+        return;
+      }
+      if (!rafId) {
+        lastTime = performance.now();
+        lastRenderAt = 0;
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    wakeLoopRef.current = syncLoop;
+
+    const recomputeRadius = () => {
+      const w = stageEl?.clientWidth ?? 1120;
+      const cardW = w < 560 ? 226 : w < 900 ? 244 : 262;
+      const gap = w < 560 ? 16 : 22;
+      radiusRef.current = Math.round((cardW + gap) / (2 * Math.tan(Math.PI / slotCount)));
+      applyCardLayout();
+    };
+    recomputeRadius();
+
+    const ro = stageEl ? new ResizeObserver(recomputeRadius) : null;
+    if (stageEl && ro) ro.observe(stageEl);
+
+    const io = stageEl
+      ? new IntersectionObserver(
+          (entries) => {
+            inViewport = entries[0]?.isIntersecting ?? true;
+            syncLoop();
+          },
+          { threshold: 0.05 }
+        )
+      : null;
+    if (stageEl && io) io.observe(stageEl);
+
+    const onVisibility = () => {
+      tabVisible = !document.hidden;
+      syncLoop();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    const onMotionChange = (e: MediaQueryListEvent) => {
+      reduced = e.matches;
+      syncLoop();
+    };
+    motionMql.addEventListener("change", onMotionChange);
+
+    syncLoop();
     return () => {
-      window.cancelAnimationFrame(rafId);
+      wakeLoopRef.current = null;
+      stopLoop();
       ro?.disconnect();
+      io?.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+      motionMql.removeEventListener("change", onMotionChange);
     };
   }, [slotCount, stepDeg]);
 
@@ -242,6 +335,7 @@ export function AuctionRingCarousel3D({
     }
     flickVelRef.current = 0;
     manualTargetRef.current = -best * stepDeg;
+    wakeLoopRef.current?.();
   };
 
   const snapToRoomIndex = (roomIdx: number) => {
@@ -265,6 +359,7 @@ export function AuctionRingCarousel3D({
     }
     flickVelRef.current = 0;
     manualTargetRef.current = -best * stepDeg;
+    wakeLoopRef.current?.();
   };
 
   const stepBy = (delta: number) => {
@@ -272,6 +367,7 @@ export function AuctionRingCarousel3D({
     const currentSlot = Math.round(-baseAngle / stepDeg);
     flickVelRef.current = 0;
     manualTargetRef.current = -(currentSlot + delta) * stepDeg;
+    wakeLoopRef.current?.();
   };
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -282,6 +378,7 @@ export function AuctionRingCarousel3D({
     lastXRef.current = e.clientX;
     flickVelRef.current = 0;
     e.currentTarget.setPointerCapture(e.pointerId);
+    wakeLoopRef.current?.();
   };
 
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -340,6 +437,8 @@ export function AuctionRingCarousel3D({
                 key={meta.image}
                 src={meta.image}
                 alt=""
+                loading="eager"
+                decoding="async"
                 className={`absolute inset-0 h-full w-full object-cover blur-[8px] saturate-[1.4] brightness-[0.78] transition-opacity duration-1000 ease-in-out will-change-[opacity] ${
                   isActive ? "opacity-100" : "opacity-[0.005]"
                 }`}
@@ -428,6 +527,8 @@ export function AuctionRingCarousel3D({
                   <img
                     src={meta.image}
                     alt={`${meta.theme} — ${room.title}`}
+                    loading="eager"
+                    decoding="async"
                     className="h-full w-full object-cover"
                     draggable={false}
                   />

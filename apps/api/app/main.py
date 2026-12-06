@@ -6,10 +6,14 @@ import os
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from sqlalchemy.exc import SQLAlchemyError
+from starlette.datastructures import MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app.db.bootstrap import bootstrap_demo_database
-from app.db.session import check_database_connection, get_session
+from app.core.cache import PRIVATE_NO_STORE_CACHE_CONTROL
+from app.db.bootstrap import bootstrap_demo_database, ensure_performance_indexes
+from app.db.session import check_database_connection, get_engine, get_session
 from app.blindbox.router import router as blindbox_router
 from app.auction.router import router as auction_router
 from app.identity.auth import router as identity_router
@@ -35,6 +39,30 @@ def _should_auto_bootstrap(application: FastAPI) -> bool:
     return True
 
 
+class NoStoreDefaultCacheMiddleware:
+    """Default all non-catalog API responses to Cache-Control: no-store."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        method = scope.get("method", "GET").upper()
+
+        async def send_wrapper(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                status_code = int(message.get("status", 200))
+                if method != "GET" or status_code >= 400 or "cache-control" not in headers:
+                    headers["Cache-Control"] = PRIVATE_NO_STORE_CACHE_CONTROL
+            await send(message)
+
+        await self.app(scope, receive, send_wrapper)
+
+
 @asynccontextmanager
 async def lifespan(application: FastAPI):
     if _should_auto_bootstrap(application):
@@ -44,6 +72,11 @@ async def lifespan(application: FastAPI):
         except Exception:
             logger.exception("Startup DB bootstrap failed")
             raise
+    elif get_session not in application.dependency_overrides and not os.getenv("PYTEST_CURRENT_TEST"):
+        try:
+            ensure_performance_indexes(get_engine())
+        except Exception:
+            logger.exception("Startup performance index check failed")
 
     scheduler_task = None
     if os.getenv("AUCTION_SCHEDULER_ENABLED", "false").strip().lower() == "true":
@@ -79,6 +112,8 @@ allowed_origin_regex = os.getenv(
     r"^https://[a-zA-Z0-9-]+\.(trycloudflare\.com|vercel\.app|onrender\.com|up\.railway\.app)$",
 ).strip() or None
 
+app.add_middleware(NoStoreDefaultCacheMiddleware)
+app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,

@@ -103,25 +103,45 @@ export function CollectorCard3D({ defaultTier = "secret" }: { defaultTier?: Card
   const stageRef = useRef<HTMLDivElement>(null);
   const glareRef = useRef<HTMLDivElement>(null);
   const prismRef = useRef<HTMLDivElement>(null);
+  const rectRef = useRef<DOMRect | null>(null);
   const rafRef = useRef(0);
   const disabledRef = useRef(false);
 
   useEffect(() => {
-    const coarse = window.matchMedia("(pointer: coarse)").matches;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    disabledRef.current = coarse || reduced;
+    const coarseMql = window.matchMedia("(pointer: coarse)");
+    const reducedMql = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const syncDisabled = () => {
+      disabledRef.current = coarseMql.matches || reducedMql.matches;
+      if (disabledRef.current) {
+        rectRef.current = null;
+      }
+    };
+    syncDisabled();
+    coarseMql.addEventListener("change", syncDisabled);
+    reducedMql.addEventListener("change", syncDisabled);
     return () => {
+      coarseMql.removeEventListener("change", syncDisabled);
+      reducedMql.removeEventListener("change", syncDisabled);
       if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
     };
   }, []);
 
   const current = TIERS[tier];
 
+  const handleEnter = () => {
+    if (disabledRef.current) return;
+    const el = stageRef.current;
+    if (el) {
+      rectRef.current = el.getBoundingClientRect();
+    }
+  };
+
   const handleMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (disabledRef.current || e.pointerType === "touch") return;
     const el = stageRef.current;
     if (!el) return;
-    const rect = el.getBoundingClientRect();
+    const rect = rectRef.current ?? el.getBoundingClientRect();
+    rectRef.current = rect;
     const px = (e.clientX - rect.left) / rect.width - 0.5;
     const py = (e.clientY - rect.top) / rect.height - 0.5;
     const rx = (-py * 20).toFixed(2);
@@ -131,6 +151,7 @@ export function CollectorCard3D({ defaultTier = "secret" }: { defaultTier?: Card
 
     if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
     rafRef.current = window.requestAnimationFrame(() => {
+      rafRef.current = 0;
       el.style.transition = "transform 60ms ease-out";
       el.style.transform = `perspective(1050px) rotateX(${rx}deg) rotateY(${ry}deg)`;
       if (glareRef.current) {
@@ -145,10 +166,14 @@ export function CollectorCard3D({ defaultTier = "secret" }: { defaultTier?: Card
   };
 
   const handleLeave = () => {
+    rectRef.current = null;
     if (disabledRef.current) return;
     const el = stageRef.current;
     if (!el) return;
-    if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
+    if (rafRef.current) {
+      window.cancelAnimationFrame(rafRef.current);
+      rafRef.current = 0;
+    }
     el.style.transition = "transform 420ms cubic-bezier(0.16, 1, 0.3, 1)";
     el.style.transform = "perspective(1050px) rotateX(0deg) rotateY(0deg)";
     if (glareRef.current) glareRef.current.style.opacity = "0";
@@ -190,6 +215,7 @@ export function CollectorCard3D({ defaultTier = "secret" }: { defaultTier?: Card
       {/* 3D Tilt + Holographic Full-Art Trading Card */}
       <div
         ref={stageRef}
+        onPointerEnter={handleEnter}
         onPointerMove={handleMove}
         onPointerLeave={handleLeave}
         className="w-full max-w-[312px] will-change-transform"
@@ -216,6 +242,8 @@ export function CollectorCard3D({ defaultTier = "secret" }: { defaultTier?: Card
                 <img
                   src={current.image}
                   alt={`Thẻ sưu tầm linh vật HypeFox hạng ${current.shortLabel}: ${current.title}`}
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover"
                   draggable={false}
                 />
@@ -295,6 +323,8 @@ export function CollectorCard3D({ defaultTier = "secret" }: { defaultTier?: Card
                       <img
                         src={current.image}
                         alt={current.title}
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover"
                         draggable={false}
                       />

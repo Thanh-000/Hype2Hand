@@ -128,7 +128,7 @@ export function InventoryPanel({
       {/* Warehouse Summary KPI Row */}
       <section
         aria-label="Tổng hợp tồn kho Blindbox"
-        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 lg:grid-cols-4"
       >
         <KpiStatCard
           label="SKU Blindbox đang mở"
@@ -202,7 +202,7 @@ export function InventoryPanel({
             return (
               <article
                 key={sku.sku_id}
-                className="flex flex-col justify-between rounded-2xl border border-ink/12 bg-surface/88 p-4 shadow-2xs backdrop-blur-md"
+                className="flex min-w-0 flex-col justify-between rounded-2xl border border-ink/12 bg-surface/88 p-3.5 shadow-2xs backdrop-blur-md sm:p-4"
               >
                 <div>
                   <div className="flex items-start gap-3">
@@ -352,7 +352,7 @@ export function InventoryPanel({
       </section>
 
       {/* Zero-Plastic Packaging & Dieline Spec Strip */}
-      <section className="rounded-2xl border border-ink/12 bg-surface/88 p-5 shadow-2xs backdrop-blur-md">
+      <section className="rounded-2xl border border-ink/12 bg-surface/88 p-4 shadow-2xs backdrop-blur-md sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Leaf size={17} aria-hidden="true" className="text-verified" />
@@ -403,7 +403,7 @@ export function InventoryPanel({
       </section>
 
       {/* Bulk Audit Stock Adjustment Form (GlassSelect — z-20 above chart grid) */}
-      <section className="relative z-20 rounded-2xl border border-ink/12 bg-surface/88 p-5 shadow-2xs backdrop-blur-md">
+      <section className="relative z-20 rounded-2xl border border-ink/12 bg-surface/88 p-4 shadow-2xs backdrop-blur-md sm:p-5">
         <h2 className="flex items-center gap-2 font-display text-base font-semibold text-ink">
           <SlidersHorizontal size={16} aria-hidden="true" className="text-rust" />
           <span>Phiếu Điều chỉnh Tồn kho kèm Lý do Kiểm toán</span>

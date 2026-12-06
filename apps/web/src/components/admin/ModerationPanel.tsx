@@ -153,8 +153,8 @@ export function ModerationPanel({
       </section>
 
       {/* Filter Bar + Search */}
-      <section className="rounded-2xl border border-ink/12 bg-surface/88 p-4 shadow-2xs backdrop-blur-md">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <section className="rounded-2xl border border-ink/12 bg-surface/88 p-3.5 shadow-2xs backdrop-blur-md sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
           <div
             role="tablist"
             aria-label="Lọc trạng thái kiểm duyệt"
@@ -169,7 +169,7 @@ export function ModerationPanel({
                   role="tab"
                   aria-selected={active}
                   onClick={() => onChangeStatusFilter(tab.id)}
-                  className={`h2h-btn inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold sm:text-sm ${
+                  className={`h2h-btn inline-flex min-h-9 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold sm:min-h-10 sm:px-3.5 sm:text-sm ${
                     active
                       ? "bg-ink text-paper shadow-xs"
                       : "border border-ink/12 bg-paper/75 text-ink hover:bg-sand"
@@ -192,7 +192,7 @@ export function ModerationPanel({
             })}
           </div>
 
-          <div className="relative min-w-[220px] flex-1 max-w-sm">
+          <div className="relative w-full min-w-0 sm:max-w-sm sm:flex-1">
             <Search
               size={15}
               aria-hidden="true"
@@ -293,7 +293,7 @@ export function ModerationPanel({
             return (
               <article
                 key={listing.id}
-                className="rounded-2xl border border-ink/12 bg-surface/88 p-4 shadow-2xs backdrop-blur-md sm:p-5"
+                className="min-w-0 rounded-2xl border border-ink/12 bg-surface/88 p-3.5 shadow-2xs backdrop-blur-md sm:p-5"
               >
                 <div className="grid gap-4 md:grid-cols-[200px_1fr]">
                   {/* Product Thumbnail with Floating Cond Grade */}

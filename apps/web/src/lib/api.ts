@@ -158,13 +158,171 @@ function buildQueryString(
 ): string {
   if (!query) return "";
   const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(query)) {
+  const entries = Object.entries(query).sort(([a], [b]) => a.localeCompare(b));
+  for (const [key, value] of entries) {
     if (value !== undefined && value !== null && value !== "") {
       params.set(key, String(value));
     }
   }
   const serialized = params.toString();
   return serialized ? `?${serialized}` : "";
+}
+
+/* -------------------------------------------------------------------------- */
+/* Public Catalog SWR Cache & In-Flight Request Deduplication                 */
+/* -------------------------------------------------------------------------- */
+
+const CATALOG_CACHE_TTL_MS = 25_000; // 25s fresh window for instant repeat navigation
+const CATALOG_CACHE_STALE_MS = 90_000; // SWR background refresh window
+const CATALOG_CACHE_MAX_ENTRIES = 80;
+
+interface CachedGetEntry {
+  data: unknown;
+  storedAt: number;
+  path: string;
+}
+
+const getResponseCache = new Map<string, CachedGetEntry>();
+const inFlightGetRequests = new Map<string, Promise<unknown>>();
+let catalogCacheEpoch = 0;
+
+// Defense-in-depth denylist: NEVER cache auth, admin, cart, checkout, wallet, orders, or live auction bid state.
+const NEVER_CACHE_FRAGMENTS = [
+  "/api/v1/auth",
+  "/api/v1/admin",
+  "/api/v1/wallet",
+  "/api/v1/buyer",
+  "/api/v1/seller",
+  "/api/v1/moderation",
+  "/api/v1/shop/",
+  "/cart",
+  "/checkout",
+  "/orders",
+  "/payment-attempts",
+  "/bids",
+  "/me",
+  "/liked",
+  "/subscription",
+  "/collection",
+  "/health",
+];
+
+// Strict allowlist of public read-only catalog GET paths
+const PUBLIC_CATALOG_PATTERNS: RegExp[] = [
+  /^\/api\/v1$/,
+  /^\/api\/v1\/blindboxes$/,
+  /^\/api\/v1\/blindboxes\/cards\/catalog$/,
+  /^\/api\/v1\/categories$/,
+  /^\/api\/v1\/shopping\/categories$/,
+  /^\/api\/v1\/shopping\/products$/,
+  /^\/api\/v1\/shopping\/products\/[^/]+$/,
+  /^\/api\/v1\/shopping\/products\/[^/]+\/reviews$/,
+  /^\/api\/v1\/auctions\/rooms$/,
+  /^\/api\/v1\/journal$/,
+  /^\/api\/v1\/storefront\/journal$/,
+  /^\/api\/v1\/journal\/[^/]+\/comments$/,
+];
+
+function isPublicCatalogCacheable(
+  path: string,
+  method: string,
+  token?: string
+): boolean {
+  if (typeof window === "undefined") return false;
+  if (method !== "GET" || token) return false;
+  for (const denied of NEVER_CACHE_FRAGMENTS) {
+    if (path.includes(denied)) return false;
+  }
+  return PUBLIC_CATALOG_PATTERNS.some((re) => re.test(path));
+}
+
+function setCatalogCacheEntry(cacheKey: string, path: string, data: unknown): void {
+  if (getResponseCache.has(cacheKey)) {
+    getResponseCache.delete(cacheKey);
+  } else if (getResponseCache.size >= CATALOG_CACHE_MAX_ENTRIES) {
+    const oldestKey = getResponseCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      getResponseCache.delete(oldestKey);
+    }
+  }
+  getResponseCache.set(cacheKey, {
+    data,
+    storedAt: Date.now(),
+    path,
+  });
+}
+
+function deleteCatalogKeysByPrefixes(prefixes: string[]): void {
+  for (const [key, entry] of getResponseCache.entries()) {
+    if (prefixes.some((prefix) => entry.path.startsWith(prefix))) {
+      getResponseCache.delete(key);
+    }
+  }
+  for (const key of inFlightGetRequests.keys()) {
+    if (prefixes.some((prefix) => key.includes(prefix))) {
+      inFlightGetRequests.delete(key);
+    }
+  }
+}
+
+export function clearPublicApiCache(): void {
+  catalogCacheEpoch += 1;
+  getResponseCache.clear();
+  inFlightGetRequests.clear();
+}
+
+function invalidateCatalogCacheForMutation(path: string): void {
+  if (typeof window === "undefined") return;
+  catalogCacheEpoch += 1;
+
+  if (path.startsWith("/api/v1/journal") || path.startsWith("/api/v1/storefront/journal")) {
+    deleteCatalogKeysByPrefixes(["/api/v1/journal", "/api/v1/storefront/journal"]);
+    return;
+  }
+  if (path.startsWith("/api/v1/shopping")) {
+    deleteCatalogKeysByPrefixes(["/api/v1/shopping", "/api/v1/categories"]);
+    return;
+  }
+  if (path.startsWith("/api/v1/blindboxes")) {
+    deleteCatalogKeysByPrefixes(["/api/v1/blindboxes"]);
+    return;
+  }
+  if (path.startsWith("/api/v1/auctions")) {
+    deleteCatalogKeysByPrefixes(["/api/v1/auctions"]);
+    return;
+  }
+
+  // Auth, admin, wallet, seller, moderation, shop inventory, or cross-domain mutations
+  // clear all cached catalog entries so stock counts, listings, and balances stay 100% consistent.
+  getResponseCache.clear();
+  inFlightGetRequests.clear();
+}
+
+function awaitWithAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return promise;
+  if (signal.aborted) {
+    return Promise.reject(
+      signal.reason ?? new DOMException("The operation was aborted.", "AbortError")
+    );
+  }
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => {
+      reject(
+        signal.reason ?? new DOMException("The operation was aborted.", "AbortError")
+      );
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+    promise.then(
+      (value) => {
+        signal.removeEventListener("abort", onAbort);
+        resolve(value);
+      },
+      (err) => {
+        signal.removeEventListener("abort", onAbort);
+        reject(err);
+      }
+    );
+  });
 }
 
 function extractErrorMessage(payload: unknown, fallback: string): string {
@@ -182,19 +340,17 @@ function extractErrorMessage(payload: unknown, fallback: string): string {
   return fallback;
 }
 
-async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = "GET", token, body, query, signal, cache } = options;
-  const baseUrl = getApiBaseUrl();
-  const url = `${baseUrl}${path}${buildQueryString(query)}`;
-
-  const headers: Record<string, string> = {};
-  if (body !== undefined) {
-    headers["Content-Type"] = "application/json";
+async function executeFetch<T>(
+  url: string,
+  options: {
+    method: string;
+    headers: Record<string, string>;
+    body?: unknown;
+    signal?: AbortSignal;
+    cache?: RequestCache;
   }
-  if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
-  }
-
+): Promise<T> {
+  const { method, headers, body, signal, cache } = options;
   const response = await fetch(url, {
     method,
     headers,
@@ -209,7 +365,9 @@ async function apiRequest<T>(path: string, options: RequestOptions = {}): Promis
 
   const contentType = response.headers.get("content-type") || "";
   const isJson = contentType.includes("application/json");
-  const payload = isJson ? await response.json().catch(() => null) : await response.text().catch(() => null);
+  const payload = isJson
+    ? await response.json().catch(() => null)
+    : await response.text().catch(() => null);
 
   if (!response.ok) {
     const fallback = `Yêu cầu thất bại (${response.status})`;
@@ -221,6 +379,82 @@ async function apiRequest<T>(path: string, options: RequestOptions = {}): Promis
   }
 
   return payload as T;
+}
+
+async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const { method = "GET", token, body, query, signal, cache } = options;
+  const baseUrl = getApiBaseUrl();
+  const url = `${baseUrl}${path}${buildQueryString(query)}`;
+
+  const headers: Record<string, string> = {};
+  if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
+  }
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+
+  const isMutation = method !== "GET";
+  if (isMutation) {
+    // Invalidate immediately before & after mutation so no stale catalog data survives
+    invalidateCatalogCacheForMutation(path);
+    try {
+      return await executeFetch<T>(url, { method, headers, body, signal, cache });
+    } finally {
+      invalidateCatalogCacheForMutation(path);
+    }
+  }
+
+  if (!isPublicCatalogCacheable(path, method, token)) {
+    return executeFetch<T>(url, { method, headers, body, signal, cache });
+  }
+
+  const cacheKey = url;
+  const now = Date.now();
+  const cached = getResponseCache.get(cacheKey);
+
+  const launchSharedFetch = (): Promise<T> => {
+    const existing = inFlightGetRequests.get(cacheKey);
+    if (existing) {
+      return existing as Promise<T>;
+    }
+    const requestEpoch = catalogCacheEpoch;
+    // Do not bind shared in-flight request to a single caller's AbortSignal; each caller awaits via awaitWithAbort.
+    const sharedPromise = executeFetch<T>(url, {
+      method: "GET",
+      headers,
+      cache: cache ?? "no-store",
+    })
+      .then((data) => {
+        if (requestEpoch === catalogCacheEpoch) {
+          setCatalogCacheEntry(cacheKey, path, data);
+        }
+        return data;
+      })
+      .finally(() => {
+        if (inFlightGetRequests.get(cacheKey) === sharedPromise) {
+          inFlightGetRequests.delete(cacheKey);
+        }
+      });
+
+    inFlightGetRequests.set(cacheKey, sharedPromise);
+    return sharedPromise;
+  };
+
+  if (cached) {
+    const age = now - cached.storedAt;
+    if (age <= CATALOG_CACHE_TTL_MS) {
+      return cached.data as T;
+    }
+    if (age <= CATALOG_CACHE_STALE_MS) {
+      // Stale-while-revalidate: serve instantly and refresh silently in background
+      void launchSharedFetch().catch(() => undefined);
+      return cached.data as T;
+    }
+    getResponseCache.delete(cacheKey);
+  }
+
+  return awaitWithAbort(launchSharedFetch(), signal);
 }
 
 /* -------------------------------------------------------------------------- */

@@ -144,6 +144,7 @@ export function StarfieldNight() {
   const { theme, isTransitioning } = useTheme();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pausedRef = useRef(false);
+  const syncLoopRef = useRef<(() => void) | null>(null);
   const [activated, setActivated] = useState(false);
   const [visible, setVisible] = useState(false);
 
@@ -162,6 +163,11 @@ export function StarfieldNight() {
     }
   }, [theme, isTransitioning]);
 
+  // Wake or suspend the rAF loop whenever a theme transition starts/completes
+  useEffect(() => {
+    syncLoopRef.current?.();
+  }, [isTransitioning]);
+
   useEffect(() => {
     if (!activated) return;
     const canvas = canvasRef.current;
@@ -169,17 +175,26 @@ export function StarfieldNight() {
     const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return;
 
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const motionMql = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let reducedMotion = motionMql.matches;
     const sprites = getStarfieldSprites();
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    let isMobile = width < 768;
+    let isLowEnd = isMobile || (navigator.hardwareConcurrency || 4) <= 4;
+    let dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5);
 
     const stars: Star[] = [];
     const buildStars = () => {
       stars.length = 0;
-      const count = Math.min(150, Math.max(85, Math.floor((width * height) / 10200)));
+      const area = width * height;
+      const count = isMobile
+        ? Math.min(48, Math.max(28, Math.floor(area / 8500)))
+        : isLowEnd
+        ? Math.min(85, Math.max(55, Math.floor(area / 13500)))
+        : Math.min(140, Math.max(80, Math.floor(area / 10500)));
+
       // Deterministic pseudo-random distribution so star sky feels calm & balanced
       let seed = 24072026;
       const rand = () => {
@@ -201,34 +216,14 @@ export function StarfieldNight() {
       }
     };
 
-    const resize = () => {
-      width = window.innerWidth;
-      height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      canvas.width = Math.max(1, Math.floor(width * dpr));
-      canvas.height = Math.max(1, Math.floor(height * dpr));
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      buildStars();
-    };
-    resize();
-
-    let resizeRaf = 0;
-    const handleResize = () => {
-      if (resizeRaf) return;
-      resizeRaf = window.requestAnimationFrame(() => {
-        resizeRaf = 0;
-        resize();
-      });
-    };
-    window.addEventListener("resize", handleResize);
-
     let meteor: ShootingStar | null = null;
     let nextMeteorAt = 2.8;
     let elapsed = 0;
     let prev = performance.now();
+    let lastDrawAt = 0;
     let rafId = 0;
+    let inViewport = true;
+    let tabVisible = !document.hidden;
 
     const renderStars = (dt: number) => {
       elapsed += dt;
@@ -288,35 +283,112 @@ export function StarfieldNight() {
       ctx.globalAlpha = 1;
     };
 
-    const drawFrame = (now: number) => {
-      const dt = Math.min(Math.max((now - prev) / 1000, 0), 0.05);
-      prev = now;
-
-      // Skip all canvas work while tab is hidden or a theme transition canvas is flying
-      if (!document.hidden && !pausedRef.current) {
-        renderStars(dt);
+    const stopLoop = () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
       }
+    };
 
-      if (!reducedMotion) {
+    const drawFrame = (now: number) => {
+      if (!inViewport || !tabVisible || pausedRef.current || reducedMotion) {
+        rafId = 0;
+        return;
+      }
+      rafId = window.requestAnimationFrame(drawFrame);
+
+      // Throttle to ~30fps on mobile viewports while keeping desktop locked at 60fps
+      if (isMobile && now - lastDrawAt < 33) {
+        return;
+      }
+      lastDrawAt = now;
+
+      const dt = Math.min(Math.max((now - prev) / 1000, 0), 0.06);
+      prev = now;
+      renderStars(dt);
+    };
+
+    const syncLoop = () => {
+      if (!inViewport || !tabVisible || pausedRef.current || reducedMotion) {
+        stopLoop();
+        return;
+      }
+      if (!rafId) {
+        prev = performance.now();
+        lastDrawAt = 0;
         rafId = window.requestAnimationFrame(drawFrame);
       }
     };
 
-    // Draw initial sky frame then smoothly fade opacity-0 -> opacity-95
-    renderStars(0);
+    syncLoopRef.current = syncLoop;
+
+    const resize = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      isMobile = width < 768;
+      isLowEnd = isMobile || (navigator.hardwareConcurrency || 4) <= 4;
+      dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5);
+      canvas.width = Math.max(1, Math.floor(width * dpr));
+      canvas.height = Math.max(1, Math.floor(height * dpr));
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      buildStars();
+      renderStars(0);
+    };
+    resize();
+
+    let resizeRaf = 0;
+    const handleResize = () => {
+      if (resizeRaf) return;
+      resizeRaf = window.requestAnimationFrame(() => {
+        resizeRaf = 0;
+        resize();
+      });
+    };
+    window.addEventListener("resize", handleResize);
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        inViewport = entries[0]?.isIntersecting ?? true;
+        syncLoop();
+      },
+      { threshold: 0.01 }
+    );
+    io.observe(canvas);
+
+    const onVisibility = () => {
+      tabVisible = !document.hidden;
+      syncLoop();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    const onMotionChange = (e: MediaQueryListEvent) => {
+      reducedMotion = e.matches;
+      if (reducedMotion) {
+        meteor = null;
+        renderStars(0);
+      }
+      syncLoop();
+    };
+    motionMql.addEventListener("change", onMotionChange);
+
+    // Smoothly fade opacity-0 -> opacity-95 after initial sky frame painted in resize()
     const fadeRaf = window.requestAnimationFrame(() => {
       setVisible(true);
     });
 
-    if (!reducedMotion) {
-      rafId = window.requestAnimationFrame(drawFrame);
-    }
+    syncLoop();
 
     return () => {
+      syncLoopRef.current = null;
       window.cancelAnimationFrame(fadeRaf);
-      window.cancelAnimationFrame(rafId);
+      stopLoop();
       if (resizeRaf) window.cancelAnimationFrame(resizeRaf);
+      io.disconnect();
       window.removeEventListener("resize", handleResize);
+      document.removeEventListener("visibilitychange", onVisibility);
+      motionMql.removeEventListener("change", onMotionChange);
     };
   }, [activated]);
 

@@ -30,7 +30,7 @@ import { useCart } from "@/lib/cart";
 import { useLocale } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { FREE_SHIPPING_THRESHOLD, formatMoney } from "@/lib/format";
-import { BrandLockup, SmartPhoto } from "@/components/BrandMark";
+import { BrandLockup, BrandMark, SmartPhoto } from "@/components/BrandMark";
 import { BilingualRuntime } from "@/components/BilingualRuntime";
 import { StarfieldNight } from "@/components/StarfieldNight";
 
@@ -134,13 +134,27 @@ function SiteHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-ink/10 bg-surface/65 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="inline-flex min-h-11 items-center rounded-md">
-          <BrandLockup />
+    <header className="sticky top-0 z-30 border-b border-ink/10 bg-surface/72 backdrop-blur-md">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-1.5 px-2 min-[375px]:px-3 sm:h-16 sm:gap-3 sm:px-6 lg:gap-4 lg:px-8">
+        <Link
+          href="/"
+          aria-label="Hype2Hand"
+          className="inline-flex min-h-10 shrink-0 items-center rounded-md sm:min-h-11"
+        >
+          <span className="inline-flex items-center gap-1 min-[360px]:gap-1.5 sm:hidden">
+            <span className="shrink-0 [&_svg]:size-6 min-[360px]:[&_svg]:size-7">
+              <BrandMark size="sm" />
+            </span>
+            <span className="font-display text-[13px] min-[360px]:text-[14.5px] min-[390px]:text-base font-semibold tracking-tight whitespace-nowrap text-ink">
+              Hype<span className="text-rust">2</span>Hand
+            </span>
+          </span>
+          <span className="hidden sm:inline-flex">
+            <BrandLockup />
+          </span>
         </Link>
 
-        <nav aria-label={t("Điều hướng chính", "Primary navigation")} className="hidden items-center gap-1 lg:flex">
+        <nav aria-label={t("Điều hướng chính", "Primary navigation")} className="hidden items-center gap-0.5 lg:flex xl:gap-1">
           {NAV_ITEMS.map((item) => {
             const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
@@ -148,7 +162,7 @@ function SiteHeader() {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`h2h-nav-link inline-flex min-h-11 items-center rounded-md px-3 text-[15px] font-medium transition-colors ${
+                className={`h2h-nav-link inline-flex min-h-11 items-center rounded-md px-2 text-sm font-medium whitespace-nowrap transition-colors xl:px-3 xl:text-[15px] ${
                   active ? "text-rust" : "text-ink hover:text-rust"
                 }`}
               >
@@ -158,19 +172,19 @@ function SiteHeader() {
           })}
         </nav>
 
-        <div className="flex items-center gap-1.5">
-          {/* VI / EN Bilingual Segmented Switcher */}
+        <div className="flex shrink-0 items-center gap-[3px] min-[360px]:gap-1 sm:gap-1.5">
+          {/* VI / EN Bilingual Segmented Switcher (always visible & compact on 320px-430px) */}
           <div
             role="group"
             data-no-translate="true"
             aria-label={t("Chọn ngôn ngữ Tiếng Việt hoặc Tiếng Anh", "Switch language between Vietnamese and English")}
-            className="hidden h-10 items-center rounded-full border border-ink/15 bg-surface/85 p-0.5 text-xs font-semibold shadow-xs backdrop-blur-md sm:inline-flex"
+            className="inline-flex h-7 min-[360px]:h-8 items-center rounded-full border border-ink/15 bg-surface/85 p-0.5 text-xs font-semibold shadow-xs backdrop-blur-md sm:h-10"
           >
             <button
               type="button"
               onClick={() => setLocale("vi")}
               aria-pressed={locale === "vi"}
-              className={`h2h-btn inline-flex h-8 items-center rounded-full px-2.5 font-mono text-[11px] font-bold tracking-wide ${
+              className={`h2h-btn inline-flex h-6 min-[360px]:h-7 items-center rounded-full px-1 min-[360px]:px-1.5 font-mono text-[10px] font-bold tracking-wide sm:h-8 sm:px-2.5 sm:text-[11px] ${
                 locale === "vi"
                   ? "bg-ink text-paper shadow-xs"
                   : "text-muted hover:text-ink"
@@ -182,7 +196,7 @@ function SiteHeader() {
               type="button"
               onClick={() => setLocale("en")}
               aria-pressed={locale === "en"}
-              className={`h2h-btn inline-flex h-8 items-center rounded-full px-2.5 font-mono text-[11px] font-bold tracking-wide ${
+              className={`h2h-btn inline-flex h-6 min-[360px]:h-7 items-center rounded-full px-1 min-[360px]:px-1.5 font-mono text-[10px] font-bold tracking-wide sm:h-8 sm:px-2.5 sm:text-[11px] ${
                 locale === "en"
                   ? "bg-ink text-paper shadow-xs"
                   : "text-muted hover:text-ink"
@@ -208,16 +222,16 @@ function SiteHeader() {
                 ? t("Chế độ Sáng (Hoàng hôn Hologram)", "Light Mode (Sunset Hologram)")
                 : t("Chế độ Tối (Đêm sao Tím Xanh)", "Dark Mode (Starry Violet-Blue)")
             }
-            className={`h2h-btn relative grid size-10 place-items-center rounded-full border shadow-xs backdrop-blur-md ${
+            className={`h2h-btn relative grid size-7 min-[360px]:size-[30px] min-[390px]:size-8 shrink-0 place-items-center rounded-full border shadow-xs backdrop-blur-md sm:size-10 ${
               theme === "dark"
                 ? "border-indigo-300/35 bg-indigo-500/20 text-sky-200 hover:border-sky-300/60 hover:bg-indigo-500/30"
                 : "border-ink/15 bg-surface/85 text-ink hover:border-rust/45 hover:bg-sand"
             }`}
           >
             {theme === "dark" ? (
-              <Sun size={17} aria-hidden="true" className="text-amber-300" />
+              <Sun aria-hidden="true" className="size-3.5 min-[360px]:size-4 text-amber-300 sm:size-[17px]" />
             ) : (
-              <MoonStar size={17} aria-hidden="true" className="text-indigo-600" />
+              <MoonStar aria-hidden="true" className="size-3.5 min-[360px]:size-4 text-indigo-600 sm:size-[17px]" />
             )}
           </button>
 
@@ -226,15 +240,15 @@ function SiteHeader() {
             aria-label={searchOpen ? t("Đóng tìm kiếm", "Close search") : t("Tìm sản phẩm", "Search items")}
             aria-expanded={searchOpen}
             onClick={() => setSearchOpen((prev) => !prev)}
-            className="h2h-btn grid size-10 place-items-center rounded-lg border border-transparent text-ink hover:border-ink/15 hover:bg-sand"
+            className="h2h-btn grid size-7 min-[360px]:size-[30px] min-[390px]:size-8 shrink-0 place-items-center rounded-lg border border-transparent text-ink hover:border-ink/15 hover:bg-sand sm:size-10"
           >
-            <Search size={18} aria-hidden="true" />
+            <Search aria-hidden="true" className="size-3.5 min-[360px]:size-4 sm:size-[18px]" />
           </button>
 
           {token && walletBalance !== null && (
             <Link
               href="/account"
-              className="hidden min-h-11 items-center gap-2 rounded-lg border border-ink/12 bg-sand px-3 text-sm font-medium text-ink transition-colors hover:border-rust/40 sm:inline-flex"
+              className="hidden min-h-11 items-center gap-2 rounded-lg border border-ink/12 bg-sand px-3 text-sm font-medium text-ink transition-colors hover:border-rust/40 xl:inline-flex"
             >
               <Wallet size={16} aria-hidden="true" className="text-rust" />
               <span className="font-mono tabular-nums">{formatMoney(walletBalance)}</span>
@@ -248,28 +262,40 @@ function SiteHeader() {
 
           <button
             type="button"
-            aria-label={`Mở giỏ hàng, hiện có ${totalCount} sản phẩm`}
+            aria-label={t(
+              `Mở giỏ hàng, hiện có ${totalCount} sản phẩm`,
+              `Open cart, currently ${totalCount} items`
+            )}
             onClick={openDrawer}
-            className="h2h-btn relative inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-3 text-sm font-medium text-ink hover:border-rust/50"
+            className="h2h-btn relative inline-flex size-7 min-[360px]:size-[30px] min-[390px]:size-8 shrink-0 items-center justify-center rounded-lg border border-ink/15 bg-surface text-sm font-medium text-ink hover:border-rust/50 sm:h-11 sm:w-auto sm:min-w-11 sm:gap-1.5 sm:px-3"
           >
-            <ShoppingBag size={18} aria-hidden="true" />
-            <span className="font-mono tabular-nums">{totalCount}</span>
+            <ShoppingBag aria-hidden="true" className="size-3.5 min-[360px]:size-4 sm:size-[18px]" />
+            <span className="pointer-events-none absolute -top-1 -right-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-rust px-1 font-mono text-[9px] font-bold leading-none text-paper shadow-xs tabular-nums sm:static sm:h-auto sm:min-w-0 sm:bg-transparent sm:p-0 sm:text-sm sm:font-medium sm:text-ink sm:shadow-none">
+              {totalCount}
+            </span>
           </button>
 
           {token ? (
-            <details ref={detailsRef} className="relative">
+            <details ref={detailsRef} className="relative shrink-0">
               <summary
-                aria-label="Menu tài khoản"
-                className="grid size-11 list-none place-items-center rounded-lg border border-ink/15 bg-surface text-ink hover:border-rust/50 [&::-webkit-details-marker]:hidden"
+                aria-label={t("Menu tài khoản", "Account menu")}
+                className="grid size-7 min-[360px]:size-[30px] min-[390px]:size-8 list-none place-items-center rounded-lg border border-ink/15 bg-surface text-ink hover:border-rust/50 sm:size-11 [&::-webkit-details-marker]:hidden"
               >
-                <UserRound size={18} aria-hidden="true" />
+                <UserRound aria-hidden="true" className="size-3.5 min-[360px]:size-4 sm:size-[18px]" />
               </summary>
-              <div className="absolute right-0 z-40 mt-2 w-64 rounded-xl border border-ink/15 bg-surface p-2 text-sm shadow-xl">
+              <div className="absolute right-0 z-40 mt-2 w-64 max-w-[calc(100vw-1rem)] rounded-xl border border-ink/15 bg-surface p-2 text-sm shadow-xl">
                 <div className="border-b border-ink/10 px-3 py-2.5">
-                  <p className="font-medium text-ink">{user?.display_name ?? "Tài khoản H²H"}</p>
+                  <p className="truncate font-medium text-ink">{user?.display_name ?? "Tài khoản H²H"}</p>
                   <p className="mt-0.5 break-all text-[13px] text-muted">
                     {user?.email || user?.roles.join(", ")}
                   </p>
+                  {walletBalance !== null && (
+                    <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-md bg-sand px-2 py-0.5 font-mono text-xs font-semibold text-ink tabular-nums">
+                      <Wallet size={12} aria-hidden="true" className="text-rust" />
+                      {formatMoney(walletBalance)}
+                      {passes > 0 ? ` · ${passes} vé` : ""}
+                    </p>
+                  )}
                 </div>
                 <div className="mt-1 space-y-0.5">
                   <Link
@@ -305,26 +331,33 @@ function SiteHeader() {
             <button
               type="button"
               onClick={() => openAuth("login")}
-              className="h2h-btn hidden min-h-11 items-center justify-center rounded-lg bg-rust px-4 text-sm font-medium text-paper hover:bg-rust-hover sm:inline-flex"
+              aria-label={t("Đăng nhập", "Sign in")}
+              title={t("Đăng nhập", "Sign in")}
+              className="h2h-btn inline-flex size-7 min-[360px]:size-[30px] min-[390px]:size-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-rust text-sm font-medium text-paper hover:bg-rust-hover sm:h-11 sm:w-auto sm:px-4"
             >
-              Đăng nhập
+              <UserRound aria-hidden="true" className="size-3.5 min-[360px]:size-4 sm:hidden" />
+              <span className="hidden sm:inline">{t("Đăng nhập", "Sign in")}</span>
             </button>
           )}
 
           <button
             type="button"
-            aria-label={menuOpen ? "Đóng menu" : "Mở menu điều hướng"}
+            aria-label={menuOpen ? t("Đóng menu", "Close menu") : t("Mở menu điều hướng", "Open navigation menu")}
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((prev) => !prev)}
-            className="h2h-btn grid size-11 place-items-center rounded-lg border border-ink/15 text-ink lg:hidden"
+            className="h2h-btn grid size-7 min-[360px]:size-[30px] min-[390px]:size-8 shrink-0 place-items-center rounded-lg border border-ink/15 text-ink sm:size-11 lg:hidden"
           >
-            {menuOpen ? <X size={19} aria-hidden="true" /> : <Menu size={19} aria-hidden="true" />}
+            {menuOpen ? (
+              <X aria-hidden="true" className="size-4 sm:size-[19px]" />
+            ) : (
+              <Menu aria-hidden="true" className="size-4 sm:size-[19px]" />
+            )}
           </button>
         </div>
       </div>
 
       {searchOpen && (
-        <div className="border-t border-ink/10 bg-sand/70 px-4 py-3 sm:px-6 lg:px-8">
+        <div className="border-t border-ink/10 bg-sand/70 px-3 py-2.5 sm:px-6 sm:py-3 lg:px-8">
           <form
             onSubmit={submitSearch}
             className="mx-auto flex max-w-2xl items-center gap-2"
@@ -340,11 +373,11 @@ function SiteHeader() {
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               placeholder="Tìm áo khoác vintage, máy ảnh film, đồ sưu tầm…"
-              className="min-h-11 flex-1 rounded-lg border border-ink/20 bg-surface px-4 text-base text-ink"
+              className="min-h-10 min-w-0 flex-1 rounded-lg border border-ink/20 bg-surface px-3 text-sm text-ink sm:min-h-11 sm:px-4 sm:text-base"
             />
             <button
               type="submit"
-              className="h2h-btn inline-flex min-h-11 items-center justify-center rounded-lg bg-rust px-5 text-sm font-medium text-paper hover:bg-rust-hover"
+              className="h2h-btn inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-rust px-3.5 text-sm font-medium text-paper hover:bg-rust-hover sm:min-h-11 sm:px-5"
             >
               Tìm kiếm
             </button>
@@ -465,23 +498,23 @@ function CartDrawer() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="cart-drawer-title"
-        className="flex h-full w-full max-w-md flex-col bg-paper text-ink shadow-2xl"
+        className="flex h-full w-full max-w-[100vw] flex-col bg-paper text-ink shadow-2xl sm:max-w-md"
       >
-        <div className="flex items-center justify-between border-b border-ink/12 px-5 py-4">
-          <h2 id="cart-drawer-title" className="text-xl font-semibold">
+        <div className="flex items-center justify-between border-b border-ink/12 px-4 py-3.5 sm:px-5 sm:py-4">
+          <h2 id="cart-drawer-title" className="text-lg font-semibold sm:text-xl">
             Giỏ hàng của bạn
           </h2>
           <button
             type="button"
             aria-label="Đóng giỏ hàng"
             onClick={closeDrawer}
-            className="h2h-btn grid size-11 place-items-center rounded-lg border border-ink/15 hover:bg-sand"
+            className="h2h-btn grid size-10 place-items-center rounded-lg border border-ink/15 hover:bg-sand sm:size-11"
           >
             <X size={18} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-5 py-4">
+        <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-5">
           {items.length === 0 ? (
             <div className="py-12 text-center">
               <ShoppingBag className="mx-auto size-10 text-muted" aria-hidden="true" />
@@ -615,12 +648,12 @@ function CartDrawer() {
 
 function SiteFooter() {
   return (
-    <footer className="h2h-obsidian mt-16 border-t border-ink/12 bg-ink text-paper">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
-          <div>
+    <footer className="h2h-obsidian mt-12 border-t border-ink/12 bg-ink text-paper sm:mt-16">
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
+        <div className="grid gap-8 md:grid-cols-[1.4fr_1fr_1fr] md:gap-10">
+          <div className="min-w-0">
             <BrandLockup inverted />
-            <p className="mt-4 max-w-md text-base leading-relaxed text-paper/80">
+            <p className="mt-3.5 max-w-md text-sm leading-relaxed text-paper/80 sm:mt-4 sm:text-base">
               Nền tảng đồ cũ kiểm định kết hợp Blindbox B2C tuyển chọn và sàn đấu giá C2C minh bạch với bảo vệ thanh toán Escrow 48 giờ.
             </p>
           </div>
@@ -673,8 +706,8 @@ function SiteFooter() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-paper/15 pt-6 text-sm text-paper/70">
-          <p>© 2026 Hype2Hand · Đống Đa, Hà Nội · Liên hệ hỗ trợ: support@hype2hand.example</p>
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-paper/15 pt-5 text-xs text-paper/70 sm:mt-10 sm:gap-4 sm:pt-6 sm:text-sm">
+          <p className="break-words">© 2026 Hype2Hand · Đống Đa, Hà Nội · Liên hệ hỗ trợ: support@hype2hand.example</p>
           <p>Tuân thủ Nghị định 117/2025/NĐ-CP và Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15.</p>
         </div>
       </div>
@@ -704,12 +737,12 @@ function MobileBottomNav() {
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[13px] font-medium ${
+            className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 text-[11px] min-[360px]:text-xs font-medium leading-tight whitespace-nowrap ${
               active ? "text-rust" : "text-ink"
             }`}
           >
-            <Icon size={19} aria-hidden="true" />
-            <span>{label}</span>
+            <Icon size={18} aria-hidden="true" />
+            <span className="max-w-full truncate">{label}</span>
           </Link>
         );
       })}

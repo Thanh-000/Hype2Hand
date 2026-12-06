@@ -12,8 +12,8 @@ export const metadata: Metadata = {
 
 export default function JournalPage() {
   return (
-    <div className="pt-8 pb-6">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div className="pt-5 pb-4 sm:pt-8 sm:pb-6">
+      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
         <Breadcrumbs items={[{ label: "Trang chủ", href: "/" }, { label: "Tạp chí H²H" }]} />
       </div>
       <JournalSection headingLevel="h1" />

@@ -103,17 +103,38 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const isLowEndOrMobile =
+      window.innerWidth < 768 || (navigator.hardwareConcurrency || 4) <= 4;
     let warmTimer = 0;
-    if (!reducedMotion && !gpuPipelineWarmed) {
-      warmTimer = window.setTimeout(() => {
+    let idleId = 0;
+
+    // Defer offscreen sprite + GPU warmup to idle on desktop only; skip eager startup warmup on mobile/low-end
+    if (!reducedMotion && !isLowEndOrMobile && !gpuPipelineWarmed) {
+      const runWarmup = () => {
+        if (document.hidden || gpuPipelineWarmed) return;
         getSpritePack("to-dark");
         getSpritePack("to-light");
         setWarmupActive(true);
-      }, 550);
+      };
+      const ric = (
+        window as Window & {
+          requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+          cancelIdleCallback?: (id: number) => void;
+        }
+      ).requestIdleCallback;
+      if (typeof ric === "function") {
+        idleId = ric(runWarmup, { timeout: 2200 });
+      } else {
+        warmTimer = window.setTimeout(runWarmup, 1800);
+      }
     }
 
     return () => {
       if (warmTimer) window.clearTimeout(warmTimer);
+      const cic = (
+        window as Window & { cancelIdleCallback?: (id: number) => void }
+      ).cancelIdleCallback;
+      if (idleId && typeof cic === "function") cic(idleId);
       clearSwapCleanup();
       if (typeof document !== "undefined") {
         document.documentElement.classList.remove(
@@ -774,12 +795,14 @@ function StarlightTransitionCanvas({
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    let isMobile = width < 768;
+    let dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5);
 
     const resize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      isMobile = width < 768;
+      dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5);
       canvas.width = Math.max(1, Math.floor(width * dpr));
       canvas.height = Math.max(1, Math.floor(height * dpr));
       canvas.style.width = `${width}px`;
@@ -791,7 +814,30 @@ function StarlightTransitionCanvas({
 
     let startTime = -1;
     let swapped = false;
+    let finished = false;
     let rafId = 0;
+
+    const finishImmediately = () => {
+      if (finished) return;
+      finished = true;
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      if (!swapped) {
+        swapped = true;
+        onSwapRef.current(direction);
+      }
+      onCompleteRef.current();
+    };
+
+    // If tab backgrounds mid-transition, finish cleanly without spinning background rAF
+    const onVisibility = () => {
+      if (document.hidden) {
+        finishImmediately();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
 
     const drawSideComet = (
       xPos: number,
@@ -862,7 +908,8 @@ function StarlightTransitionCanvas({
         // Subtle painted stars inside the midnight curtain using analytical parabola bound (zero clip!)
         if (isDark) {
           const domeDelta = sideY - apexY;
-          for (let i = 0; i < CURTAIN_STARS.length; i++) {
+          const starStep = isMobile ? 2 : 1;
+          for (let i = 0; i < CURTAIN_STARS.length; i += starStep) {
             const st = CURTAIN_STARS[i];
             const sy = st.yFrac * height;
             const u = 2 * st.xFrac - 1;
@@ -918,8 +965,14 @@ function StarlightTransitionCanvas({
         }
       }
 
-      // 4) 28 Delicate Glowing Stardust Embers Rising & Gently Shimmering Out
-      const emberCount = isDark ? STARDUST_EMBERS.length : 20;
+      // 4) Delicate Glowing Stardust Embers Rising & Gently Shimmering Out
+      const emberCount = isMobile
+        ? isDark
+          ? 14
+          : 10
+        : isDark
+        ? STARDUST_EMBERS.length
+        : 20;
       for (let i = 0; i < emberCount; i++) {
         const e = STARDUST_EMBERS[i];
         const localP = clamp01((progress - e.delay) / (1 - e.delay));
@@ -953,22 +1006,24 @@ function StarlightTransitionCanvas({
         onSwapRef.current(direction);
       }
 
-      if (progress < 1) {
+      if (progress < 1 && !finished) {
         rafId = window.requestAnimationFrame(drawFrame);
       } else {
-        if (!swapped) {
-          swapped = true;
-          onSwapRef.current(direction);
-        }
-        onCompleteRef.current();
+        finishImmediately();
       }
     };
 
-    rafId = window.requestAnimationFrame(drawFrame);
+    if (document.hidden) {
+      finishImmediately();
+    } else {
+      rafId = window.requestAnimationFrame(drawFrame);
+    }
 
     return () => {
+      finished = true;
       window.cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [direction]);
 

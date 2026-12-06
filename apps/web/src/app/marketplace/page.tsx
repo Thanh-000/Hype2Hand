@@ -326,32 +326,32 @@ function MarketplaceContent() {
   const activeModalPhoto = modalImages[activeImageIdx] ?? modalImages[0] ?? "";
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-3 py-5 sm:px-6 sm:py-8 lg:px-8">
       <Breadcrumbs items={[{ label: "Trang chủ", href: "/" }, { label: "Sàn đồ cũ" }]} />
 
       {/* Editorial Marketplace Header + Compact Trust Proof Pills */}
-      <header className="flex flex-wrap items-end justify-between gap-6">
-        <div className="max-w-2xl">
-          <p className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold tracking-wider text-rust uppercase">
+      <header className="flex flex-wrap items-end justify-between gap-4 sm:gap-6">
+        <div className="min-w-0 max-w-2xl">
+          <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold tracking-wider text-rust uppercase sm:text-xs">
             <Sparkles size={13} aria-hidden="true" /> Hype2Hand Verified Re-Commerce
           </p>
-          <h1 className="mt-1.5 font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+          <h1 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-ink sm:text-4xl">
             Sàn đồ cũ đã kiểm định
           </h1>
-          <p className="mt-2 text-base text-muted">
+          <p className="mt-1.5 text-sm text-muted sm:mt-2 sm:text-base">
             Chọn đúng món độc bản với tồn kho thực tế, ảnh soi khuyết điểm cận cảnh và đánh giá khóa riêng cho người đã mua.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-ink">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-paper/80 bg-surface/80 px-3 py-1.5 backdrop-blur-md">
-            <ShieldCheck size={14} aria-hidden="true" className="text-verified" /> 12 bước QR
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-ink sm:gap-2 sm:text-xs">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-paper/80 bg-surface/80 px-2.5 py-1 backdrop-blur-md sm:px-3 sm:py-1.5">
+            <ShieldCheck size={13} aria-hidden="true" className="text-verified" /> 12 bước QR
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-paper/80 bg-surface/80 px-3 py-1.5 backdrop-blur-md">
-            <CheckCircle2 size={14} aria-hidden="true" className="text-rust" /> Escrow 48h
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-paper/80 bg-surface/80 px-2.5 py-1 backdrop-blur-md sm:px-3 sm:py-1.5">
+            <CheckCircle2 size={13} aria-hidden="true" className="text-rust" /> Escrow 48h
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-paper/80 bg-surface/80 px-3 py-1.5 backdrop-blur-md">
-            <Truck size={14} aria-hidden="true" className="text-ink" /> Freeship &gt; 500k
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-paper/80 bg-surface/80 px-2.5 py-1 backdrop-blur-md sm:px-3 sm:py-1.5">
+            <Truck size={13} aria-hidden="true" className="text-ink" /> Freeship &gt; 500k
           </span>
         </div>
       </header>
@@ -359,27 +359,27 @@ function MarketplaceContent() {
       {/* Unified Frosted-Glass Command, Category & Filter Dock (overflow-visible for crisp GlassSelect popover!) */}
       <section
         aria-label="Tìm kiếm và lọc sản phẩm sàn đồ cũ"
-        className="relative z-20 mt-6 rounded-2xl border border-paper/85 bg-surface/84 shadow-[0_18px_44px_-22px_rgba(45,49,66,0.24)] backdrop-blur-md"
+        className="relative z-20 mt-5 rounded-2xl border border-paper/85 bg-surface/84 shadow-[0_18px_44px_-22px_rgba(45,49,66,0.24)] backdrop-blur-md sm:mt-6"
       >
         {/* Row 1: Integrated Search + Custom GlassSelect Sort + Clean Filter Drawer Toggle */}
-        <div className="flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+        <div className="flex flex-col gap-2.5 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-4 sm:py-3.5">
           <form
             onSubmit={(e) => {
               e.preventDefault();
               setOffset(0);
               setAppliedSearch(searchInput.trim());
             }}
-            className="flex flex-1 items-center gap-2"
+            className="flex min-w-0 flex-1 items-center gap-2"
             role="search"
           >
             <label htmlFor="market-search" className="sr-only">
               Tìm sản phẩm trên sàn đồ cũ
             </label>
-            <div className="relative flex-1">
+            <div className="relative min-w-0 flex-1">
               <Search
-                size={16}
+                size={15}
                 aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"
+                className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted sm:left-3.5"
               />
               <input
                 id="market-search"
@@ -387,23 +387,24 @@ function MarketplaceContent() {
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Tìm áo khoác vintage, máy ảnh film, gốm sứ, đồng hồ cổ…"
-                className="min-h-10 w-full rounded-xl border border-ink/12 bg-paper/90 py-2 pr-3 pl-10 text-sm text-ink placeholder:text-muted/75 focus:border-rust/50 focus:bg-surface"
+                className="min-h-10 w-full min-w-0 rounded-xl border border-ink/12 bg-paper/90 py-2 pr-3 pl-9 text-sm text-ink placeholder:text-muted/75 focus:border-rust/50 focus:bg-surface sm:pl-10"
               />
             </div>
             <button
               type="submit"
-              className="h2h-btn min-h-10 rounded-xl bg-rust px-4 text-sm font-semibold text-paper shadow-xs hover:bg-rust-hover"
+              className="h2h-btn min-h-10 shrink-0 rounded-xl bg-rust px-3.5 text-xs font-semibold text-paper shadow-xs hover:bg-rust-hover sm:px-4 sm:text-sm"
             >
               Tìm kiếm
             </button>
           </form>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
             <GlassSelect
               value={sort}
               options={SORT_OPTIONS}
               prefixLabel="Sắp xếp:"
               ariaLabel="Sắp xếp sản phẩm"
+              align="left"
               onChange={(nextSort) => {
                 setOffset(0);
                 setSort(nextSort);
@@ -414,7 +415,7 @@ function MarketplaceContent() {
               type="button"
               aria-expanded={filtersOpen}
               onClick={() => setFiltersOpen((prev) => !prev)}
-              className={`h2h-btn inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3.5 text-sm font-medium ${
+              className={`h2h-btn inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium sm:px-3.5 sm:text-sm ${
                 filtersOpen || activeFacetCount > 0
                   ? "border-ink bg-ink text-paper shadow-xs"
                   : "border-ink/12 bg-paper/85 text-ink hover:border-ink/25 hover:bg-surface"
@@ -547,9 +548,9 @@ function MarketplaceContent() {
 
         {/* Collapsible Progressive Filter Panel (calm unified monochrome ink pills — zero rainbow clutter!) */}
         {filtersOpen && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-b-2xl border-t border-ink/8 bg-surface/78 px-4 py-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-b-2xl border-t border-ink/8 bg-surface/78 px-3 py-3 text-xs sm:gap-3 sm:px-4">
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center gap-1 rounded-xl border border-ink/10 bg-paper/85 p-1">
+              <div className="flex flex-wrap items-center gap-1 rounded-xl border border-ink/10 bg-paper/85 p-1">
                 {(
                   [
                     ["all", "Mọi tình trạng"],
@@ -562,7 +563,7 @@ function MarketplaceContent() {
                     type="button"
                     aria-pressed={condFilter === key}
                     onClick={() => setCondFilter(key)}
-                    className={`min-h-8 rounded-lg px-3 font-medium transition-colors ${
+                    className={`min-h-8 rounded-lg px-2.5 text-[11px] font-medium transition-colors sm:px-3 sm:text-xs ${
                       condFilter === key
                         ? "bg-ink text-paper shadow-xs"
                         : "text-muted hover:text-ink"
@@ -573,7 +574,7 @@ function MarketplaceContent() {
                 ))}
               </div>
 
-              <div className="inline-flex items-center gap-1 rounded-xl border border-ink/10 bg-paper/85 p-1">
+              <div className="flex flex-wrap items-center gap-1 rounded-xl border border-ink/10 bg-paper/85 p-1">
                 {(
                   [
                     ["all", "Mọi giá"],
@@ -587,7 +588,7 @@ function MarketplaceContent() {
                     type="button"
                     aria-pressed={priceFilter === key}
                     onClick={() => setPriceFilter(key)}
-                    className={`min-h-8 rounded-lg px-3 font-mono font-medium transition-colors ${
+                    className={`min-h-8 rounded-lg px-2.5 font-mono text-[11px] font-medium transition-colors sm:px-3 sm:text-xs ${
                       priceFilter === key
                         ? "bg-ink text-paper shadow-xs"
                         : "text-muted hover:text-ink"
@@ -648,14 +649,10 @@ function MarketplaceContent() {
 
       {/* Product Grid */}
       {loading ? (
-        <div className="mt-5 grid gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4" aria-busy="true">
-          {Array.from({ length: 8 }).map((_, idx) => (
-            <div key={idx} className="h-80 animate-pulse rounded-2xl bg-surface/65" />
-          ))}
-        </div>
+        <MarketplaceCardSkeletonGrid />
       ) : visibleProducts.length === 0 ? (
-        <div className="mt-6 rounded-2xl border border-paper/80 bg-surface/85 p-10 text-center backdrop-blur-md">
-          <p className="font-display text-lg font-bold text-ink">
+        <div className="mt-6 rounded-2xl border border-paper/80 bg-surface/85 p-8 text-center backdrop-blur-md sm:p-10">
+          <p className="font-display text-base font-bold text-ink sm:text-lg">
             Không tìm thấy sản phẩm khớp bộ lọc hiện tại.
           </p>
           <p className="mt-1 text-sm text-muted">
@@ -670,14 +667,14 @@ function MarketplaceContent() {
           </button>
         </div>
       ) : (
-        <div className="mt-5 grid gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+        <div className="mt-5 grid grid-cols-2 gap-2.5 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
           {visibleProducts.map((item) => {
             const upcycled = isUpcycledCond(item.condition);
             const { short } = getCategoryMeta(item.group);
             return (
               <article
                 key={item.id}
-                className="group h2h-card relative flex flex-col overflow-hidden rounded-2xl border border-paper/80 bg-surface/86 shadow-xs backdrop-blur-md"
+                className="group h2h-card relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-paper/80 bg-surface/86 shadow-xs backdrop-blur-md sm:rounded-2xl"
               >
                 {/* Visual Photo Stage */}
                 <div className="relative">
@@ -691,14 +688,14 @@ function MarketplaceContent() {
                       src={item.image}
                       alt={item.title}
                       ratio="aspect-[4/3]"
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                      sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                       zoomOnHover
                     />
                   </button>
 
                   {/* Top-Left Condition Pill */}
                   <span
-                    className={`pointer-events-none absolute top-2.5 left-2.5 inline-flex items-center rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold shadow-xs backdrop-blur-md ${
+                    className={`pointer-events-none absolute top-1.5 left-1.5 inline-flex max-w-[66%] items-center truncate rounded-full px-1.5 py-0.5 font-mono text-[10px] font-semibold shadow-xs backdrop-blur-md sm:top-2.5 sm:left-2.5 sm:max-w-none sm:px-2.5 sm:text-[11px] ${
                       upcycled
                         ? "bg-verified/92 text-paper"
                         : "bg-ink/82 text-paper"
@@ -709,20 +706,20 @@ function MarketplaceContent() {
 
                   {/* Top-Right Rating or Verified Badge */}
                   {item.reviewCount > 0 ? (
-                    <span className="pointer-events-none absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-paper/92 px-2 py-0.5 font-mono text-[11px] font-bold text-ink shadow-xs backdrop-blur-sm">
-                      <Star size={11} aria-hidden="true" className="fill-rust text-rust" />
+                    <span className="pointer-events-none absolute top-1.5 right-1.5 inline-flex items-center gap-0.5 rounded-full bg-paper/92 px-1.5 py-0.5 font-mono text-[10px] font-bold text-ink shadow-xs backdrop-blur-sm sm:top-2.5 sm:right-2.5 sm:gap-1 sm:px-2 sm:text-[11px]">
+                      <Star size={10} aria-hidden="true" className="fill-rust text-rust sm:size-[11px]" />
                       {item.ratingAverage.toFixed(1)}
                     </span>
                   ) : (
-                    <span className="pointer-events-none absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-verified-soft/92 px-2 py-0.5 text-[11px] font-semibold text-verified-ink backdrop-blur-sm">
-                      <ShieldCheck size={11} aria-hidden="true" /> QR
+                    <span className="pointer-events-none absolute top-1.5 right-1.5 inline-flex items-center gap-0.5 rounded-full bg-verified-soft/92 px-1.5 py-0.5 text-[10px] font-semibold text-verified-ink backdrop-blur-sm sm:top-2.5 sm:right-2.5 sm:gap-1 sm:px-2 sm:text-[11px]">
+                      <ShieldCheck size={10} aria-hidden="true" className="sm:size-[11px]" /> QR
                     </span>
                   )}
 
                   {/* Multi-image indicator bottom-left */}
                   {item.images.length > 1 && (
-                    <span className="pointer-events-none absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-black/58 px-2 py-0.5 font-mono text-[10px] font-medium text-paper backdrop-blur-xs">
-                      <Images size={10} aria-hidden="true" /> {item.images.length}
+                    <span className="pointer-events-none absolute bottom-1.5 left-1.5 inline-flex items-center gap-0.5 rounded-full bg-black/58 px-1.5 py-0.5 font-mono text-[9px] font-medium text-paper backdrop-blur-xs sm:bottom-2.5 sm:left-2.5 sm:gap-1 sm:px-2 sm:text-[10px]">
+                      <Images size={9} aria-hidden="true" className="sm:size-[10px]" /> {item.images.length}
                     </span>
                   )}
 
@@ -732,9 +729,9 @@ function MarketplaceContent() {
                       type="button"
                       onClick={() => handleAdd(item, false, true)}
                       aria-label={`Thêm nhanh ${item.title} vào giỏ hàng`}
-                      className="h2h-btn absolute right-2.5 bottom-2.5 inline-flex min-h-8 items-center gap-1 rounded-full border border-paper/60 bg-ink/86 px-2.5 text-[11px] font-semibold text-paper shadow-md backdrop-blur-md hover:bg-rust"
+                      className="h2h-btn absolute right-1.5 bottom-1.5 inline-flex min-h-7 items-center gap-0.5 rounded-full border border-paper/60 bg-ink/86 px-2 text-[10px] font-semibold text-paper shadow-md backdrop-blur-md hover:bg-rust sm:right-2.5 sm:bottom-2.5 sm:min-h-8 sm:gap-1 sm:px-2.5 sm:text-[11px]"
                     >
-                      <Plus size={12} aria-hidden="true" /> Giỏ
+                      <Plus size={11} aria-hidden="true" className="sm:size-3" /> Giỏ
                     </button>
                   )}
                 </div>
@@ -743,26 +740,26 @@ function MarketplaceContent() {
                 <button
                   type="button"
                   onClick={(e) => openProductModal(item, e.currentTarget)}
-                  className="flex flex-1 flex-col p-4 text-left"
+                  className="flex min-w-0 flex-1 flex-col p-2.5 text-left sm:p-4"
                 >
-                  <span className="font-mono text-[11px] font-medium text-muted uppercase">
+                  <span className="truncate font-mono text-[10px] font-medium text-muted uppercase sm:text-[11px]">
                     {short}
                   </span>
-                  <h2 className="mt-1 line-clamp-2 font-display text-[15px] font-bold leading-snug text-ink transition-colors group-hover:text-rust">
+                  <h2 className="mt-0.5 line-clamp-2 font-display text-[13px] font-bold leading-snug text-ink transition-colors group-hover:text-rust sm:mt-1 sm:text-[15px]">
                     {item.title}
                   </h2>
 
-                  <div className="mt-auto flex items-baseline justify-between gap-2 pt-3">
-                    <span className="font-mono text-base font-bold text-rust tabular-nums">
+                  <div className="mt-auto flex flex-wrap items-baseline justify-between gap-1 pt-2 sm:gap-2 sm:pt-3">
+                    <span className="font-mono text-[13px] font-bold text-rust tabular-nums sm:text-base">
                       {formatMoney(item.price)}
                     </span>
                     <span
-                      className={`inline-flex items-center gap-1 text-xs font-medium ${
+                      className={`inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-medium sm:text-xs ${
                         item.stock > 0 ? "text-verified-ink" : "text-danger"
                       }`}
                     >
                       <span
-                        className={`size-1.5 rounded-full ${
+                        className={`size-1.5 shrink-0 rounded-full ${
                           item.stock > 0 ? "bg-verified" : "bg-danger"
                         }`}
                         aria-hidden="true"
@@ -806,7 +803,7 @@ function MarketplaceContent() {
       {selected && (
         <div
           role="presentation"
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-ink/60 p-3 backdrop-blur-sm sm:p-6"
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-ink/60 p-2 backdrop-blur-sm sm:p-6"
           onClick={(e) => {
             if (e.target === e.currentTarget) closeProductModal();
           }}
@@ -815,14 +812,14 @@ function MarketplaceContent() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="product-modal-title"
-            className="flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-paper/45 bg-paper text-ink shadow-2xl"
+            className="flex max-h-[92dvh] w-full max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-2xl border border-paper/45 bg-paper text-ink shadow-2xl sm:max-w-5xl sm:rounded-3xl"
           >
             {/* Top Header */}
-            <div className="flex items-center justify-between gap-3 border-b border-ink/10 bg-surface/90 px-5 py-3.5 backdrop-blur-md">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-                <span className="rounded-full bg-rust/12 px-3 py-1 text-rust">{selected.group}</span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-verified-soft px-2.5 py-1 text-verified-ink">
-                  <ShieldCheck size={13} aria-hidden="true" /> HypeVerified 12 bước
+            <div className="flex items-center justify-between gap-2 border-b border-ink/10 bg-surface/90 px-4 py-3 backdrop-blur-md sm:gap-3 sm:px-5 sm:py-3.5">
+              <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11px] font-semibold sm:gap-2 sm:text-xs">
+                <span className="truncate rounded-full bg-rust/12 px-2.5 py-0.5 text-rust sm:px-3 sm:py-1">{selected.group}</span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-verified-soft px-2 py-0.5 text-verified-ink sm:px-2.5 sm:py-1">
+                  <ShieldCheck size={12} aria-hidden="true" /> HypeVerified 12 bước
                 </span>
               </div>
               <button
@@ -830,16 +827,16 @@ function MarketplaceContent() {
                 type="button"
                 aria-label="Đóng chi tiết sản phẩm"
                 onClick={closeProductModal}
-                className="h2h-btn grid size-10 place-items-center rounded-full border border-ink/15 bg-paper text-ink hover:bg-sand"
+                className="h2h-btn grid size-9 shrink-0 place-items-center rounded-full border border-ink/15 bg-paper text-ink hover:bg-sand sm:size-10"
               >
                 <X size={18} aria-hidden="true" />
               </button>
             </div>
 
             {/* Split Body */}
-            <div className="grid flex-1 overflow-y-auto lg:grid-cols-[1.02fr_0.98fr]">
+            <div className="grid flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-[1.02fr_0.98fr]">
               {/* Left Column: Interactive Multi-Photo Gallery + Trust Strip */}
-              <div className="border-b border-ink/10 bg-surface/65 p-5 sm:p-6 lg:border-r lg:border-b-0">
+              <div className="min-w-0 border-b border-ink/10 bg-surface/65 p-4 sm:p-6 lg:border-r lg:border-b-0">
                 <div className="relative overflow-hidden rounded-2xl border border-ink/10 bg-sand shadow-sm">
                   <SmartPhoto
                     src={activeModalPhoto}
@@ -867,32 +864,38 @@ function MarketplaceContent() {
                         onClick={() => setActiveImageIdx(idx)}
                         aria-label={`Xem ảnh ${idx + 1}`}
                         aria-pressed={activeImageIdx === idx}
-                        className={`size-16 shrink-0 overflow-hidden rounded-xl border-2 transition-all ${
+                        className={`size-14 shrink-0 overflow-hidden rounded-xl border-2 transition-all sm:size-16 ${
                           activeImageIdx === idx
                             ? "border-rust shadow-sm"
                             : "border-transparent opacity-70 hover:opacity-100"
                         }`}
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={src} alt="" className="h-full w-full object-cover" />
+                        <img
+                          src={src}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-cover"
+                        />
                       </button>
                     ))}
                   </div>
                 )}
 
                 {/* 3-Tile Trust Strip */}
-                <dl className="mt-4 grid grid-cols-3 gap-2 text-xs">
-                  <div className="rounded-xl border border-ink/10 bg-paper p-3">
-                    <dt className="text-muted">Tình trạng</dt>
-                    <dd className="mt-0.5 font-mono font-bold text-ink">{selected.condition}</dd>
+                <dl className="mt-4 grid grid-cols-3 gap-1.5 text-[11px] sm:gap-2 sm:text-xs">
+                  <div className="min-w-0 rounded-xl border border-ink/10 bg-paper p-2 sm:p-3">
+                    <dt className="truncate text-muted">Tình trạng</dt>
+                    <dd className="mt-0.5 truncate font-mono font-bold text-ink">{selected.condition}</dd>
                   </div>
-                  <div className="rounded-xl border border-verified/20 bg-verified-soft/75 p-3">
-                    <dt className="text-verified-ink/80">Bảo vệ tiền</dt>
-                    <dd className="mt-0.5 font-mono font-bold text-verified-ink">Escrow 48h</dd>
+                  <div className="min-w-0 rounded-xl border border-verified/20 bg-verified-soft/75 p-2 sm:p-3">
+                    <dt className="truncate text-verified-ink/80">Bảo vệ tiền</dt>
+                    <dd className="mt-0.5 truncate font-mono font-bold text-verified-ink">Escrow 48h</dd>
                   </div>
-                  <div className="rounded-xl border border-ink/10 bg-paper p-3">
-                    <dt className="text-muted">Vận chuyển</dt>
-                    <dd className="mt-0.5 font-mono font-bold text-ink">
+                  <div className="min-w-0 rounded-xl border border-ink/10 bg-paper p-2 sm:p-3">
+                    <dt className="truncate text-muted">Vận chuyển</dt>
+                    <dd className="mt-0.5 truncate font-mono font-bold text-ink">
                       {selected.price > FREE_SHIPPING_THRESHOLD
                         ? "Miễn phí"
                         : formatMoney(STANDARD_SHIPPING_FEE)}
@@ -902,17 +905,17 @@ function MarketplaceContent() {
               </div>
 
               {/* Right Column: Price + Tabbed Details/Reviews + Buy Controls */}
-              <div className="flex flex-col p-5 sm:p-6">
+              <div className="flex min-w-0 flex-col p-4 sm:p-6">
                 <div>
                   <h2
                     id="product-modal-title"
-                    className="font-display text-2xl font-bold leading-snug text-ink"
+                    className="font-display text-xl font-bold leading-snug text-ink sm:text-2xl"
                   >
                     {selected.title}
                   </h2>
 
-                  <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-2">
-                    <p className="font-mono text-3xl font-bold text-rust tabular-nums">
+                  <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2 sm:mt-2.5">
+                    <p className="font-mono text-2xl font-bold text-rust tabular-nums sm:text-3xl">
                       {formatMoney(selected.price)}
                     </p>
                     <span
@@ -1076,12 +1079,12 @@ function MarketplaceContent() {
                 </div>
 
                 {/* Bottom Action Buttons */}
-                <div className="mt-5 flex flex-wrap gap-2.5 border-t border-ink/10 pt-4">
+                <div className="mt-5 flex flex-col gap-2 border-t border-ink/10 pt-4 sm:flex-row sm:flex-wrap sm:gap-2.5">
                   <button
                     type="button"
                     disabled={selected.stock <= 0}
                     onClick={() => handleAdd(selected, true)}
-                    className="h2h-btn inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-rust px-5 text-sm font-semibold text-paper shadow-md hover:bg-rust-hover disabled:opacity-50"
+                    className="h2h-btn inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-rust px-5 text-sm font-semibold text-paper shadow-md hover:bg-rust-hover disabled:opacity-50 sm:min-h-12 sm:w-auto sm:flex-1"
                   >
                     Mua ngay <ArrowRight size={16} aria-hidden="true" />
                   </button>
@@ -1089,7 +1092,7 @@ function MarketplaceContent() {
                     type="button"
                     disabled={selected.stock <= 0}
                     onClick={() => handleAdd(selected, false)}
-                    className="h2h-btn inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-ink/22 bg-surface px-5 text-sm font-semibold text-ink hover:bg-sand disabled:opacity-50"
+                    className="h2h-btn inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-ink/22 bg-surface px-5 text-sm font-semibold text-ink hover:bg-sand disabled:opacity-50 sm:min-h-12 sm:w-auto"
                   >
                     <ShoppingBag size={16} aria-hidden="true" /> Thêm vào giỏ
                   </button>
@@ -1107,13 +1110,13 @@ function MarketplaceContent() {
           onClick={(e) => {
             if (e.target === e.currentTarget) setZoomedSrc(null);
           }}
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/85 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/85 p-3 backdrop-blur-sm sm:p-4"
         >
           <div
             role="dialog"
             aria-modal="true"
             aria-label={`Ảnh phóng to ${selected.title}`}
-            className="relative max-h-[90dvh] max-w-4xl overflow-hidden rounded-2xl border border-paper/25 bg-ink shadow-2xl"
+            className="relative max-h-[90dvh] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl border border-paper/25 bg-ink shadow-2xl sm:max-w-4xl"
           >
             <button
               type="button"
@@ -1127,7 +1130,9 @@ function MarketplaceContent() {
             <img
               src={zoomedSrc}
               alt={selected.title}
-              className="max-h-[82dvh] w-auto object-contain"
+              loading="eager"
+              decoding="async"
+              className="max-h-[82dvh] max-w-full w-auto object-contain"
             />
           </div>
         </div>
@@ -1136,15 +1141,65 @@ function MarketplaceContent() {
   );
 }
 
+function MarketplaceCardSkeletonGrid() {
+  return (
+    <div
+      className="mt-5 grid grid-cols-2 gap-2.5 sm:gap-5 md:grid-cols-3 lg:grid-cols-4"
+      aria-busy="true"
+      aria-label="Đang tải sàn đồ cũ…"
+    >
+      {Array.from({ length: 8 }).map((_, idx) => (
+        <div
+          key={idx}
+          className="overflow-hidden rounded-xl border border-paper/80 bg-surface/84 shadow-xs backdrop-blur-md sm:rounded-2xl"
+        >
+          <div className="h2h-skeleton aspect-[4/3] w-full" />
+          <div className="space-y-2 p-2.5 sm:p-4">
+            <div className="h2h-skeleton h-2.5 w-16 rounded-full" />
+            <div className="h2h-skeleton h-3.5 w-11/12 rounded" />
+            <div className="h2h-skeleton h-3.5 w-2/3 rounded" />
+            <div className="flex items-center justify-between pt-2">
+              <div className="h2h-skeleton h-4 w-20 rounded" />
+              <div className="h2h-skeleton h-3 w-12 rounded-full" />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function MarketplacePageSkeleton() {
+  return (
+    <div className="mx-auto max-w-7xl px-3 py-5 sm:px-6 sm:py-8 lg:px-8" aria-busy="true">
+      <div className="h2h-skeleton mb-5 h-4 w-36 rounded" />
+      <div className="space-y-2.5">
+        <div className="h2h-skeleton h-3.5 w-44 rounded-full" />
+        <div className="h2h-skeleton h-8 w-64 max-w-full rounded-lg sm:h-10 sm:w-80" />
+        <div className="h2h-skeleton h-4 w-full max-w-xl rounded" />
+      </div>
+      <div className="mt-5 rounded-2xl border border-paper/85 bg-surface/80 p-3 shadow-xs backdrop-blur-md sm:mt-6 sm:p-4">
+        <div className="flex flex-col gap-2.5 sm:flex-row">
+          <div className="h2h-skeleton h-10 flex-1 rounded-xl" />
+          <div className="flex gap-2">
+            <div className="h2h-skeleton h-10 w-32 rounded-xl" />
+            <div className="h2h-skeleton h-10 w-24 rounded-xl" />
+          </div>
+        </div>
+        <div className="mt-3 flex gap-2 overflow-hidden pt-2">
+          {Array.from({ length: 5 }).map((_, idx) => (
+            <div key={idx} className="h2h-skeleton h-9 w-24 shrink-0 rounded-xl" />
+          ))}
+        </div>
+      </div>
+      <MarketplaceCardSkeletonGrid />
+    </div>
+  );
+}
+
 export default function MarketplacePage() {
   return (
-    <Suspense
-      fallback={
-        <div className="mx-auto max-w-7xl px-4 py-12 text-base text-muted">
-          Đang tải sàn đồ cũ…
-        </div>
-      }
-    >
+    <Suspense fallback={<MarketplacePageSkeleton />}>
       <MarketplaceContent />
     </Suspense>
   );

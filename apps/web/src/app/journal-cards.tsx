@@ -254,29 +254,29 @@ export function JournalCards({
   };
 
   return (
-    <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <section className="mx-auto max-w-7xl px-3 py-6 sm:px-6 sm:py-10 lg:px-8">
       {/* Editorial Magazine Masthead */}
-      <header className="border-y border-ink/15 py-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 text-[12px] font-medium tracking-wider text-muted uppercase">
-          <span className="inline-flex items-center gap-2 font-mono text-rust">
-            <BookOpen size={14} aria-hidden="true" />
+      <header className="border-y border-ink/15 py-5 sm:py-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium tracking-wider text-muted uppercase sm:gap-3 sm:text-[12px]">
+          <span className="inline-flex items-center gap-1.5 font-mono text-rust sm:gap-2">
+            <BookOpen size={14} aria-hidden="true" className="shrink-0" />
             HYPE2HAND EDITORIAL JOURNAL · ISSUE 01
           </span>
           <span className="font-mono">HÀ NỘI · 2026 · {posts.length} ẤN PHẨM CHUYÊN SÂU</span>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-end justify-between gap-6">
-          <div className="max-w-2xl">
+        <div className="mt-3.5 flex flex-wrap items-end justify-between gap-4 sm:mt-4 sm:gap-6">
+          <div className="min-w-0 max-w-2xl">
             {headingLevel === "h1" ? (
-              <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-5xl">
+              <h1 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-4xl lg:text-5xl">
                 Chuyện đồ cũ & chuẩn kiểm định.
               </h1>
             ) : (
-              <h2 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+              <h2 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-4xl">
                 Chuyện đồ cũ & chuẩn kiểm định.
               </h2>
             )}
-            <p className="mt-2.5 text-base leading-relaxed text-muted">
+            <p className="mt-2 text-sm leading-relaxed text-muted sm:mt-2.5 sm:text-base">
               Hồ sơ biên tập về thang chấm điểm Cond 12 bước, quy trình đóng gói không rác nhựa và nghệ thuật định giá đấu giá tuần tự.
             </p>
           </div>
@@ -288,7 +288,7 @@ export function JournalCards({
             onClick={() => {
               void toggleSubscription();
             }}
-            className={`h2h-btn inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold shadow-xs disabled:opacity-55 ${
+            className={`h2h-btn inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-full px-4 text-xs font-semibold shadow-xs disabled:opacity-55 sm:min-h-11 sm:w-auto sm:px-5 sm:text-sm ${
               subscribed
                 ? "bg-verified text-paper"
                 : "border border-ink/18 bg-surface/85 text-ink backdrop-blur-md hover:border-rust hover:bg-rust hover:text-paper"
@@ -364,20 +364,21 @@ export function JournalCards({
                     alt={coverStory.title}
                     ratio="aspect-[16/10] lg:h-full lg:aspect-auto"
                     sizes="(max-width: 1024px) 100vw, 55vw"
+                    priority={headingLevel === "h1"}
                     zoomOnHover
                   />
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/60 via-transparent to-transparent" />
-                  <div className="absolute top-4 left-4 flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-ink/85 px-3 py-1 font-mono text-[11px] font-semibold tracking-wide text-amber-200 backdrop-blur-md">
+                  <div className="absolute top-3 left-3 flex items-center gap-2 sm:top-4 sm:left-4">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-ink/85 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wide text-amber-200 backdrop-blur-md sm:px-3 sm:py-1 sm:text-[11px]">
                       <Sparkles size={11} aria-hidden="true" /> {coverStory.issueNumber} · BÀI TIÊU ĐIỂM
                     </span>
                   </div>
-                  <span className="absolute bottom-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-paper/90 px-3 py-1 font-mono text-[12px] font-medium text-ink backdrop-blur-sm">
+                  <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-paper/90 px-2.5 py-0.5 font-mono text-[11px] font-medium text-ink backdrop-blur-sm sm:bottom-4 sm:left-4 sm:px-3 sm:py-1 sm:text-[12px]">
                     <Clock size={12} aria-hidden="true" className="text-rust" /> {coverStory.minutes} phút đọc
                   </span>
                 </button>
 
-                <div className="flex flex-col justify-between p-6 sm:p-8 lg:p-10">
+                <div className="flex min-w-0 flex-col justify-between p-4 sm:p-8 lg:p-10">
                   <div>
                     <div className="flex flex-wrap items-center gap-2 text-xs font-semibold tracking-wide uppercase">
                       <span className="rounded-full bg-rust/12 px-3 py-1 text-rust">
@@ -386,7 +387,7 @@ export function JournalCards({
                       <span className="font-mono text-muted">Ban Biên Tập H²H</span>
                     </div>
 
-                    <h3 className="mt-4 font-display text-2xl font-bold leading-snug text-ink sm:text-3xl">
+                    <h3 className="mt-3 font-display text-xl font-bold leading-snug text-ink sm:mt-4 sm:text-3xl">
                       <button
                         type="button"
                         onClick={() => {
@@ -398,23 +399,23 @@ export function JournalCards({
                       </button>
                     </h3>
 
-                    <p className="mt-4 border-l-2 border-rust/45 pl-4 text-base leading-relaxed text-muted line-clamp-4">
+                    <p className="mt-3 border-l-2 border-rust/45 pl-3.5 text-sm leading-relaxed text-muted line-clamp-4 sm:mt-4 sm:pl-4 sm:text-base">
                       {coverStory.body}
                     </p>
                   </div>
 
-                  <div className="mt-7 space-y-5">
+                  <div className="mt-5 space-y-4 sm:mt-7 sm:space-y-5">
                     <button
                       type="button"
                       onClick={() => {
                         void openReader(coverStory.id);
                       }}
-                      className="h2h-btn inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-6 text-sm font-semibold text-paper shadow-md hover:bg-rust"
+                      className="h2h-btn inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-5 text-sm font-semibold text-paper shadow-md hover:bg-rust sm:px-6"
                     >
                       Đọc bài tiêu điểm <ArrowUpRight size={16} aria-hidden="true" />
                     </button>
 
-                    <div className="flex flex-wrap items-center gap-4 border-t border-ink/10 pt-4 text-sm text-muted">
+                    <div className="flex flex-wrap items-center gap-3 border-t border-ink/10 pt-3.5 text-xs text-muted sm:gap-4 sm:pt-4 sm:text-sm">
                       <button
                         type="button"
                         aria-pressed={liked.includes(coverStory.id)}
@@ -488,7 +489,7 @@ export function JournalCards({
                       </span>
                     </button>
 
-                    <div className="flex flex-1 flex-col p-6">
+                    <div className="flex flex-1 flex-col p-4 sm:p-6">
                       <div className="flex items-center justify-between gap-2 text-xs font-semibold uppercase">
                         <span className="text-rust">{TOPIC_LABELS[post.topic]}</span>
                         <span className="font-mono font-normal text-muted">
@@ -498,7 +499,7 @@ export function JournalCards({
                         </span>
                       </div>
 
-                      <h3 className="mt-2.5 font-display text-xl font-bold leading-snug text-ink">
+                      <h3 className="mt-2 font-display text-lg font-bold leading-snug text-ink sm:mt-2.5 sm:text-xl">
                         <button
                           type="button"
                           onClick={() => {
@@ -510,7 +511,7 @@ export function JournalCards({
                         </button>
                       </h3>
 
-                      <p className="mt-2.5 line-clamp-3 text-[15px] leading-relaxed text-muted">
+                      <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-muted sm:mt-2.5 sm:text-[15px]">
                         {post.body}
                       </p>
 
@@ -579,17 +580,17 @@ export function JournalCards({
           onClick={(e) => {
             if (e.target === e.currentTarget) setReaderPostId(null);
           }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-3 backdrop-blur-sm sm:p-6"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-2 backdrop-blur-sm sm:p-6"
         >
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="editorial-reader-title"
-            className="flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-paper/40 bg-paper text-ink shadow-2xl"
+            className="flex max-h-[90dvh] w-full max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-2xl border border-paper/40 bg-paper text-ink shadow-2xl sm:max-w-3xl sm:rounded-3xl"
           >
             {/* Top Reader Bar */}
-            <div className="flex items-center justify-between gap-3 border-b border-ink/10 bg-surface/90 px-5 py-3.5 backdrop-blur-md">
-              <div className="flex items-center gap-2 font-mono text-xs font-semibold text-rust">
+            <div className="flex items-center justify-between gap-2 border-b border-ink/10 bg-surface/90 px-3.5 py-3 backdrop-blur-md sm:gap-3 sm:px-5 sm:py-3.5">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] font-semibold text-rust sm:text-xs">
                 <span>NO. {readingPost.issueNumber}</span>
                 <span className="text-ink/30">·</span>
                 <span>{TOPIC_LABELS[readingPost.topic].toUpperCase()}</span>
@@ -600,7 +601,7 @@ export function JournalCards({
                 type="button"
                 onClick={() => setReaderPostId(null)}
                 aria-label="Đóng trình đọc bài viết"
-                className="h2h-btn grid size-9 place-items-center rounded-full border border-ink/15 bg-paper text-ink hover:bg-sand"
+                className="h2h-btn grid size-9 shrink-0 place-items-center rounded-full border border-ink/15 bg-paper text-ink hover:bg-sand"
               >
                 <X size={17} aria-hidden="true" />
               </button>
@@ -615,10 +616,10 @@ export function JournalCards({
                 sizes="(max-width: 768px) 100vw, 768px"
               />
 
-              <div className="mx-auto max-w-2xl px-6 py-7 sm:px-8">
+              <div className="mx-auto max-w-2xl px-4 py-5 sm:px-8 sm:py-7">
                 <h2
                   id="editorial-reader-title"
-                  className="font-display text-2xl font-bold leading-tight text-ink sm:text-3xl"
+                  className="font-display text-xl font-bold leading-tight text-ink sm:text-3xl"
                 >
                   {readingPost.title}
                 </h2>
@@ -718,12 +719,12 @@ export function JournalCards({
                       value={draft}
                       onChange={(e) => setDraft(e.target.value)}
                       placeholder="Chia sẻ nhận xét hoặc câu hỏi của bạn…"
-                      className="min-h-11 flex-1 rounded-xl border border-ink/18 bg-surface px-4 text-sm text-ink"
+                      className="min-h-11 min-w-0 flex-1 rounded-xl border border-ink/18 bg-surface px-3.5 text-sm text-ink sm:px-4"
                     />
                     <button
                       type="submit"
                       disabled={busy}
-                      className="h2h-btn inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-rust px-4 text-sm font-semibold text-paper hover:bg-rust-hover disabled:opacity-50"
+                      className="h2h-btn inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-rust px-4 text-sm font-semibold text-paper hover:bg-rust-hover disabled:opacity-50"
                     >
                       <Send size={14} aria-hidden="true" /> Gửi
                     </button>

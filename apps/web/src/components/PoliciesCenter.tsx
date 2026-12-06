@@ -277,33 +277,33 @@ export function PoliciesCenter() {
   });
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-7 sm:space-y-10">
       {/* 1. HERO 2-COLUMN SPLIT — Editorial Trust Masthead + LIVE 360° THREE.JS 3D ESCROW SHIELD */}
-      <header className="rounded-3xl border border-paper/85 bg-surface/80 p-6 shadow-[0_24px_60px_-26px_rgba(45,49,66,0.28)] backdrop-blur-md sm:p-8">
-        <div className="grid gap-8 lg:grid-cols-[1.08fr_0.92fr] lg:items-center">
-          <div>
-            <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-rust/20 bg-rust/8 px-3.5 py-1 font-mono text-[11px] font-semibold tracking-wide text-rust uppercase">
-              <ShieldCheck size={13} aria-hidden="true" />
+      <header className="rounded-2xl border border-paper/85 bg-surface/80 p-4 shadow-[0_24px_60px_-26px_rgba(45,49,66,0.28)] backdrop-blur-md sm:rounded-3xl sm:p-8">
+        <div className="grid gap-6 sm:gap-8 lg:grid-cols-[1.08fr_0.92fr] lg:items-center">
+          <div className="min-w-0">
+            <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-rust/20 bg-rust/8 px-3 py-1 font-mono text-[10px] font-semibold tracking-wide text-rust uppercase sm:gap-2 sm:px-3.5 sm:text-[11px]">
+              <ShieldCheck size={13} aria-hidden="true" className="shrink-0" />
               HYPE2HAND TRUST & SAFETY · NĐ 117/2025 · LUẬT 91/2025
             </div>
 
-            <h1 className="mt-4 font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl lg:text-[2.85rem] lg:leading-[1.1]">
+            <h1 className="mt-3 font-display text-2xl font-bold tracking-tight text-ink sm:mt-4 sm:text-4xl lg:text-[2.85rem] lg:leading-[1.1]">
               An toàn giao dịch, kiểm định 12 bước & bảo chứng 3D minh bạch.
             </h1>
-            <p className="mt-3.5 text-base leading-relaxed text-muted">
+            <p className="mt-2.5 text-sm leading-relaxed text-muted sm:mt-3.5 sm:text-base">
               Mọi đơn hàng Blindbox B2C, Sàn đồ cũ và Phòng đấu giá C2C đều vận hành dưới cùng một lá chắn bảo vệ: khóa tiền Escrow 48 giờ, công khai lỗi thực tế và hoàn 100% khi sai cam kết.
             </p>
 
-            <div className="mt-6 flex flex-wrap gap-3">
+            <div className="mt-5 flex flex-col gap-2.5 sm:mt-6 sm:flex-row sm:flex-wrap sm:gap-3">
               <Link
                 href="/marketplace"
-                className="h2h-btn inline-flex min-h-11 items-center gap-2 rounded-xl bg-rust px-5 text-sm font-semibold text-paper shadow-sm hover:bg-rust-hover"
+                className="h2h-btn inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-rust px-5 text-sm font-semibold text-paper shadow-sm hover:bg-rust-hover sm:w-auto"
               >
                 Khám phá sàn đồ cũ <ArrowRight size={15} aria-hidden="true" />
               </Link>
               <Link
                 href="/auctions"
-                className="h2h-btn inline-flex min-h-11 items-center gap-2 rounded-xl border border-ink/18 bg-paper/90 px-4 text-sm font-semibold text-ink hover:bg-surface"
+                className="h2h-btn inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-ink/18 bg-paper/90 px-4 text-sm font-semibold text-ink hover:bg-surface sm:w-auto"
               >
                 <Gavel size={15} aria-hidden="true" className="text-rust" /> Vào phòng đấu giá
               </Link>
@@ -312,13 +312,13 @@ export function PoliciesCenter() {
             {/* Quick Anchor Navigation */}
             <nav
               aria-label="Mục lục chính sách an toàn"
-              className="mt-6 flex flex-wrap gap-2 border-t border-ink/10 pt-5"
+              className="mt-5 flex flex-wrap gap-1.5 border-t border-ink/10 pt-4 sm:mt-6 sm:gap-2 sm:pt-5"
             >
               {ANCHOR_TABS.map((tab) => (
                 <a
                   key={tab.id}
                   href={`#${tab.id}`}
-                  className="h2h-btn inline-flex min-h-9 items-center rounded-full border border-ink/12 bg-paper/85 px-3.5 text-[12px] font-semibold text-ink hover:border-rust/45 hover:bg-surface hover:text-rust"
+                  className="h2h-btn inline-flex min-h-9 items-center rounded-full border border-ink/12 bg-paper/85 px-3 text-[11px] font-semibold text-ink hover:border-rust/45 hover:bg-surface hover:text-rust sm:px-3.5 sm:text-[12px]"
                 >
                   {tab.label}
                 </a>
@@ -327,27 +327,27 @@ export function PoliciesCenter() {
           </div>
 
           {/* LIVE INTERACTIVE 3D WEBGL ESCROW SHIELD & GYROSCOPE VAULT */}
-          <div>
+          <div className="min-w-0 overflow-hidden rounded-3xl">
             <TrustShield3DViewer />
           </div>
         </div>
       </header>
 
       {/* 2. 4 Instant Trust Proof KPI Cards */}
-      <section aria-label="Bốn cam kết cốt lõi" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section aria-label="Bốn cam kết cốt lõi" className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 lg:grid-cols-4">
         {TRUST_KPIS.map(({ metric, title, detail, Icon, accent }) => (
           <article
             key={title}
-            className="h2h-card flex flex-col rounded-2xl border border-paper/80 bg-surface/84 p-5 shadow-xs backdrop-blur-md"
+            className="h2h-card flex min-w-0 flex-col rounded-2xl border border-paper/80 bg-surface/84 p-3.5 shadow-xs backdrop-blur-md sm:p-5"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className={`grid size-10 place-items-center rounded-xl ${accent}`}>
-                <Icon size={20} aria-hidden="true" />
+              <span className={`grid size-9 shrink-0 place-items-center rounded-xl sm:size-10 ${accent}`}>
+                <Icon size={18} aria-hidden="true" className="sm:size-5" />
               </span>
-              <span className="font-mono text-2xl font-bold text-ink tabular-nums">{metric}</span>
+              <span className="font-mono text-lg font-bold text-ink tabular-nums sm:text-2xl">{metric}</span>
             </div>
-            <h2 className="mt-4 font-display text-base font-bold text-ink">{title}</h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-muted">{detail}</p>
+            <h2 className="mt-3 font-display text-sm font-bold text-ink sm:mt-4 sm:text-base">{title}</h2>
+            <p className="mt-1 text-xs leading-relaxed text-muted sm:mt-1.5 sm:text-sm">{detail}</p>
           </article>
         ))}
       </section>
@@ -356,13 +356,13 @@ export function PoliciesCenter() {
       <section
         id="escrow"
         aria-labelledby="escrow-heading"
-        className="rounded-3xl border border-paper/80 bg-surface/85 p-6 shadow-sm backdrop-blur-md sm:p-8"
+        className="rounded-2xl border border-paper/80 bg-surface/85 p-4 shadow-sm backdrop-blur-md sm:rounded-3xl sm:p-8"
       >
         <div className="max-w-2xl">
           <p className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold tracking-wide text-rust uppercase">
             <Wallet size={14} aria-hidden="true" /> Cơ chế bảo chứng dòng tiền
           </p>
-          <h2 id="escrow-heading" className="mt-1.5 font-display text-2xl font-bold text-ink sm:text-3xl">
+          <h2 id="escrow-heading" className="mt-1.5 font-display text-xl font-bold text-ink sm:text-3xl">
             Quy trình thanh toán & Escrow 48 giờ tương tác
           </h2>
           <p className="mt-1.5 text-sm text-muted sm:text-base">
@@ -372,7 +372,7 @@ export function PoliciesCenter() {
 
         {/* Clickable 4-Step Interactive Stepper */}
         <div
-          className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+          className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-6 sm:gap-3 lg:grid-cols-4"
           role="tablist"
           aria-label="Các bước thanh toán Escrow"
         >
@@ -385,26 +385,26 @@ export function PoliciesCenter() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveStepIdx(idx)}
-                className={`h2h-btn flex flex-col rounded-2xl border p-4 text-left transition-all ${
+                className={`h2h-btn flex min-w-0 flex-col rounded-xl border p-3 text-left transition-all sm:rounded-2xl sm:p-4 ${
                   active
                     ? "border-rust bg-ink text-paper shadow-md"
                     : "border-ink/12 bg-paper/85 text-ink hover:border-rust/40 hover:bg-surface"
                 }`}
               >
-                <div className="flex w-full items-center justify-between gap-2">
+                <div className="flex w-full items-center justify-between gap-1.5">
                   <span
-                    className={`rounded-full px-2.5 py-0.5 font-mono text-xs font-bold ${
+                    className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold sm:px-2.5 sm:text-xs ${
                       active ? "bg-live text-ink" : "bg-ink/8 text-rust"
                     }`}
                   >
                     BƯỚC {item.step}
                   </span>
-                  {active && <Sparkles size={14} aria-hidden="true" className="text-amber-300" />}
+                  {active && <Sparkles size={13} aria-hidden="true" className="shrink-0 text-amber-300" />}
                 </div>
-                <span className="mt-3 font-display text-base font-bold leading-snug">
+                <span className="mt-2 font-display text-sm font-bold leading-snug sm:mt-3 sm:text-base">
                   {item.title}
                 </span>
-                <span className={`mt-1 text-xs ${active ? "text-paper/75" : "text-muted"}`}>
+                <span className={`mt-1 text-[11px] sm:text-xs ${active ? "text-paper/75" : "text-muted"}`}>
                   {item.holder}
                 </span>
               </button>
@@ -414,9 +414,9 @@ export function PoliciesCenter() {
 
         {/* Active Step 3D Visual Card + Details + Interactive Fee/Tax Calculator */}
         <div className="mt-5 grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
-          <div className="flex flex-col overflow-hidden rounded-2xl border border-ink/10 bg-paper/90">
+          <div className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-ink/10 bg-paper/90">
             {/* Live-swapping 3D Studio Visual per Escrow Step */}
-            <div className="relative h-48 w-full overflow-hidden bg-ink/10 sm:h-52">
+            <div className="relative h-44 w-full overflow-hidden bg-ink/10 sm:h-52">
               <SmartPhoto
                 src={activeStep.image}
                 alt={activeStep.imageLabel}
@@ -424,41 +424,41 @@ export function PoliciesCenter() {
                 sizes="(max-width: 1024px) 100vw, 55vw"
               />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/75 via-ink/15 to-transparent" />
-              <div className="absolute right-4 bottom-3.5 left-4 flex flex-wrap items-center justify-between gap-2 text-paper">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-ink/80 px-3 py-1 font-mono text-[11px] font-bold text-amber-200 backdrop-blur-md">
+              <div className="absolute right-3 bottom-3 left-3 flex flex-wrap items-center justify-between gap-1.5 text-paper sm:right-4 sm:bottom-3.5 sm:left-4 sm:gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-ink/80 px-2.5 py-0.5 font-mono text-[10px] font-bold text-amber-200 backdrop-blur-md sm:px-3 sm:py-1 sm:text-[11px]">
                   BƯỚC {activeStep.step} / 04 · {activeStep.holder.toUpperCase()}
                 </span>
-                <span className="text-xs font-medium text-paper/90">{activeStep.imageLabel}</span>
+                <span className="text-[11px] font-medium text-paper/90 sm:text-xs">{activeStep.imageLabel}</span>
               </div>
             </div>
 
-            <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+            <div className="flex flex-1 flex-col justify-between p-4 sm:p-6">
               <div>
-                <h3 className="font-display text-xl font-bold text-ink">{activeStep.title}</h3>
-                <p className="mt-2 text-[15px] leading-relaxed text-muted">{activeStep.summary}</p>
+                <h3 className="font-display text-lg font-bold text-ink sm:text-xl">{activeStep.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted sm:text-[15px]">{activeStep.summary}</p>
               </div>
 
-              <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                <div className="rounded-xl border border-verified/25 bg-verified-soft/75 p-4">
+              <div className="mt-4 grid gap-3 sm:mt-5 sm:grid-cols-2">
+                <div className="rounded-xl border border-verified/25 bg-verified-soft/75 p-3.5 sm:p-4">
                   <p className="inline-flex items-center gap-1.5 text-xs font-bold text-verified-ink uppercase">
                     <UserCheck size={14} aria-hidden="true" /> Quyền lợi người mua
                   </p>
-                  <p className="mt-1.5 text-sm leading-relaxed text-ink">{activeStep.buyerBenefit}</p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-ink sm:text-sm">{activeStep.buyerBenefit}</p>
                 </div>
-                <div className="rounded-xl border border-ink/12 bg-surface p-4">
+                <div className="rounded-xl border border-ink/12 bg-surface p-3.5 sm:p-4">
                   <p className="inline-flex items-center gap-1.5 text-xs font-bold text-rust uppercase">
                     <PackageCheck size={14} aria-hidden="true" /> Bảo vệ người bán
                   </p>
-                  <p className="mt-1.5 text-sm leading-relaxed text-ink">{activeStep.sellerAction}</p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-ink sm:text-sm">{activeStep.sellerAction}</p>
                 </div>
               </div>
             </div>
           </div>
 
           {/* Interactive Transparent Escrow & Tax 1.5% Simulator */}
-          <div className="h2h-obsidian flex flex-col justify-between rounded-2xl border border-paper/18 bg-[#181C2B] p-5 text-paper shadow-lg sm:p-6">
+          <div className="h2h-obsidian flex min-w-0 flex-col justify-between rounded-2xl border border-paper/18 bg-[#181C2B] p-4 text-paper shadow-lg sm:p-6">
             <div>
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-amber-200 uppercase">
                   <Calculator size={14} aria-hidden="true" /> Tính thử phí & thuế C2C
                 </p>
@@ -467,12 +467,12 @@ export function PoliciesCenter() {
                 </span>
               </div>
 
-              <div className="mt-5">
-                <div className="flex items-baseline justify-between gap-2">
+              <div className="mt-4 sm:mt-5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <label htmlFor="escrow-sim-range" className="text-xs text-paper/75">
                     Giá trị món hàng giả định
                   </label>
-                  <span className="font-mono text-2xl font-bold text-amber-300 tabular-nums">
+                  <span className="font-mono text-xl font-bold text-amber-300 tabular-nums sm:text-2xl">
                     {formatMoney(simPrice)}
                   </span>
                 </div>
@@ -505,32 +505,32 @@ export function PoliciesCenter() {
               </div>
             </div>
 
-            <dl className="mt-6 space-y-3 border-t border-paper/14 pt-5 text-sm">
-              <div className="flex justify-between gap-2">
+            <dl className="mt-5 space-y-2.5 border-t border-paper/14 pt-4 text-xs sm:mt-6 sm:space-y-3 sm:pt-5 sm:text-sm">
+              <div className="flex items-baseline justify-between gap-2">
                 <dt className="text-paper/72">Phí vận chuyển</dt>
-                <dd className="font-mono font-semibold tabular-nums">
+                <dd className="shrink-0 font-mono font-semibold tabular-nums">
                   {shippingFee === 0 ? (
-                    <span className="text-emerald-300">Miễn phí (đơn &gt; 500k)</span>
+                    <span className="text-emerald-300">Miễn phí (&gt; 500k)</span>
                   ) : (
                     formatMoney(shippingFee)
                   )}
                 </dd>
               </div>
-              <div className="flex justify-between gap-2">
+              <div className="flex items-baseline justify-between gap-2">
                 <dt className="text-paper/72">Người mua thanh toán</dt>
-                <dd className="font-mono font-bold text-paper tabular-nums">
+                <dd className="shrink-0 font-mono font-bold text-paper tabular-nums">
                   {formatMoney(buyerTotal)}
                 </dd>
               </div>
-              <div className="flex justify-between gap-2 border-t border-paper/10 pt-3">
+              <div className="flex items-baseline justify-between gap-2 border-t border-paper/10 pt-2.5 sm:pt-3">
                 <dt className="text-paper/72">Khấu trừ thuế người bán (1,5%)</dt>
-                <dd className="font-mono text-amber-200 tabular-nums">
+                <dd className="shrink-0 font-mono text-amber-200 tabular-nums">
                   −{formatMoney(taxWithholding)}
                 </dd>
               </div>
-              <div className="flex justify-between gap-2 rounded-xl bg-emerald-400/10 p-3">
+              <div className="flex items-baseline justify-between gap-2 rounded-xl bg-emerald-400/10 p-3">
                 <dt className="font-medium text-emerald-300">Thực nhận Ví Người bán (sau 48h)</dt>
-                <dd className="font-mono text-base font-bold text-emerald-300 tabular-nums">
+                <dd className="shrink-0 font-mono text-sm font-bold text-emerald-300 tabular-nums sm:text-base">
                   {formatMoney(sellerNet)}
                 </dd>
               </div>
@@ -545,7 +545,7 @@ export function PoliciesCenter() {
         aria-labelledby="inspection-heading"
         className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]"
       >
-        <div className="rounded-3xl border border-paper/80 bg-surface/85 p-6 shadow-sm backdrop-blur-md sm:p-8">
+        <div className="min-w-0 rounded-2xl border border-paper/80 bg-surface/85 p-4 shadow-sm backdrop-blur-md sm:rounded-3xl sm:p-8">
           <p className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold tracking-wide text-verified-ink uppercase">
             <FileCheck2 size={14} aria-hidden="true" /> Hồ sơ HypeVerified
           </p>
@@ -617,7 +617,7 @@ export function PoliciesCenter() {
         {/* Interactive Cond Scale Explorer with Live-Swapping 3D Specimen Visual */}
         <div
           id="cond"
-          className="flex flex-col rounded-3xl border border-paper/80 bg-surface/85 p-6 shadow-sm backdrop-blur-md sm:p-8"
+          className="flex min-w-0 flex-col rounded-2xl border border-paper/80 bg-surface/85 p-4 shadow-sm backdrop-blur-md sm:rounded-3xl sm:p-8"
         >
           <p className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold tracking-wide text-rust uppercase">
             <Sparkles size={14} aria-hidden="true" /> Chuẩn minh bạch tình trạng
@@ -717,7 +717,7 @@ export function PoliciesCenter() {
       <section
         id="refund"
         aria-labelledby="refund-heading"
-        className="rounded-3xl border border-paper/80 bg-surface/85 p-6 shadow-sm backdrop-blur-md sm:p-8"
+        className="rounded-2xl border border-paper/80 bg-surface/85 p-4 shadow-sm backdrop-blur-md sm:rounded-3xl sm:p-8"
       >
         <div className="grid gap-6 lg:grid-cols-[0.82fr_1.18fr] lg:items-center">
           <TiltSurface maxTilt={5} className="rounded-2xl">
@@ -787,30 +787,32 @@ export function PoliciesCenter() {
       <section
         id="security"
         aria-labelledby="security-heading"
-        className="h2h-obsidian rounded-3xl border border-paper/20 bg-[#171B2A] p-6 text-paper shadow-xl sm:p-8"
+        className="h2h-obsidian rounded-2xl border border-paper/20 bg-[#171B2A] p-4 text-paper shadow-xl sm:rounded-3xl sm:p-8"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <p className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold tracking-wide text-live uppercase">
               <Lock size={14} aria-hidden="true" /> Bảo mật hệ thống & Quyền riêng tư
             </p>
-            <h2 id="security-heading" className="mt-1.5 font-display text-2xl font-bold text-paper">
+            <h2 id="security-heading" className="mt-1.5 font-display text-xl font-bold text-paper sm:text-2xl">
               Hạ tầng kỹ thuật & tuân thủ Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15
             </h2>
           </div>
-          <span className="rounded-full border border-paper/20 bg-paper/8 px-3.5 py-1.5 font-mono text-xs text-emerald-300">
+          <span className="rounded-full border border-paper/20 bg-paper/8 px-3 py-1 font-mono text-[11px] text-emerald-300 sm:px-3.5 sm:py-1.5 sm:text-xs">
             ● Audit Log & Row-Lock Active
           </span>
         </div>
 
-        <div className="mt-6 grid gap-5 lg:grid-cols-[0.72fr_1.28fr]">
+        <div className="mt-5 grid gap-5 sm:mt-6 lg:grid-cols-[0.72fr_1.28fr]">
           {/* 3D Holographic Prism Archivist Card */}
           <TiltSurface maxTilt={6} className="rounded-2xl">
-            <div className="relative h-full min-h-[260px] overflow-hidden rounded-2xl border border-paper/25 shadow-2xl">
+            <div className="relative h-full min-h-[220px] overflow-hidden rounded-2xl border border-paper/25 shadow-2xl sm:min-h-[260px]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/images/mascot/card-ultra.jpg"
                 alt="Linh vật HypeFox Lưu Trữ Bảo Mật trong vòng lăng kính 3D"
+                loading="lazy"
+                decoding="async"
                 className="h-full w-full object-cover"
               />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#121524]/92 via-transparent to-transparent" />
@@ -825,12 +827,12 @@ export function PoliciesCenter() {
             </div>
           </TiltSurface>
 
-          <div className="grid gap-5">
-            <div className="rounded-2xl border border-paper/15 bg-paper/6 p-5">
-              <h3 className="font-display text-lg font-bold text-paper">
+          <div className="grid min-w-0 gap-4 sm:gap-5">
+            <div className="rounded-2xl border border-paper/15 bg-paper/6 p-4 sm:p-5">
+              <h3 className="font-display text-base font-bold text-paper sm:text-lg">
                 An toàn tài khoản & chống gian lận
               </h3>
-              <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-paper/85">
+              <ul className="mt-3 space-y-2.5 text-xs leading-relaxed text-paper/85 sm:text-sm">
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-emerald-300" />
                   <span>
@@ -852,14 +854,14 @@ export function PoliciesCenter() {
               </ul>
             </div>
 
-            <div className="rounded-2xl border border-paper/15 bg-paper/6 p-5">
-              <h3 className="font-display text-lg font-bold text-paper">
+            <div className="rounded-2xl border border-paper/15 bg-paper/6 p-4 sm:p-5">
+              <h3 className="font-display text-base font-bold text-paper sm:text-lg">
                 Quyền kiểm soát dữ liệu cá nhân (Luật 91/2025/QH15)
               </h3>
-              <p className="mt-2 text-sm leading-relaxed text-paper/82">
+              <p className="mt-2 text-xs leading-relaxed text-paper/82 sm:text-sm">
                 Hype2Hand chỉ thu thập dữ liệu tối thiểu cho vận chuyển, thanh toán và nghĩa vụ thuế — cam kết <strong>không bán dữ liệu khách hàng cho bên thứ ba</strong>.
               </p>
-              <div className="mt-3.5 grid grid-cols-2 gap-2 text-xs">
+              <div className="mt-3.5 grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
                 {[
                   "Quyền xem & trích xuất hồ sơ",
                   "Quyền chỉnh sửa thông tin",
@@ -884,14 +886,14 @@ export function PoliciesCenter() {
       <section
         id="faq"
         aria-labelledby="faq-heading"
-        className="rounded-3xl border border-paper/80 bg-surface/85 p-6 shadow-sm backdrop-blur-md sm:p-8"
+        className="rounded-2xl border border-paper/80 bg-surface/85 p-4 shadow-sm backdrop-blur-md sm:rounded-3xl sm:p-8"
       >
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
+          <div className="min-w-0">
             <p className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold tracking-wide text-rust uppercase">
               <HelpCircle size={14} aria-hidden="true" /> Giải đáp thực tế
             </p>
-            <h2 id="faq-heading" className="mt-1.5 font-display text-2xl font-bold text-ink">
+            <h2 id="faq-heading" className="mt-1.5 font-display text-xl font-bold text-ink sm:text-2xl">
               Câu hỏi thường gặp về an toàn & chính sách
             </h2>
           </div>
@@ -930,7 +932,7 @@ export function PoliciesCenter() {
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
-                    className="flex min-h-14 w-full items-center justify-between gap-4 px-5 py-4 text-left text-[15px] font-semibold text-ink hover:text-rust"
+                    className="flex min-h-13 w-full items-center justify-between gap-3 px-4 py-3.5 text-left text-sm font-semibold text-ink hover:text-rust sm:min-h-14 sm:gap-4 sm:px-5 sm:py-4 sm:text-[15px]"
                   >
                     <span>{item.q}</span>
                     <ChevronDown
@@ -942,7 +944,7 @@ export function PoliciesCenter() {
                     />
                   </button>
                   {isOpen && (
-                    <div className="px-5 pb-5 text-sm leading-relaxed text-muted">{item.a}</div>
+                    <div className="px-4 pb-4 text-xs leading-relaxed text-muted sm:px-5 sm:pb-5 sm:text-sm">{item.a}</div>
                   )}
                 </div>
               );

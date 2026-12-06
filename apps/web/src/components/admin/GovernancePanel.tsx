@@ -114,9 +114,9 @@ export function GovernancePanel({
   return (
     <div className="space-y-6">
       {/* Obsidian RBAC & Immutable Audit Vault Showcase Banner */}
-      <section className="h2h-obsidian overflow-hidden rounded-3xl border border-ink/15 bg-[#161925] text-paper shadow-lg">
+      <section className="h2h-obsidian overflow-hidden rounded-2xl border border-ink/15 bg-[#161925] text-paper shadow-lg sm:rounded-3xl">
         <div className="grid lg:grid-cols-[1.35fr_0.85fr]">
-          <div className="flex flex-col justify-between p-5 sm:p-7">
+          <div className="flex min-w-0 flex-col justify-between p-4 sm:p-7">
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-500/20 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-amber-200">
@@ -128,7 +128,7 @@ export function GovernancePanel({
                 </span>
               </div>
 
-              <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight text-white">
+              <h2 className="mt-3 font-display text-xl font-semibold tracking-tight text-white sm:text-2xl">
                 Kho Phân quyền RBAC & Nhật ký Kiểm toán Bất biến
               </h2>
               <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-paper/75">
@@ -175,7 +175,7 @@ export function GovernancePanel({
       {/* Governance KPI Strip */}
       <section
         aria-label="Tổng hợp phân quyền và kiểm toán"
-        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 lg:grid-cols-4"
       >
         <KpiStatCard
           label="Tổng tài khoản hệ thống"
@@ -246,9 +246,9 @@ export function GovernancePanel({
 
       {/* SECTION 1: RBAC USER DIRECTORY (z-20) */}
       {(sectionView === "all" || sectionView === "users") && (
-        <section className="relative z-20 rounded-2xl border border-ink/12 bg-surface/88 shadow-2xs backdrop-blur-md">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 p-4">
-            <div>
+        <section className="relative z-20 min-w-0 max-w-full rounded-2xl border border-ink/12 bg-surface/88 shadow-2xs backdrop-blur-md">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-ink/10 p-3.5 sm:gap-3 sm:p-4">
+            <div className="min-w-0">
               <h2 className="font-display text-base font-semibold text-ink">
                 Danh bạ Tài khoản & Phân quyền RBAC ({usersResponse?.total ?? users.length})
               </h2>
@@ -257,8 +257,8 @@ export function GovernancePanel({
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative min-w-[200px]">
+            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+              <div className="relative w-full min-w-0 sm:w-52">
                 <Search
                   size={15}
                   aria-hidden="true"
@@ -279,6 +279,7 @@ export function GovernancePanel({
                 options={ROLE_FILTER_OPTIONS}
                 onChange={onChangeRoleFilter}
                 ariaLabel="Lọc người dùng theo vai trò RBAC"
+                align="left"
               />
             </div>
           </div>
@@ -368,9 +369,9 @@ export function GovernancePanel({
 
       {/* SECTION 2: IMMUTABLE AUDIT EVENTS TIMELINE (z-10) */}
       {(sectionView === "all" || sectionView === "audit") && (
-        <section className="relative z-10 rounded-2xl border border-ink/12 bg-surface/88 p-5 shadow-2xs backdrop-blur-md">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 pb-4">
-            <div>
+        <section className="relative z-10 min-w-0 max-w-full rounded-2xl border border-ink/12 bg-surface/88 p-4 shadow-2xs backdrop-blur-md sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-ink/10 pb-4 sm:gap-3">
+            <div className="min-w-0">
               <h2 className="font-display text-base font-semibold text-ink">
                 Nhật ký Kiểm toán Bất biến ({auditTotal} bản ghi)
               </h2>
@@ -384,6 +385,7 @@ export function GovernancePanel({
               options={AUDIT_ACTION_OPTIONS}
               onChange={onChangeActionFilter}
               ariaLabel="Lọc nhật ký theo mã hành động"
+              align="left"
             />
           </div>
 
@@ -394,10 +396,10 @@ export function GovernancePanel({
               return (
                 <li
                   key={ev.id}
-                  className="rounded-xl border border-ink/10 bg-paper/75 p-4"
+                  className="min-w-0 rounded-xl border border-ink/10 bg-paper/75 p-3.5 sm:p-4"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                       <span className="rounded-lg border border-rust/25 bg-rust/12 px-2.5 py-0.5 text-xs font-semibold text-rust">
                         {AUDIT_ACTION_LABELS[ev.action_code] ?? ev.action_code}
                       </span>
@@ -414,10 +416,10 @@ export function GovernancePanel({
                     </span>
                   </div>
 
-                  <p className="mt-2 text-sm text-ink">
+                  <p className="mt-2 break-words text-sm text-ink">
                     <strong className="font-semibold">{ev.actor_name}</strong>
                     {ev.actor_email && (
-                      <span className="ml-1.5 font-mono text-xs text-muted">
+                      <span className="ml-1.5 break-all font-mono text-xs text-muted">
                         ({ev.actor_email})
                       </span>
                     )}
@@ -429,12 +431,12 @@ export function GovernancePanel({
                   {(beforeSummary || afterSummary) && (
                     <div className="mt-2.5 flex flex-wrap items-center gap-2 font-mono text-[11px]">
                       {beforeSummary && (
-                        <span className="rounded-md border border-ink/12 bg-sand px-2 py-0.5 text-muted">
+                        <span className="max-w-full break-words rounded-md border border-ink/12 bg-sand px-2 py-0.5 text-muted">
                           Trước: {beforeSummary}
                         </span>
                       )}
                       {afterSummary && (
-                        <span className="rounded-md border border-verified/25 bg-verified-soft px-2 py-0.5 text-verified-ink">
+                        <span className="max-w-full break-words rounded-md border border-verified/25 bg-verified-soft px-2 py-0.5 text-verified-ink">
                           Sau: {afterSummary}
                         </span>
                       )}

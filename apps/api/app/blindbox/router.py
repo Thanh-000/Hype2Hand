@@ -5,12 +5,12 @@ import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.cache import get_cache
+from app.core.cache import PUBLIC_CATALOG_CACHE_CONTROL, get_cache
 from app.core.shipping import calculate_shipping_minor
 from app.db.models.blindbox import (
     BlindboxProduct,
@@ -72,10 +72,12 @@ def _display_order(product: BlindboxProduct) -> int:
 
 @router.get("", summary="List published Blindbox products")
 def list_products(
+    response: Response,
     db: Session = Depends(get_session),
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
 ):
+    response.headers["Cache-Control"] = PUBLIC_CATALOG_CACHE_CONTROL
     cache = get_cache()
     cache_key = f"blindbox:catalog:v3:{limit}:{offset}"
     cached = cache.get_json(cache_key)
@@ -406,7 +408,7 @@ def simulate_payment(attempt_id: uuid.UUID, payload: SimulatePaymentRequest, cur
             select(InventoryReservation).where(
                 InventoryReservation.shop_order_id == order.id,
                 InventoryReservation.status == "active",
-            ).with_for_update()
+            ).order_by(InventoryReservation.sku_id).with_for_update()
         ).scalars().all()
         if not reservations:
             raise HTTPException(status_code=409, detail="No active inventory reservation")
@@ -467,7 +469,7 @@ def confirm_cod_order(order_id: uuid.UUID, current: CurrentUser = Depends(get_cu
         select(InventoryReservation).where(
             InventoryReservation.shop_order_id == order.id,
             InventoryReservation.status == "active",
-        ).with_for_update()
+        ).order_by(InventoryReservation.sku_id).with_for_update()
     ).scalars().all()
     if not reservations:
         raise HTTPException(status_code=409, detail="No active inventory reservation")
@@ -541,7 +543,7 @@ def pay_blindbox_order_with_wallet(
         select(InventoryReservation).where(
             InventoryReservation.shop_order_id == order.id,
             InventoryReservation.status == "active",
-        ).with_for_update()
+        ).order_by(InventoryReservation.sku_id).with_for_update()
     ).scalars().all()
     if not reservations:
         raise HTTPException(status_code=409, detail="No active inventory reservation")

@@ -114,26 +114,42 @@ export function TrustShield3DStage() {
   const draggingRef = useRef(false);
   const lastPointerRef = useRef({ x: 0, y: 0 });
   const resetSignalRef = useRef(false);
+  const wakeRenderRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    wakeRenderRef.current?.();
+  }, [mode]);
 
   useEffect(() => {
     if (webglFailed) return;
     const container = containerRef.current;
     if (!container) return;
 
+    const isMobileViewport = () => window.innerWidth < 768;
+    const isLowEnd =
+      isMobileViewport() || (navigator.hardwareConcurrency || 4) <= 4;
+
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        antialias: !isLowEnd,
         alpha: true,
-        powerPreference: "high-performance",
+        powerPreference: isLowEnd ? "default" : "high-performance",
       });
     } catch {
       setWebglFailed(true);
       return;
     }
 
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const motionMql = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let reducedMotion = motionMql.matches;
+    const applyPixelRatio = () => {
+      renderer.setPixelRatio(
+        Math.min(window.devicePixelRatio || 1, isMobileViewport() ? 1.25 : 1.75)
+      );
+    };
+    applyPixelRatio();
+    renderer.shadowMap.enabled = false;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -188,7 +204,7 @@ export function TrustShield3DStage() {
         bevelEnabled: true,
         bevelThickness: 0.075,
         bevelSize: 0.065,
-        bevelSegments: 5,
+        bevelSegments: isLowEnd ? 2 : 5,
       })
     );
     shieldGeo.center();
@@ -200,9 +216,9 @@ export function TrustShield3DStage() {
         emissiveIntensity: 0.24,
         roughness: 0.16,
         metalness: 0.36,
-        clearcoat: 1.0,
+        clearcoat: isLowEnd ? 0.6 : 1.0,
         clearcoatRoughness: 0.06,
-        iridescence: 1.0,
+        iridescence: isLowEnd ? 0.65 : 1.0,
         iridescenceIOR: 1.38,
         iridescenceThicknessMinimum: 140,
         iridescenceThicknessMaximum: 480,
@@ -225,7 +241,7 @@ export function TrustShield3DStage() {
         bevelEnabled: true,
         bevelThickness: 0.055,
         bevelSize: 0.11,
-        bevelSegments: 4,
+        bevelSegments: isLowEnd ? 2 : 4,
       })
     );
     outerRimGeo.center();
@@ -241,23 +257,27 @@ export function TrustShield3DStage() {
         emissiveIntensity: 0.28,
         roughness: 0.14,
         metalness: 0.26,
-        clearcoat: 1.0,
+        clearcoat: isLowEnd ? 0.6 : 1.0,
         clearcoatRoughness: 0.06,
-        iridescence: 1.0,
+        iridescence: isLowEnd ? 0.65 : 1.0,
         iridescenceIOR: 1.35,
         iridescenceThicknessMinimum: 120,
         iridescenceThicknessMaximum: 460,
       })
     );
-    const medallionGeo = trackGeo(new THREE.CylinderGeometry(0.54, 0.54, 0.08, 48));
-    const medallionRingGeo = trackGeo(new THREE.TorusGeometry(0.55, 0.032, 20, 64));
+    const medallionGeo = trackGeo(
+      new THREE.CylinderGeometry(0.54, 0.54, 0.08, isLowEnd ? 28 : 48)
+    );
+    const medallionRingGeo = trackGeo(
+      new THREE.TorusGeometry(0.55, 0.032, isLowEnd ? 12 : 20, isLowEnd ? 36 : 64)
+    );
     const checkGeo = trackGeo(
       new THREE.ExtrudeGeometry(createCheckmarkShape(), {
         depth: 0.07,
         bevelEnabled: true,
         bevelThickness: 0.02,
         bevelSize: 0.015,
-        bevelSegments: 3,
+        bevelSegments: isLowEnd ? 2 : 3,
       })
     );
     checkGeo.center();
@@ -266,7 +286,7 @@ export function TrustShield3DStage() {
         color: 0xfffdf9,
         roughness: 0.1,
         metalness: 0.12,
-        clearcoat: 1.0,
+        clearcoat: isLowEnd ? 0.6 : 1.0,
         emissive: new THREE.Color(0xfff4e6),
         emissiveIntensity: 0.22,
       })
@@ -304,20 +324,32 @@ export function TrustShield3DStage() {
         metalness: 0.88,
       })
     );
+    // Avoid expensive multi-pass transmission render target on mobile/low-end GPUs
     const ringMat2 = trackMat(
-      new THREE.MeshPhysicalMaterial({
-        color: 0xff8a54,
-        roughness: 0.18,
-        metalness: 0.25,
-        clearcoat: 1.0,
-        transmission: 0.35,
-        transparent: true,
-        opacity: 0.88,
-      })
+      isLowEnd
+        ? new THREE.MeshStandardMaterial({
+            color: 0xff8a54,
+            roughness: 0.2,
+            metalness: 0.35,
+            transparent: true,
+            opacity: 0.82,
+          })
+        : new THREE.MeshPhysicalMaterial({
+            color: 0xff8a54,
+            roughness: 0.18,
+            metalness: 0.25,
+            clearcoat: 1.0,
+            transmission: 0.35,
+            transparent: true,
+            opacity: 0.88,
+          })
     );
 
     const orbitGroup1 = new THREE.Group();
-    const gyroRing1 = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(1.52, 0.028, 18, 96)), ringMat1);
+    const gyroRing1 = new THREE.Mesh(
+      trackGeo(new THREE.TorusGeometry(1.52, 0.028, isLowEnd ? 12 : 18, isLowEnd ? 48 : 96)),
+      ringMat1
+    );
     orbitGroup1.add(gyroRing1);
 
     // Floating Mini 3D Gold Padlock Charm on Orbit 1
@@ -327,7 +359,7 @@ export function TrustShield3DStage() {
       trackMat(new THREE.MeshStandardMaterial({ color: 0xbf4520, roughness: 0.28, metalness: 0.45 }))
     );
     const lockShackle = new THREE.Mesh(
-      trackGeo(new THREE.TorusGeometry(0.085, 0.022, 12, 24, Math.PI)),
+      trackGeo(new THREE.TorusGeometry(0.085, 0.022, isLowEnd ? 8 : 12, isLowEnd ? 16 : 24, Math.PI)),
       goldMat
     );
     lockShackle.position.y = 0.11;
@@ -343,8 +375,8 @@ export function TrustShield3DStage() {
           color: 0x1b7f5c,
           roughness: 0.1,
           metalness: 0.15,
-          clearcoat: 1.0,
-          iridescence: 0.8,
+          clearcoat: isLowEnd ? 0.6 : 1.0,
+          iridescence: isLowEnd ? 0.5 : 0.8,
         })
       )
     );
@@ -355,11 +387,15 @@ export function TrustShield3DStage() {
     sculpture.add(orbitGroup1);
 
     const orbitGroup2 = new THREE.Group();
-    const gyroRing2 = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(1.74, 0.02, 16, 96)), ringMat2);
+    const gyroRing2 = new THREE.Mesh(
+      trackGeo(new THREE.TorusGeometry(1.74, 0.02, isLowEnd ? 10 : 16, isLowEnd ? 48 : 96)),
+      ringMat2
+    );
     orbitGroup2.add(gyroRing2);
+    const nodeGeo = trackGeo(new THREE.SphereGeometry(0.065, isLowEnd ? 12 : 20, isLowEnd ? 12 : 20));
     for (let i = 0; i < 4; i++) {
       const a = (i * Math.PI) / 2;
-      const node = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.065, 20, 20)), goldMat);
+      const node = new THREE.Mesh(nodeGeo, goldMat);
       node.position.set(Math.cos(a) * 1.74, Math.sin(a) * 1.74, 0);
       orbitGroup2.add(node);
     }
@@ -375,47 +411,29 @@ export function TrustShield3DStage() {
         side: THREE.DoubleSide,
       })
     );
-    const scanRing = new THREE.Mesh(trackGeo(new THREE.RingGeometry(0.95, 1.28, 64)), scanMat);
+    const scanRing = new THREE.Mesh(
+      trackGeo(new THREE.RingGeometry(0.95, 1.28, isLowEnd ? 36 : 64)),
+      scanMat
+    );
     scanRing.rotation.x = Math.PI / 2;
     sculpture.add(scanRing);
 
-    const updateSize = () => {
-      const w = container.clientWidth || 440;
-      const h = container.clientHeight || 340;
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h, false);
-    };
-    updateSize();
-    const ro = new ResizeObserver(updateSize);
-    ro.observe(container);
-
     let inViewport = true;
-    const io = new IntersectionObserver(
-      (entries) => {
-        inViewport = entries[0]?.isIntersecting ?? true;
-      },
-      { threshold: 0.05 }
-    );
-    io.observe(container);
-
+    let tabVisible = !document.hidden;
+    let contextLost = false;
     let prevTime = performance.now();
+    let lastRenderAt = 0;
     let elapsed = 0;
     let colorPhase = 0;
     let rafId = 0;
+    let singleRafId = 0;
     const shieldTargetColor = new THREE.Color();
     const crestTargetColor = new THREE.Color();
     const orbitTargetColor = new THREE.Color();
     const targetRingColor = new THREE.Color();
 
-    const animate = (now: number) => {
-      rafId = window.requestAnimationFrame(animate);
-      if (!inViewport || document.hidden) {
-        prevTime = now;
-        return;
-      }
-      const dt = Math.min(Math.max((now - prevTime) / 1000, 0), 0.05);
-      prevTime = now;
+    const renderFrame = (dt: number) => {
+      if (contextLost) return;
       elapsed += dt;
 
       if (resetSignalRef.current) {
@@ -471,18 +489,140 @@ export function TrustShield3DStage() {
       }
 
       const targetScanOpacity = cfg.scanVisible ? 0.48 : 0;
-      scanMat.opacity = THREE.MathUtils.lerp(scanMat.opacity, targetScanOpacity, dt * 6);
-      scanRing.position.y = Math.sin(elapsed * 2.4) * 0.95;
+      scanMat.opacity = reducedMotion
+        ? targetScanOpacity
+        : THREE.MathUtils.lerp(scanMat.opacity, targetScanOpacity, dt * 6);
+      scanRing.position.y = reducedMotion ? 0 : Math.sin(elapsed * 2.4) * 0.95;
 
       renderer.render(scene, camera);
     };
 
-    rafId = window.requestAnimationFrame(animate);
+    const stopLoop = () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      if (singleRafId) {
+        window.cancelAnimationFrame(singleRafId);
+        singleRafId = 0;
+      }
+    };
+
+    const requestSingleFrame = () => {
+      if (!inViewport || !tabVisible || contextLost || singleRafId) return;
+      singleRafId = window.requestAnimationFrame(() => {
+        singleRafId = 0;
+        renderFrame(0);
+      });
+    };
+
+    const animate = (now: number) => {
+      if (!inViewport || !tabVisible || contextLost || reducedMotion) {
+        rafId = 0;
+        return;
+      }
+      rafId = window.requestAnimationFrame(animate);
+
+      // Throttle idle mobile frames to ~30fps while keeping pointer drag & desktop locked at 60fps
+      if (isMobileViewport() && !draggingRef.current && now - lastRenderAt < 33) {
+        return;
+      }
+      lastRenderAt = now;
+
+      const dt = Math.min(Math.max((now - prevTime) / 1000, 0), 0.05);
+      prevTime = now;
+      renderFrame(dt);
+    };
+
+    const syncLoop = () => {
+      if (!inViewport || !tabVisible || contextLost) {
+        stopLoop();
+        return;
+      }
+      if (reducedMotion) {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        requestSingleFrame();
+        return;
+      }
+      if (!rafId) {
+        prevTime = performance.now();
+        lastRenderAt = 0;
+        rafId = window.requestAnimationFrame(animate);
+      }
+    };
+
+    wakeRenderRef.current = () => {
+      if (reducedMotion) {
+        requestSingleFrame();
+      } else {
+        syncLoop();
+      }
+    };
+
+    const updateSize = () => {
+      const w = container.clientWidth || 440;
+      const h = container.clientHeight || 340;
+      applyPixelRatio();
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+      if (reducedMotion) {
+        requestSingleFrame();
+      }
+    };
+    updateSize();
+    const ro = new ResizeObserver(updateSize);
+    ro.observe(container);
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        inViewport = entries[0]?.isIntersecting ?? true;
+        syncLoop();
+      },
+      { threshold: 0.05 }
+    );
+    io.observe(container);
+
+    const onVisibility = () => {
+      tabVisible = !document.hidden;
+      syncLoop();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    const onMotionChange = (e: MediaQueryListEvent) => {
+      reducedMotion = e.matches;
+      syncLoop();
+    };
+    motionMql.addEventListener("change", onMotionChange);
+
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      contextLost = true;
+      stopLoop();
+    };
+    const onContextRestored = () => {
+      contextLost = false;
+      syncLoop();
+    };
+    renderer.domElement.addEventListener("webglcontextlost", onContextLost);
+    renderer.domElement.addEventListener("webglcontextrestored", onContextRestored);
+
+    // Draw initial frame and start loop only when visible & motion enabled
+    renderFrame(0);
+    syncLoop();
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      wakeRenderRef.current = null;
+      stopLoop();
       ro.disconnect();
       io.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+      motionMql.removeEventListener("change", onMotionChange);
+      renderer.domElement.removeEventListener("webglcontextlost", onContextLost);
+      renderer.domElement.removeEventListener("webglcontextrestored", onContextRestored);
       geos.forEach((g) => g.dispose());
       mats.forEach((m) => m.dispose());
       envRT.dispose();
@@ -508,6 +648,7 @@ export function TrustShield3DStage() {
     lastPointerRef.current = { x: e.clientX, y: e.clientY };
     targetRotRef.current.y += dx * 0.009;
     targetRotRef.current.x = THREE.MathUtils.clamp(targetRotRef.current.x + dy * 0.007, -0.5, 0.55);
+    wakeRenderRef.current?.();
   };
 
   const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -532,6 +673,7 @@ export function TrustShield3DStage() {
           type="button"
           onClick={() => {
             resetSignalRef.current = true;
+            wakeRenderRef.current?.();
           }}
           aria-label="Đặt lại góc xoay khiên 3D"
           className="h2h-btn pointer-events-auto grid size-9 place-items-center rounded-full border border-ink/12 bg-surface/85 text-ink shadow-xs backdrop-blur-md hover:bg-surface"

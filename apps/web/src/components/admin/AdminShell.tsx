@@ -175,7 +175,7 @@ function ThemeAndLocaleControls({ compact = false }: { compact?: boolean }) {
   const { theme, toggleTheme } = useTheme();
 
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
       <div
         role="group"
         data-no-translate="true"
@@ -183,14 +183,18 @@ function ThemeAndLocaleControls({ compact = false }: { compact?: boolean }) {
           "Chọn ngôn ngữ Tiếng Việt hoặc Tiếng Anh",
           "Switch language between Vietnamese and English"
         )}
-        className="inline-flex h-10 items-center rounded-full border border-ink/15 bg-surface/85 p-0.5 text-xs font-semibold shadow-xs backdrop-blur-md"
+        className={`inline-flex items-center rounded-full border border-ink/15 bg-surface/85 p-0.5 text-xs font-semibold shadow-xs backdrop-blur-md ${
+          compact ? "h-8 sm:h-10" : "h-9 sm:h-10"
+        }`}
       >
         <button
           type="button"
           onClick={() => setLocale("vi")}
           aria-pressed={locale === "vi"}
-          className={`h2h-btn inline-flex h-8 items-center rounded-full font-mono text-[11px] font-bold tracking-wide ${
-            compact ? "px-2" : "px-2.5"
+          className={`h2h-btn inline-flex items-center rounded-full font-mono font-bold tracking-wide ${
+            compact
+              ? "h-7 px-1.5 text-[10px] sm:h-8 sm:px-2 sm:text-[11px]"
+              : "h-7 px-2 text-[10px] sm:h-8 sm:px-2.5 sm:text-[11px]"
           } ${
             locale === "vi"
               ? "bg-ink text-paper shadow-xs"
@@ -203,8 +207,10 @@ function ThemeAndLocaleControls({ compact = false }: { compact?: boolean }) {
           type="button"
           onClick={() => setLocale("en")}
           aria-pressed={locale === "en"}
-          className={`h2h-btn inline-flex h-8 items-center rounded-full font-mono text-[11px] font-bold tracking-wide ${
-            compact ? "px-2" : "px-2.5"
+          className={`h2h-btn inline-flex items-center rounded-full font-mono font-bold tracking-wide ${
+            compact
+              ? "h-7 px-1.5 text-[10px] sm:h-8 sm:px-2 sm:text-[11px]"
+              : "h-7 px-2 text-[10px] sm:h-8 sm:px-2.5 sm:text-[11px]"
           } ${
             locale === "en"
               ? "bg-ink text-paper shadow-xs"
@@ -230,16 +236,18 @@ function ThemeAndLocaleControls({ compact = false }: { compact?: boolean }) {
             ? t("Chế độ Sáng (Hoàng hôn Hologram)", "Light Mode (Sunset Hologram)")
             : t("Chế độ Tối (Đêm sao Tím Xanh)", "Dark Mode (Starry Violet-Blue)")
         }
-        className={`h2h-btn grid size-10 shrink-0 place-items-center rounded-full border shadow-xs backdrop-blur-md ${
+        className={`h2h-btn grid shrink-0 place-items-center rounded-full border shadow-xs backdrop-blur-md ${
+          compact ? "size-8 sm:size-10" : "size-9 sm:size-10"
+        } ${
           theme === "dark"
             ? "border-indigo-300/35 bg-indigo-500/20 text-sky-200 hover:border-sky-300/60 hover:bg-indigo-500/30"
             : "border-ink/15 bg-surface/85 text-ink hover:border-rust/45 hover:bg-sand"
         }`}
       >
         {theme === "dark" ? (
-          <Sun size={17} aria-hidden="true" className="text-amber-300" />
+          <Sun size={15} aria-hidden="true" className="text-amber-300 sm:size-[17px]" />
         ) : (
-          <MoonStar size={17} aria-hidden="true" className="text-indigo-600" />
+          <MoonStar size={15} aria-hidden="true" className="text-indigo-600 sm:size-[17px]" />
         )}
       </button>
     </div>
@@ -527,29 +535,29 @@ export function AdminShell({
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Sticky Top Command Header */}
         <header className="sticky top-0 z-30 border-b border-ink/10 bg-surface/78 backdrop-blur-xl">
-          <div className="mx-auto flex min-h-16 max-w-[1440px] items-center justify-between gap-2 px-3 py-2 sm:px-6 lg:px-8">
-            <div className="flex min-w-0 items-center gap-2.5">
+          <div className="mx-auto flex min-h-14 max-w-[1440px] items-center justify-between gap-1.5 px-2.5 py-2 sm:min-h-16 sm:gap-2 sm:px-6 lg:px-8">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
               <button
                 type="button"
                 aria-label="Mở menu điều hướng quản trị"
                 aria-expanded={drawerOpen}
                 onClick={() => setDrawerOpen(true)}
-                className="h2h-btn grid size-10 shrink-0 place-items-center rounded-xl border border-ink/15 bg-paper/85 text-ink hover:bg-sand lg:hidden"
+                className="h2h-btn grid size-8 shrink-0 place-items-center rounded-lg border border-ink/15 bg-paper/85 text-ink hover:bg-sand sm:size-10 sm:rounded-xl lg:hidden"
               >
-                <Menu size={18} aria-hidden="true" />
+                <Menu size={17} aria-hidden="true" className="sm:size-[18px]" />
               </button>
 
               <Link
                 href="/"
                 aria-label="Hype2Hand"
-                className="shrink-0 lg:hidden"
+                className="hidden shrink-0 min-[400px]:inline-flex lg:hidden"
               >
                 <BrandMark size="sm" />
               </Link>
 
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="truncate font-display text-base font-semibold tracking-tight text-ink sm:text-xl">
+                  <h1 className="truncate font-display text-sm font-semibold tracking-tight text-ink min-[360px]:text-[15px] sm:text-xl">
                     {currentMeta.label}
                   </h1>
                   <span className="hidden items-center gap-1 rounded-full border border-ink/12 bg-sand/80 px-2 py-0.5 font-mono text-[11px] font-medium text-muted md:inline-flex tabular-nums">
@@ -564,16 +572,16 @@ export function AdminShell({
               </div>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <div className="flex shrink-0 items-center gap-1 sm:gap-2">
               <button
                 type="button"
                 onClick={onRefresh}
                 disabled={loading}
                 aria-label="Làm mới dữ liệu"
-                className="h2h-btn inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-ink/15 bg-paper/85 px-2.5 text-xs font-semibold text-ink hover:border-rust/40 hover:bg-sand disabled:opacity-55 sm:px-3.5 sm:text-sm"
+                className="h2h-btn inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-ink/15 bg-paper/85 px-2 text-xs font-semibold text-ink hover:border-rust/40 hover:bg-sand disabled:opacity-55 sm:h-10 sm:rounded-xl sm:px-3.5 sm:text-sm"
               >
                 <RefreshCw
-                  size={15}
+                  size={14}
                   aria-hidden="true"
                   className={loading ? "animate-spin text-rust" : "text-rust"}
                 />
@@ -588,9 +596,9 @@ export function AdminShell({
                 type="button"
                 onClick={onLogout}
                 aria-label="Đăng xuất"
-                className="h2h-btn inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-danger/25 bg-danger-soft/75 px-2.5 text-xs font-semibold text-danger hover:bg-danger-soft sm:px-3.5 sm:text-sm"
+                className="h2h-btn inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-danger/25 bg-danger-soft/75 px-2 text-xs font-semibold text-danger hover:bg-danger-soft sm:h-10 sm:rounded-xl sm:px-3.5 sm:text-sm"
               >
-                <LogOut size={15} aria-hidden="true" />
+                <LogOut size={14} aria-hidden="true" />
                 <span className="hidden md:inline">Đăng xuất</span>
               </button>
             </div>
@@ -598,7 +606,7 @@ export function AdminShell({
         </header>
 
         {/* Workspace Content Area */}
-        <main className="mx-auto w-full max-w-[1440px] flex-1 px-3 py-5 sm:px-6 sm:py-6 lg:px-8">
+        <main className="mx-auto w-full max-w-[1440px] flex-1 px-2.5 py-4 sm:px-6 sm:py-6 lg:px-8">
           {children}
         </main>
       </div>
@@ -698,24 +706,24 @@ export function AdminLoginGate({
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-6xl flex-col justify-center px-4 py-6 sm:px-6 lg:px-8">
+    <main className="mx-auto flex min-h-dvh max-w-6xl flex-col justify-center px-3 py-5 sm:px-6 sm:py-6 lg:px-8">
       {/* Top Utility Bar */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 flex items-center justify-between gap-2 sm:mb-5 sm:gap-3">
         <Link
           href="/"
-          className="h2h-btn inline-flex min-h-10 items-center gap-2 rounded-xl border border-ink/15 bg-surface/80 px-3.5 text-sm font-medium text-ink backdrop-blur-md hover:border-rust/45 hover:text-rust"
+          className="h2h-btn inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-ink/15 bg-surface/80 px-2.5 text-xs font-medium text-ink backdrop-blur-md hover:border-rust/45 hover:text-rust sm:min-h-10 sm:gap-2 sm:px-3.5 sm:text-sm"
         >
-          <ArrowLeft size={16} aria-hidden="true" />
+          <ArrowLeft size={15} aria-hidden="true" />
           <span>Quay về cửa hàng</span>
         </Link>
-        <ThemeAndLocaleControls />
+        <ThemeAndLocaleControls compact />
       </div>
 
       {/* Editorial Studio Split Showcase */}
-      <div className="overflow-hidden rounded-3xl border border-ink/15 bg-surface/88 shadow-[0_28px_70px_-24px_rgba(20,24,36,0.34)] backdrop-blur-xl">
+      <div className="overflow-hidden rounded-2xl border border-ink/15 bg-surface/88 shadow-[0_28px_70px_-24px_rgba(20,24,36,0.34)] backdrop-blur-xl sm:rounded-3xl">
         <div className="grid lg:grid-cols-[1.12fr_0.88fr]">
           {/* Left Panel: Obsidian Architectural 3D Studio Showcase + 3 Role Cards */}
-          <div className="h2h-obsidian flex flex-col justify-between bg-[#151824] p-6 text-paper sm:p-8">
+          <div className="h2h-obsidian flex min-w-0 flex-col justify-between bg-[#151824] p-4 text-paper sm:p-8">
             <div>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <BrandLockup inverted />
@@ -821,11 +829,11 @@ export function AdminLoginGate({
           </div>
 
           {/* Right Panel: Calm Frosted Staff Sign-In Form */}
-          <div className="flex flex-col justify-center p-6 sm:p-8 lg:p-10">
+          <div className="flex min-w-0 flex-col justify-center p-4 sm:p-8 lg:p-10">
             <p className="font-mono text-[11px] font-bold tracking-[0.14em] text-rust uppercase">
               Xác thực phân quyền nội bộ
             </p>
-            <h1 className="mt-2 font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+            <h1 className="mt-2 font-display text-xl font-semibold tracking-tight text-ink sm:text-3xl">
               Cổng Điều hành Vận hành Hype2Hand
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-muted">
@@ -945,17 +953,17 @@ export function AdminAccessDeniedGate({
       <div className="mb-4 flex justify-end">
         <ThemeAndLocaleControls />
       </div>
-      <div className="h2h-glass-surface rounded-3xl border border-ink/12 p-7 shadow-xl">
+      <div className="h2h-glass-surface rounded-2xl border border-ink/12 p-5 shadow-xl sm:rounded-3xl sm:p-7">
         <BrandLockup />
         <div className="mt-5 inline-flex items-center gap-1.5 rounded-full border border-danger/30 bg-danger-soft px-3 py-1 text-xs font-semibold text-danger">
           <Lock size={13} aria-hidden="true" />
           <span>Giới hạn truy cập RBAC</span>
         </div>
-        <h1 className="mt-3 font-display text-2xl font-semibold text-ink">
+        <h1 className="mt-3 font-display text-xl font-semibold text-ink sm:text-2xl">
           Không đủ quyền vận hành nội bộ
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted">
-          Tài khoản <strong className="text-ink">{user.display_name}</strong> ({user.email}) hiện chỉ có vai trò người dùng phổ thông và chưa được cấp quyền ADMIN, SHOP_OPERATOR hoặc MODERATOR.
+        <p className="mt-2 break-words text-sm leading-relaxed text-muted">
+          Tài khoản <strong className="text-ink">{user.display_name}</strong> (<span className="break-all">{user.email}</span>) hiện chỉ có vai trò người dùng phổ thông và chưa được cấp quyền ADMIN, SHOP_OPERATOR hoặc MODERATOR.
         </p>
         <div className="mt-6 flex flex-wrap gap-2.5">
           <button

@@ -99,7 +99,7 @@ export function AuctionOpsPanel({
       {/* Auction Summary KPIs */}
       <section
         aria-label="Chỉ số phiên đấu giá"
-        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 lg:grid-cols-4"
       >
         <KpiStatCard
           label="Phòng đấu giá"
@@ -175,7 +175,7 @@ export function AuctionOpsPanel({
                     prev === room.room_id ? "all" : room.room_id
                   )
                 }
-                className={`h2h-card group flex flex-col justify-between overflow-hidden rounded-2xl border text-left backdrop-blur-md transition-all ${
+                className={`h2h-card group flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border text-left backdrop-blur-md transition-all ${
                   selected
                     ? "border-rust bg-surface shadow-sm ring-2 ring-rust/20"
                     : "border-ink/12 bg-surface/88 hover:border-rust/45"
@@ -260,9 +260,9 @@ export function AuctionOpsPanel({
       </section>
 
       {/* 20 Active Lots Table (z-20 so room GlassSelect floats over Journal below) */}
-      <section className="relative z-20 rounded-2xl border border-ink/12 bg-surface/88 shadow-2xs backdrop-blur-md">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 p-4">
-          <div>
+      <section className="relative z-20 min-w-0 max-w-full rounded-2xl border border-ink/12 bg-surface/88 shadow-2xs backdrop-blur-md">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-ink/10 p-3.5 sm:gap-3 sm:p-4">
+          <div className="min-w-0">
             <h2 className="font-display text-base font-semibold text-ink">
               Danh sách Lô hàng Đấu giá ({filteredLots.length}/{lots.length})
             </h2>
@@ -271,8 +271,8 @@ export function AuctionOpsPanel({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative min-w-[200px]">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <div className="relative w-full min-w-0 sm:w-52">
               <Search
                 size={15}
                 aria-hidden="true"
@@ -293,6 +293,7 @@ export function AuctionOpsPanel({
               options={roomOptions}
               onChange={setSelectedRoomId}
               ariaLabel="Lọc theo phòng đấu giá"
+              align="left"
             />
           </div>
         </div>

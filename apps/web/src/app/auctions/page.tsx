@@ -313,7 +313,7 @@ function AuctionsContent() {
   const countdownRatio = isDisplayedBidding ? Math.min(100, (secondsLeft / countdownMax) * 100) : 100;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-3 py-5 sm:px-6 sm:py-8 lg:px-8">
       <Breadcrumbs
         items={
           enteredRoom && room
@@ -328,29 +328,31 @@ function AuctionsContent() {
 
       {!enteredRoom ? (
         <>
-          <div className="mb-7 max-w-3xl">
-            <p className="text-sm font-medium text-rust">
+          <div className="mb-5 max-w-3xl sm:mb-7">
+            <p className="text-xs font-medium text-rust sm:text-sm">
               Đấu giá tuần tự theo lô · Chọn phòng trên vòng xoay 3D
             </p>
-            <h1 className="mt-1.5 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+            <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-ink sm:text-4xl">
               Sảnh phòng đấu giá đồ sưu tầm
             </h1>
-            <p className="mt-2 text-base text-muted">
+            <p className="mt-1.5 text-sm text-muted sm:mt-2 sm:text-base">
               Kéo xoay vòng 3D để xem trước các phòng đấu giá đang mở, chọn phòng phù hợp rồi bấm vào phòng riêng để xem toàn bộ 4 lô, mở cổng vé và trả giá trực tiếp.
             </p>
           </div>
 
           {loading ? (
-            <div className="h-[460px] animate-pulse rounded-3xl bg-sand/70" aria-busy="true" />
+            <div className="h2h-skeleton h-[340px] rounded-2xl sm:h-[460px] sm:rounded-3xl" aria-busy="true" />
           ) : rooms.length > 0 ? (
-            <AuctionRingCarousel3D
-              rooms={rooms}
-              initialRoomId={selectedRoomId}
-              passes={passes}
-              onEnterRoom={handleEnterRoomFromRing}
-            />
+            <div className="max-w-full overflow-hidden rounded-2xl sm:rounded-3xl">
+              <AuctionRingCarousel3D
+                rooms={rooms}
+                initialRoomId={selectedRoomId}
+                passes={passes}
+                onEnterRoom={handleEnterRoomFromRing}
+              />
+            </div>
           ) : (
-            <p className="rounded-2xl border border-paper/75 bg-surface/80 p-8 text-center text-base text-muted backdrop-blur-md">
+            <p className="rounded-2xl border border-paper/75 bg-surface/80 p-8 text-center text-sm text-muted backdrop-blur-md sm:text-base">
               Hiện chưa có phòng đấu giá nào đang mở.
             </p>
           )}
@@ -358,28 +360,28 @@ function AuctionsContent() {
       ) : (
         <>
           {/* Compact Single-Row Room Command Bar (fits theater cleanly above the fold) */}
-          <header className="relative z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-paper/80 bg-surface/82 px-4 py-3 shadow-xs backdrop-blur-md">
-            <div className="flex min-w-0 flex-wrap items-center gap-2.5 sm:gap-3">
+          <header className="relative z-20 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-paper/80 bg-surface/82 px-3 py-2.5 shadow-xs backdrop-blur-md sm:gap-3 sm:px-4 sm:py-3">
+            <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
               <button
                 type="button"
                 onClick={handleReturnToRing}
-                className="h2h-btn inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-ink/14 bg-paper/90 px-3.5 text-sm font-semibold text-ink hover:border-rust/40 hover:bg-surface"
+                className="h2h-btn inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-ink/14 bg-paper/90 px-3 text-xs font-semibold text-ink hover:border-rust/40 hover:bg-surface sm:min-h-10 sm:px-3.5 sm:text-sm"
               >
-                <ArrowLeft size={15} aria-hidden="true" /> Sảnh vòng xoay
+                <ArrowLeft size={14} aria-hidden="true" /> Sảnh vòng xoay
               </button>
 
               <div className="hidden h-6 w-px bg-ink/12 sm:block" aria-hidden="true" />
 
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="truncate font-display text-lg font-bold text-ink sm:text-xl">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                  <h1 className="truncate font-display text-base font-bold text-ink sm:text-xl">
                     {room?.title ?? "Phòng đấu giá đồ sưu tầm"}
                   </h1>
                   {room && (
                     <span
                       role="status"
                       aria-atomic="true"
-                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold sm:text-[12px] ${
                         room.status === "live"
                           ? "bg-rust/12 text-rust"
                           : room.status === "completed"
@@ -414,6 +416,7 @@ function AuctionsContent() {
                 <GlassSelect
                   value={selectedRoomId}
                   ariaLabel="Chuyển nhanh sang phòng đấu giá khác"
+                  align="left"
                   onChange={(roomId) => handleEnterRoomFromRing(roomId)}
                   options={rooms.map((r, idx) => ({
                     value: r.room_id,
@@ -426,11 +429,11 @@ function AuctionsContent() {
 
               {/* Compact Wallet & Pass Status */}
               {token && (
-                <div className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-ink/12 bg-paper/90 px-3 text-[13px] font-medium text-ink">
+                <div className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-ink/12 bg-paper/90 px-2.5 text-xs font-medium text-ink sm:min-h-10 sm:gap-2 sm:px-3 sm:text-[13px]">
                   <Wallet size={14} aria-hidden="true" className="text-rust" />
                   <span className="font-mono font-semibold tabular-nums">{formatMoney(balance)}</span>
                   {passes > 0 && (
-                    <span className="rounded-full bg-verified-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-verified-ink">
+                    <span className="rounded-full bg-verified-soft px-2 py-0.5 font-mono text-[10px] font-semibold text-verified-ink sm:text-[11px]">
                       {passes} vé
                     </span>
                   )}
@@ -439,7 +442,7 @@ function AuctionsContent() {
 
               {/* Entry Access Status Badge */}
               {isJoinedActive && (
-                <span className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-verified px-3.5 text-[13px] font-semibold text-paper shadow-xs">
+                <span className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-verified px-3 text-xs font-semibold text-paper shadow-xs sm:min-h-10 sm:px-3.5 sm:text-[13px]">
                   <CheckCircle2 size={14} aria-hidden="true" /> Đã mở cổng vé
                 </span>
               )}
@@ -466,9 +469,9 @@ function AuctionsContent() {
           )}
 
           {loading || !room ? (
-            <div className="mt-5 h-[520px] animate-pulse rounded-3xl bg-sand/70" aria-busy="true" />
+            <div className="h2h-skeleton mt-5 h-[420px] rounded-2xl sm:h-[520px] sm:rounded-3xl" aria-busy="true" />
           ) : (
-            <div className="relative mt-4 overflow-hidden rounded-3xl border border-paper/65 p-4 shadow-[0_26px_64px_-22px_rgba(32,36,52,0.34)] ring-1 ring-ink/10 sm:p-6">
+            <div className="relative mt-4 overflow-hidden rounded-2xl border border-paper/65 p-3 shadow-[0_26px_64px_-22px_rgba(32,36,52,0.34)] ring-1 ring-ink/10 sm:rounded-3xl sm:p-6">
               {/* GPU-downsampled Dynamic Frosted-Glass Backdrop following the currently inspected lot */}
               <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
                 <div
@@ -479,6 +482,8 @@ function AuctionsContent() {
                   <img
                     src={safeImage(displayedLot?.image_url)}
                     alt=""
+                    loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover blur-[10px] saturate-[1.35] brightness-[0.84] transition-all duration-700"
                     draggable={false}
                   />
@@ -490,7 +495,7 @@ function AuctionsContent() {
               <div
                 role="tablist"
                 aria-label="Danh sách 4 lô sản phẩm trong phòng đấu giá"
-                className="relative z-10 grid grid-cols-2 gap-2.5 lg:grid-cols-4"
+                className="relative z-10 grid grid-cols-2 gap-2 sm:gap-2.5 lg:grid-cols-4"
               >
                 {(room.lots ?? []).map((lot) => {
                   const isSelected = displayedLot?.room_lot_id === lot.room_lot_id;
@@ -503,7 +508,7 @@ function AuctionsContent() {
                       role="tab"
                       aria-selected={isSelected}
                       onClick={() => setInspectedLotId(lot.room_lot_id)}
-                      className={`h2h-btn flex items-center gap-3 rounded-2xl border p-2.5 text-left transition-all ${
+                      className={`h2h-btn flex min-w-0 items-center gap-2 rounded-xl border p-2 text-left transition-all sm:gap-3 sm:rounded-2xl sm:p-2.5 ${
                         isSelected
                           ? "border-rust bg-surface shadow-md ring-2 ring-rust/25"
                           : isBidding
@@ -511,22 +516,24 @@ function AuctionsContent() {
                           : "border-paper/75 bg-surface/75 text-ink backdrop-blur-md hover:bg-surface/95"
                       }`}
                     >
-                      <div className="relative size-12 shrink-0 overflow-hidden rounded-xl border border-ink/10 bg-sand">
+                      <div className="relative size-10 shrink-0 overflow-hidden rounded-lg border border-ink/10 bg-sand sm:size-12 sm:rounded-xl">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={safeImage(lot.image_url)}
                           alt={lot.title}
+                          loading="lazy"
+                          decoding="async"
                           className="h-full w-full object-cover"
                         />
-                        <span className="absolute top-0.5 left-0.5 rounded bg-ink/82 px-1 font-mono text-[10px] font-bold text-paper">
+                        <span className="absolute top-0.5 left-0.5 rounded bg-ink/82 px-1 font-mono text-[9px] font-bold text-paper sm:text-[10px]">
                           #{lot.position}
                         </span>
                       </div>
 
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-1">
+                        <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5">
                           <span
-                            className={`inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold ${
+                            className={`inline-flex items-center gap-1 whitespace-nowrap text-[10px] font-semibold sm:text-[11px] ${
                               isBidding
                                 ? "text-rust"
                                 : isSold
@@ -552,11 +559,11 @@ function AuctionsContent() {
                               ? "Hết lượt"
                               : "Chờ"}
                           </span>
-                          <span className="whitespace-nowrap font-mono text-[11px] font-semibold text-rust tabular-nums">
+                          <span className="whitespace-nowrap font-mono text-[10px] font-semibold text-rust tabular-nums sm:text-[11px]">
                             {formatMoney(lot.current_bid_minor ?? lot.minimum_bid_minor)}
                           </span>
                         </div>
-                        <p className="mt-0.5 truncate text-[13px] font-semibold text-ink">
+                        <p className="mt-0.5 truncate text-xs font-semibold text-ink sm:text-[13px]">
                           {lot.title}
                         </p>
                       </div>
@@ -566,23 +573,24 @@ function AuctionsContent() {
               </div>
 
               {/* MAIN 2-COLUMN AUCTION THEATER */}
-              <div className="relative z-10 mt-5 grid gap-5 lg:grid-cols-[1.08fr_0.92fr]">
+              <div className="relative z-10 mt-4 grid gap-4 sm:mt-5 sm:gap-5 lg:grid-cols-[1.08fr_0.92fr]">
                 {/* LEFT — Editorial Product Gallery Podium */}
-                <article className="flex flex-col overflow-hidden rounded-2xl border border-paper/80 bg-surface/90 shadow-lg backdrop-blur-md">
+                <article className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-paper/80 bg-surface/90 shadow-lg backdrop-blur-md">
                   <div className="relative">
                     <SmartPhoto
                       src={safeImage(displayedLot?.image_url)}
                       alt={displayedLot?.title ?? room.title}
                       ratio="aspect-[16/10]"
                       sizes="(max-width: 1024px) 100vw, 52vw"
+                      priority
                     />
                     {/* Clean Minimal Top-Left Lot Tag */}
-                    <div className="absolute top-3.5 left-3.5 flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-paper/25 bg-ink/85 px-3 py-1 font-mono text-[12px] font-semibold text-paper backdrop-blur-sm">
+                    <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5 sm:top-3.5 sm:left-3.5 sm:gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-paper/25 bg-ink/85 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-paper backdrop-blur-sm sm:px-3 sm:py-1 sm:text-[12px]">
                         LÔ #{displayedLot?.position ?? 1} / {room.lots?.length ?? 4}
                       </span>
                       {isPreviewingOtherLot && (
-                        <span className="rounded-full bg-amber-400/95 px-2.5 py-1 font-mono text-[11px] font-bold text-ink shadow-xs">
+                        <span className="rounded-full bg-amber-400/95 px-2.5 py-0.5 font-mono text-[10px] font-bold text-ink shadow-xs sm:py-1 sm:text-[11px]">
                           Đang xem trước
                         </span>
                       )}
@@ -599,49 +607,49 @@ function AuctionsContent() {
                           })
                         }
                         aria-label="Phóng to ảnh sản phẩm để kiểm tra chi tiết"
-                        className="h2h-btn absolute right-3.5 bottom-3.5 inline-flex min-h-9 items-center gap-1.5 rounded-full border border-paper/35 bg-ink/72 px-3 text-[12px] font-medium text-paper backdrop-blur-md hover:bg-ink"
+                        className="h2h-btn absolute right-3 bottom-3 inline-flex min-h-8 items-center gap-1.5 rounded-full border border-paper/35 bg-ink/72 px-2.5 text-[11px] font-medium text-paper backdrop-blur-md hover:bg-ink sm:right-3.5 sm:bottom-3.5 sm:min-h-9 sm:px-3 sm:text-[12px]"
                       >
-                        <Maximize2 size={13} aria-hidden="true" /> Soi chi tiết
+                        <Maximize2 size={12} aria-hidden="true" /> Soi chi tiết
                       </button>
                     )}
                   </div>
 
-                  <div className="flex flex-1 flex-col p-5 sm:p-6">
+                  <div className="flex flex-1 flex-col p-4 sm:p-6">
                     <div className="flex flex-wrap items-start justify-between gap-3">
-                      <h2 className="font-display text-xl font-bold leading-snug text-ink sm:text-2xl">
+                      <h2 className="font-display text-lg font-bold leading-snug text-ink sm:text-2xl">
                         {displayedLot?.title ?? "Chưa có lô đang mở"}
                       </h2>
                     </div>
 
-                    <p className="mt-2 text-[15px] leading-relaxed text-muted">
+                    <p className="mt-2 text-sm leading-relaxed text-muted sm:text-[15px]">
                       {displayedLot?.description ||
                         room.description ||
                         "Sản phẩm độc bản được kiểm định kỹ tình trạng trước khi đưa lên sàn."}
                     </p>
 
                     {/* 3-Tile HypeVerified Trust & Provenance Strip */}
-                    <dl className="mt-5 grid grid-cols-3 gap-2.5 border-t border-ink/10 pt-4 text-xs sm:text-[13px]">
-                      <div className="rounded-xl bg-paper/90 p-3">
-                        <dt className="text-muted">Tình trạng</dt>
-                        <dd className="mt-0.5 font-mono font-semibold text-ink">
+                    <dl className="mt-4 grid grid-cols-3 gap-1.5 border-t border-ink/10 pt-3.5 text-[11px] sm:mt-5 sm:gap-2.5 sm:pt-4 sm:text-[13px]">
+                      <div className="min-w-0 rounded-xl bg-paper/90 p-2 sm:p-3">
+                        <dt className="truncate text-muted">Tình trạng</dt>
+                        <dd className="mt-0.5 truncate font-mono font-semibold text-ink">
                           {displayedLot ? conditionLabel(displayedLot.condition_code) : "—"}
                         </dd>
                       </div>
-                      <div className="rounded-xl bg-verified-soft/75 p-3">
-                        <dt className="text-verified-ink/80">Kiểm định</dt>
-                        <dd className="mt-0.5 inline-flex items-center gap-1 font-semibold text-verified-ink">
-                          <ShieldCheck size={13} aria-hidden="true" /> 12 bước QR
+                      <div className="min-w-0 rounded-xl bg-verified-soft/75 p-2 sm:p-3">
+                        <dt className="truncate text-verified-ink/80">Kiểm định</dt>
+                        <dd className="mt-0.5 inline-flex items-center gap-1 truncate font-semibold text-verified-ink">
+                          <ShieldCheck size={12} aria-hidden="true" className="shrink-0" /> 12 bước QR
                         </dd>
                       </div>
-                      <div className="rounded-xl bg-paper/90 p-3">
-                        <dt className="text-muted">Bảo vệ tiền</dt>
-                        <dd className="mt-0.5 font-mono font-semibold text-ink">Escrow 48h</dd>
+                      <div className="min-w-0 rounded-xl bg-paper/90 p-2 sm:p-3">
+                        <dt className="truncate text-muted">Bảo vệ tiền</dt>
+                        <dd className="mt-0.5 truncate font-mono font-semibold text-ink">Escrow 48h</dd>
                       </div>
                     </dl>
 
                     {displayedLot?.seller_name && (
-                      <p className="mt-3.5 inline-flex items-center gap-1.5 text-sm text-muted">
-                        <UserCheck size={15} aria-hidden="true" className="text-verified" />
+                      <p className="mt-3.5 inline-flex items-center gap-1.5 text-xs text-muted sm:text-sm">
+                        <UserCheck size={14} aria-hidden="true" className="shrink-0 text-verified" />
                         Người ký gửi:{" "}
                         <strong className="font-semibold text-ink">{displayedLot.seller_name}</strong>
                       </p>
@@ -650,18 +658,18 @@ function AuctionsContent() {
                 </article>
 
                 {/* RIGHT — Smart Progressive-Disclosure Bidding & Entry Console */}
-                <aside className="h2h-obsidian flex flex-col rounded-2xl border border-paper/18 bg-[#171B2A]/94 p-5 text-paper shadow-xl backdrop-blur-xl sm:p-6">
+                <aside className="h2h-obsidian flex min-w-0 flex-col rounded-2xl border border-paper/18 bg-[#171B2A]/94 p-4 text-paper shadow-xl backdrop-blur-xl sm:p-6">
                   {/* Top Price & Context-Aware Status/Clock Header (ZERO alarming fake 00:00!) */}
-                  <div className="border-b border-paper/14 pb-5">
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                      <div>
-                        <p className="text-[13px] font-medium text-paper/70">
+                  <div className="border-b border-paper/14 pb-4 sm:pb-5">
+                    <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium text-paper/70 sm:text-[13px]">
                           {currentBid !== null ? "Giá dẫn đầu hiện tại" : "Giá khởi điểm"}
                         </p>
-                        <p className="mt-1 font-mono text-3xl font-bold tracking-tight text-paper tabular-nums sm:text-4xl">
+                        <p className="mt-1 font-mono text-2xl font-bold tracking-tight text-paper tabular-nums sm:text-4xl">
                           {formatMoney(currentBid ?? minBid)}
                         </p>
-                        <p className="mt-1.5 inline-flex items-center gap-1.5 text-[13px] text-paper/78">
+                        <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs text-paper/78 sm:text-[13px]">
                           Bước giá tối thiểu:
                           <strong className="font-mono text-amber-300 tabular-nums">
                             +{formatMoney(increment)}
@@ -672,9 +680,9 @@ function AuctionsContent() {
                       <div className="text-right">
                         {isDisplayedBidding ? (
                           <>
-                            <p className="text-[13px] font-medium text-paper/70">Đếm ngược hồi gõ</p>
+                            <p className="text-xs font-medium text-paper/70 sm:text-[13px]">Đếm ngược hồi gõ</p>
                             <p
-                              className={`mt-1 font-mono text-3xl font-bold tabular-nums sm:text-4xl ${
+                              className={`mt-1 font-mono text-2xl font-bold tabular-nums sm:text-4xl ${
                                 secondsLeft <= 5 ? "text-live" : "text-amber-300"
                               }`}
                               aria-live="off"
@@ -682,13 +690,13 @@ function AuctionsContent() {
                               {String(Math.floor(secondsLeft / 60)).padStart(2, "0")}:
                               {String(secondsLeft % 60).padStart(2, "0")}
                             </p>
-                            <div className="mt-1.5 flex items-center justify-end gap-1.5 text-[11px] font-mono text-paper/75">
+                            <div className="mt-1.5 flex items-center justify-end gap-1 font-mono text-[10px] text-paper/75 sm:gap-1.5 sm:text-[11px]">
                               {[1, 2, 3].map((step) => {
                                 const hit = (displayedLot?.callout_count ?? 0) >= step;
                                 return (
                                   <span
                                     key={step}
-                                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 ${
+                                    className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 sm:px-2 ${
                                       hit
                                         ? "bg-live text-ink font-bold"
                                         : "bg-paper/10 text-paper/65"
@@ -851,7 +859,7 @@ function AuctionsContent() {
                           <span className="font-medium text-paper/90">Chọn mức trả giá nhanh:</span>
                           <span className="font-mono text-xs text-emerald-300">● Sẵn sàng trả giá</span>
                         </div>
-                        <div className="grid gap-2.5 sm:grid-cols-3">
+                        <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-3 sm:gap-2.5">
                           {bidSteps.map((step, idx) => (
                             <button
                               key={step.amount}
@@ -860,14 +868,14 @@ function AuctionsContent() {
                               onClick={() => {
                                 void handlePlaceBid(step.amount);
                               }}
-                              className={`h2h-btn flex min-h-14 flex-col items-center justify-center rounded-xl px-3 py-2 text-center disabled:cursor-not-allowed disabled:opacity-45 ${
+                              className={`h2h-btn flex min-h-13 flex-col items-center justify-center rounded-xl px-2 py-2 text-center disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-14 sm:px-3 ${
                                 idx === 0
                                   ? "bg-rust text-paper shadow-md hover:bg-rust-hover"
                                   : "border border-paper/25 bg-paper/10 text-paper hover:bg-paper/20"
                               }`}
                             >
-                              <span className="text-[12px] opacity-85">{step.label}</span>
-                              <span className="font-mono text-[15px] font-bold tabular-nums">
+                              <span className="text-[11px] opacity-85 sm:text-[12px]">{step.label}</span>
+                              <span className="font-mono text-xs font-bold tabular-nums sm:text-[15px]">
                                 {formatMoney(step.amount)}
                               </span>
                             </button>
@@ -929,13 +937,13 @@ function AuctionsContent() {
                     </div>
 
                     {displayedLot?.callouts?.length ? (
-                      <ul className="mt-3 max-h-40 divide-y divide-paper/12 overflow-y-auto font-mono text-[13px]">
+                      <ul className="mt-3 max-h-40 divide-y divide-paper/12 overflow-y-auto font-mono text-xs sm:text-[13px]">
                         {[...displayedLot.callouts].reverse().map((c) => (
-                          <li key={c.sequence_number} className="flex items-center justify-between gap-2 py-2">
+                          <li key={c.sequence_number} className="flex flex-wrap items-center justify-between gap-1.5 py-2 sm:gap-2">
                             <span className="text-paper/65">
                               {new Date(c.occurred_at).toLocaleTimeString("vi-VN", { hour12: false })}
                             </span>
-                            <span className="rounded bg-paper/10 px-2 py-0.5 text-xs text-paper/90">
+                            <span className="rounded bg-paper/10 px-2 py-0.5 text-[11px] text-paper/90 sm:text-xs">
                               Lần gọi #{c.callout_count}
                             </span>
                             <strong className="text-amber-300 tabular-nums">
@@ -970,13 +978,13 @@ function AuctionsContent() {
           onClick={(e) => {
             if (e.target === e.currentTarget) setZoomedPhoto(null);
           }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/82 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/82 p-3 backdrop-blur-sm sm:p-4"
         >
           <div
             role="dialog"
             aria-modal="true"
             aria-label={`Ảnh phóng to ${zoomedPhoto.title}`}
-            className="relative max-h-[90dvh] max-w-4xl overflow-hidden rounded-2xl border border-paper/25 bg-ink shadow-2xl"
+            className="relative max-h-[90dvh] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl border border-paper/25 bg-ink shadow-2xl sm:max-w-4xl"
           >
             <button
               type="button"
@@ -990,7 +998,9 @@ function AuctionsContent() {
             <img
               src={zoomedPhoto.src}
               alt={zoomedPhoto.title}
-              className="max-h-[82dvh] w-auto object-contain"
+              loading="eager"
+              decoding="async"
+              className="max-h-[82dvh] max-w-full w-auto object-contain"
             />
             <p className="bg-ink/90 px-4 py-2.5 text-center text-sm font-medium text-paper">
               {zoomedPhoto.title}
@@ -1002,15 +1012,23 @@ function AuctionsContent() {
   );
 }
 
+function AuctionsPageSkeleton() {
+  return (
+    <div className="mx-auto max-w-7xl px-3 py-5 sm:px-6 sm:py-8 lg:px-8" aria-busy="true">
+      <div className="h2h-skeleton mb-5 h-4 w-36 rounded" />
+      <div className="space-y-2.5">
+        <div className="h2h-skeleton h-3.5 w-48 rounded-full" />
+        <div className="h2h-skeleton h-8 w-64 max-w-full rounded-lg sm:h-10 sm:w-80" />
+        <div className="h2h-skeleton h-4 w-full max-w-xl rounded" />
+      </div>
+      <div className="h2h-skeleton mt-6 h-[340px] w-full rounded-2xl sm:h-[460px] sm:rounded-3xl" />
+    </div>
+  );
+}
+
 export default function AuctionsPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="mx-auto max-w-7xl px-4 py-12 text-base text-muted">
-          Đang tải phòng đấu giá…
-        </div>
-      }
-    >
+    <Suspense fallback={<AuctionsPageSkeleton />}>
       <AuctionsContent />
     </Suspense>
   );

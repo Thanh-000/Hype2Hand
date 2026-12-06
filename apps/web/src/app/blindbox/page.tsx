@@ -108,28 +108,32 @@ function BlindboxContent() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-3 py-6 sm:px-6 sm:py-10 lg:px-8">
       <Breadcrumbs items={[{ label: "Trang chủ", href: "/" }, { label: "Blindbox 2Hand" }]} />
 
       <header className="max-w-3xl">
-        <p className="text-sm font-medium text-rust">Cửa hàng B2C tuyển chọn</p>
-        <h1 className="mt-1.5 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+        <p className="text-xs font-medium text-rust sm:text-sm">Cửa hàng B2C tuyển chọn</p>
+        <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-ink sm:text-4xl">
           Blindbox đồ cũ công khai tỷ lệ
         </h1>
-        <p className="mt-2.5 text-base leading-relaxed text-muted">
+        <p className="mt-2 text-sm leading-relaxed text-muted sm:mt-2.5 sm:text-base">
           Mỗi hộp chứa sản phẩm đã vệ sinh, chấm điểm Cond và cam kết giá trị tham khảo tối thiểu 110% giá bán kèm 01 vé vào phòng đấu giá miễn phí.
         </p>
       </header>
 
       {loading ? (
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-5" aria-busy="true">
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-5 lg:grid-cols-5" aria-busy="true">
           {Array.from({ length: 5 }).map((_, idx) => (
-            <div key={idx} className="h-64 animate-pulse rounded-xl bg-sand" />
+            <div key={idx} className="overflow-hidden rounded-2xl border border-paper/80 bg-surface/80 p-3">
+              <div className="h2h-skeleton aspect-[4/3] rounded-xl" />
+              <div className="h2h-skeleton mt-3 h-4 w-3/4 rounded" />
+              <div className="h2h-skeleton mt-2 h-3.5 w-1/2 rounded" />
+            </div>
           ))}
         </div>
       ) : (
         <>
-          <div className="mt-6">
+          <div className="mt-5 sm:mt-6">
             <BlindboxSpotlightCarousel
               boxes={boxes}
               activeId={currentBox?.id}
@@ -147,50 +151,52 @@ function BlindboxContent() {
             <section
               id="blindbox-studio-panel"
               aria-labelledby="selected-box-title"
-              className="mt-10 grid gap-8 rounded-2xl border border-paper/70 bg-surface/80 p-6 shadow-sm backdrop-blur-md sm:p-8 lg:grid-cols-2"
+              className="mt-7 grid gap-6 rounded-2xl border border-paper/70 bg-surface/80 p-4 shadow-sm backdrop-blur-md sm:mt-10 sm:gap-8 sm:p-8 lg:grid-cols-2"
             >
-              <div>
+              <div className="min-w-0">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <div className="inline-flex rounded-lg border border-ink/12 bg-paper p-1" role="tablist" aria-label="Chế độ xem hộp Blindbox">
+                  <div className="inline-flex max-w-full rounded-lg border border-ink/12 bg-paper p-1" role="tablist" aria-label="Chế độ xem hộp Blindbox">
                     <button
                       type="button"
                       role="tab"
                       aria-selected={viewMode === "3d"}
                       onClick={() => setViewMode("3d")}
-                      className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors ${
+                      className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors sm:px-3 sm:text-sm ${
                         viewMode === "3d" ? "bg-ink text-paper" : "text-ink hover:bg-sand"
                       }`}
                     >
-                      <Box size={15} aria-hidden="true" /> Hộp 3D tương tác
+                      <Box size={14} aria-hidden="true" /> Hộp 3D tương tác
                     </button>
                     <button
                       type="button"
                       role="tab"
                       aria-selected={viewMode === "photo"}
                       onClick={() => setViewMode("photo")}
-                      className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors ${
+                      className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors sm:px-3 sm:text-sm ${
                         viewMode === "photo" ? "bg-ink text-paper" : "text-ink hover:bg-sand"
                       }`}
                     >
-                      <ImageIcon size={15} aria-hidden="true" /> Ảnh chụp thực tế
+                      <ImageIcon size={14} aria-hidden="true" /> Ảnh chụp thực tế
                     </button>
                   </div>
-                  <span className="font-mono text-[13px] text-muted">
+                  <span className="font-mono text-xs text-muted sm:text-[13px]">
                     {viewMode === "3d" ? "Xoay 360° · Mở nắp xem thẻ" : `${currentBox.gallery.length} ảnh mẫu`}
                   </span>
                 </div>
 
                 {viewMode === "3d" ? (
-                  <Blindbox3DViewer
-                    title={currentBox.name}
-                    priceLabel={formatMoney(currentSku.price)}
-                    accentHex={BOX_ACCENTS[currentBoxIndex % BOX_ACCENTS.length]}
-                    rarityLabel={`Giá trị ${formatMoney(currentBox.range[0])}+`}
-                    mascotCardImage={BOX_MASCOTS[currentBoxIndex % BOX_MASCOTS.length]}
-                    fallbackImage={currentBox.image}
-                    fallbackAlt={currentBox.name}
-                    compact
-                  />
+                  <div className="overflow-hidden rounded-2xl">
+                    <Blindbox3DViewer
+                      title={currentBox.name}
+                      priceLabel={formatMoney(currentSku.price)}
+                      accentHex={BOX_ACCENTS[currentBoxIndex % BOX_ACCENTS.length]}
+                      rarityLabel={`Giá trị ${formatMoney(currentBox.range[0])}+`}
+                      mascotCardImage={BOX_MASCOTS[currentBoxIndex % BOX_MASCOTS.length]}
+                      fallbackImage={currentBox.image}
+                      fallbackAlt={currentBox.name}
+                      compact
+                    />
+                  </div>
                 ) : (
                   <>
                     <div className="overflow-hidden rounded-xl border border-ink/10">
@@ -209,7 +215,7 @@ function BlindboxContent() {
                             type="button"
                             onClick={() => setPhotoIdx(idx)}
                             aria-pressed={photoIdx === idx}
-                            className={`h2h-btn min-h-11 rounded-lg px-4 text-sm font-medium ${
+                            className={`h2h-btn min-h-10 rounded-lg px-3 text-xs font-medium sm:min-h-11 sm:px-4 sm:text-sm ${
                               photoIdx === idx
                                 ? "bg-ink text-paper"
                                 : "border border-ink/20 bg-paper text-ink hover:bg-sand"
@@ -223,9 +229,9 @@ function BlindboxContent() {
                   </>
                 )}
 
-                <div className="mt-5 rounded-xl bg-sand p-4 text-sm leading-relaxed text-ink">
+                <div className="mt-4 rounded-xl bg-sand p-3.5 text-xs leading-relaxed text-ink sm:mt-5 sm:p-4 sm:text-sm">
                   <p className="flex items-center gap-2 font-semibold">
-                    <ShieldCheck size={17} aria-hidden="true" className="text-verified" />
+                    <ShieldCheck size={16} aria-hidden="true" className="shrink-0 text-verified" />
                     Chứng nhận HypeVerified & vệ sinh
                   </p>
                   <p className="mt-1.5 text-muted">
@@ -234,26 +240,26 @@ function BlindboxContent() {
                 </div>
               </div>
 
-              <div className="flex flex-col">
+              <div className="flex min-w-0 flex-col">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-verified-soft px-3 py-1 text-[13px] font-medium text-verified-ink">
-                    <Check size={14} aria-hidden="true" /> Hype2Hand Curated
+                  <span className="inline-flex items-center gap-1 rounded-full bg-verified-soft px-2.5 py-1 text-xs font-medium text-verified-ink sm:px-3 sm:text-[13px]">
+                    <Check size={13} aria-hidden="true" /> Hype2Hand Curated
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-sand px-3 py-1 text-[13px] font-medium text-ink">
-                    <Gift size={14} aria-hidden="true" className="text-rust" /> +01 Free Session Pass
+                  <span className="inline-flex items-center gap-1 rounded-full bg-sand px-2.5 py-1 text-xs font-medium text-ink sm:px-3 sm:text-[13px]">
+                    <Gift size={13} aria-hidden="true" className="text-rust" /> +01 Free Session Pass
                   </span>
                 </div>
 
-                <h2 id="selected-box-title" className="mt-3 text-3xl font-semibold text-ink">
+                <h2 id="selected-box-title" className="mt-3 text-2xl font-semibold text-ink sm:text-3xl">
                   {currentBox.name}
                 </h2>
-                <p className="mt-2 text-base leading-relaxed text-muted">{currentBox.description}</p>
+                <p className="mt-2 text-sm leading-relaxed text-muted sm:text-base">{currentBox.description}</p>
 
-                <div className="mt-5 flex flex-wrap items-baseline gap-3">
-                  <p className="font-mono text-3xl font-semibold text-rust tabular-nums">
+                <div className="mt-4 flex flex-wrap items-baseline gap-2.5 sm:mt-5 sm:gap-3">
+                  <p className="font-mono text-2xl font-semibold text-rust tabular-nums sm:text-3xl">
                     {formatMoney(currentSku.price)}
                   </p>
-                  <p className="text-sm text-muted">
+                  <p className="text-xs text-muted sm:text-sm">
                     Giá trị tham khảo{" "}
                     <span className="font-mono font-medium text-ink tabular-nums">
                       {formatMoney(currentBox.range[0])} – {formatMoney(currentBox.range[1])}
@@ -267,8 +273,8 @@ function BlindboxContent() {
                 </div>
 
                 {currentBox.skus.length > 1 && (
-                  <div className="mt-5">
-                    <p className="text-sm font-medium text-ink">Chọn phân loại / cỡ:</p>
+                  <div className="mt-4 sm:mt-5">
+                    <p className="text-xs font-medium text-ink sm:text-sm">Chọn phân loại / cỡ:</p>
                     <div className="mt-2 flex flex-wrap gap-2">
                       {currentBox.skus.map((sku) => (
                         <button
@@ -276,7 +282,7 @@ function BlindboxContent() {
                           type="button"
                           onClick={() => setSelectedSkuId(sku.id)}
                           aria-pressed={currentSku.id === sku.id}
-                          className={`h2h-btn min-h-11 rounded-lg px-4 text-sm font-medium ${
+                          className={`h2h-btn min-h-10 rounded-lg px-3 text-xs font-medium sm:min-h-11 sm:px-4 sm:text-sm ${
                             currentSku.id === sku.id
                               ? "bg-ink text-paper"
                               : "border border-ink/20 bg-paper text-ink hover:bg-sand"
@@ -289,15 +295,15 @@ function BlindboxContent() {
                   </div>
                 )}
 
-                <div className="mt-6 rounded-xl border border-ink/12 bg-paper p-4">
-                  <h3 className="text-base font-semibold text-ink">
+                <div className="mt-5 rounded-xl border border-ink/12 bg-paper p-3.5 sm:mt-6 sm:p-4">
+                  <h3 className="text-sm font-semibold text-ink sm:text-base">
                     Bảng tỷ lệ nhóm vật phẩm (Tổng 100%)
                   </h3>
-                  <ul className="mt-2 divide-y divide-ink/10 text-sm">
+                  <ul className="mt-2 divide-y divide-ink/10 text-xs sm:text-sm">
                     {currentBox.items.map(([percent, label]) => (
-                      <li key={label} className="flex items-center justify-between gap-4 py-2">
-                        <span className="text-ink">{label}</span>
-                        <span className="font-mono font-semibold text-rust tabular-nums">
+                      <li key={label} className="flex items-center justify-between gap-3 py-2">
+                        <span className="min-w-0 break-words text-ink">{label}</span>
+                        <span className="shrink-0 font-mono font-semibold text-rust tabular-nums">
                           {percent}%
                         </span>
                       </li>
@@ -308,22 +314,22 @@ function BlindboxContent() {
                 {addedBanner && (
                   <p
                     role="status"
-                    className="mt-4 rounded-lg bg-verified-soft px-4 py-2.5 text-sm font-medium text-verified-ink"
+                    className="mt-4 rounded-lg bg-verified-soft px-3.5 py-2.5 text-xs font-medium text-verified-ink sm:px-4 sm:text-sm"
                   >
                     {addedBanner}
                   </p>
                 )}
 
-                <div className="mt-6 flex flex-wrap gap-3">
+                <div className="mt-5 flex flex-col gap-2.5 sm:mt-6 sm:flex-row sm:flex-wrap sm:gap-3">
                   <button
                     type="button"
                     disabled={currentSku.stock <= 0}
                     onClick={() => handleAdd(true)}
-                    className="h2h-btn inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-rust px-6 text-base font-medium text-paper hover:bg-rust-hover disabled:opacity-50"
+                    className="h2h-btn inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-rust px-5 text-sm font-medium text-paper hover:bg-rust-hover disabled:opacity-50 sm:min-h-12 sm:w-auto sm:flex-1 sm:px-6 sm:text-base"
                   >
                     {currentSku.stock > 0 ? (
                       <>
-                        Mua ngay · {formatMoney(currentSku.price)} <ArrowRight size={17} aria-hidden="true" />
+                        Mua ngay · {formatMoney(currentSku.price)} <ArrowRight size={16} aria-hidden="true" />
                       </>
                     ) : (
                       "Tạm hết hàng"
@@ -333,13 +339,13 @@ function BlindboxContent() {
                     type="button"
                     disabled={currentSku.stock <= 0}
                     onClick={() => handleAdd(false)}
-                    className="h2h-btn inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-ink/25 bg-surface px-5 text-base font-medium text-ink hover:bg-sand disabled:opacity-50"
+                    className="h2h-btn inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-ink/25 bg-surface px-5 text-sm font-medium text-ink hover:bg-sand disabled:opacity-50 sm:min-h-12 sm:w-auto sm:text-base"
                   >
-                    <ShoppingBag size={17} aria-hidden="true" /> Thêm vào giỏ
+                    <ShoppingBag size={16} aria-hidden="true" /> Thêm vào giỏ
                   </button>
                 </div>
 
-                <p className="mt-3 text-sm text-muted">
+                <p className="mt-3 text-xs text-muted sm:text-sm">
                   Hoàn tiền 100% trong 7 ngày nếu phát hiện lỗi rách hoặc ố không đúng mô tả.
                 </p>
               </div>
@@ -347,31 +353,31 @@ function BlindboxContent() {
           )}
 
           {/* Interactive 3D Collector Card Showcase */}
-          <section className="mt-12 grid items-center gap-8 rounded-2xl border border-ink/12 bg-sand/70 p-6 sm:p-8 lg:grid-cols-[1.15fr_0.85fr]">
-            <div>
-              <p className="text-sm font-medium text-rust">Tặng kèm trong mỗi đơn Blindbox đã thanh toán</p>
-              <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+          <section className="mt-8 grid items-center gap-6 rounded-2xl border border-ink/12 bg-sand/70 p-4 sm:mt-12 sm:gap-8 sm:p-8 lg:grid-cols-[1.15fr_0.85fr]">
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-rust sm:text-sm">Tặng kèm trong mỗi đơn Blindbox đã thanh toán</p>
+              <h2 className="mt-1.5 text-xl font-semibold tracking-tight text-ink sm:text-3xl">
                 Thẻ sưu tầm Lucky 64 Foil · Tỷ lệ xác định SHA-256
               </h2>
-              <p className="mt-2.5 text-base leading-relaxed text-muted">
+              <p className="mt-2 text-sm leading-relaxed text-muted sm:mt-2.5 sm:text-base">
                 Di chuột để quan sát ánh kim loại trên bề mặt thẻ hoặc chạm để lật xem mặt sau hồ sơ kiểm định 12 bước. Hệ thống phân bổ ngẫu nhiên minh bạch theo trọng số: 50% Normal, 25% Rare, 12.5% Legendary, 9.3% Ultra Legendary và 3.2% Secret.
               </p>
-              <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-ink/12 pt-5">
-                <div>
-                  <dt className="text-[13px] text-muted">Tổng bộ thẻ</dt>
-                  <dd className="mt-0.5 font-mono text-base font-semibold text-ink">64 thiết kế</dd>
+              <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-ink/12 pt-4 sm:mt-5 sm:gap-3 sm:pt-5">
+                <div className="min-w-0">
+                  <dt className="text-xs text-muted sm:text-[13px]">Tổng bộ thẻ</dt>
+                  <dd className="mt-0.5 font-mono text-sm font-semibold text-ink sm:text-base">64 thiết kế</dd>
                 </div>
-                <div>
-                  <dt className="text-[13px] text-muted">Vé đấu giá</dt>
-                  <dd className="mt-0.5 font-mono text-base font-semibold text-verified-ink">+01 Free Pass</dd>
+                <div className="min-w-0">
+                  <dt className="text-xs text-muted sm:text-[13px]">Vé đấu giá</dt>
+                  <dd className="mt-0.5 font-mono text-sm font-semibold text-verified-ink sm:text-base">+01 Free Pass</dd>
                 </div>
-                <div>
-                  <dt className="text-[13px] text-muted">Phân bổ thẻ</dt>
-                  <dd className="mt-0.5 font-mono text-base font-semibold text-ink">SHA-256</dd>
+                <div className="min-w-0">
+                  <dt className="text-xs text-muted sm:text-[13px]">Phân bổ thẻ</dt>
+                  <dd className="mt-0.5 font-mono text-sm font-semibold text-ink sm:text-base">SHA-256</dd>
                 </div>
               </dl>
             </div>
-            <div className="flex justify-center">
+            <div className="flex max-w-full justify-center overflow-hidden">
               <CollectorCard3D />
             </div>
           </section>
@@ -381,9 +387,32 @@ function BlindboxContent() {
   );
 }
 
+function BlindboxPageSkeleton() {
+  return (
+    <div className="mx-auto max-w-7xl px-3 py-6 sm:px-6 sm:py-10 lg:px-8" aria-busy="true">
+      <div className="h2h-skeleton mb-5 h-4 w-36 rounded" />
+      <div className="space-y-2.5">
+        <div className="h2h-skeleton h-3.5 w-40 rounded-full" />
+        <div className="h2h-skeleton h-8 w-64 max-w-full rounded-lg sm:h-10 sm:w-96" />
+        <div className="h2h-skeleton h-4 w-full max-w-xl rounded" />
+      </div>
+      <div className="h2h-skeleton mx-auto mt-6 h-[320px] w-full max-w-md rounded-3xl sm:h-[360px]" />
+      <div className="mt-8 grid gap-6 rounded-2xl border border-paper/70 bg-surface/75 p-4 sm:p-8 lg:grid-cols-2">
+        <div className="h2h-skeleton aspect-[4/3] w-full rounded-2xl" />
+        <div className="space-y-3">
+          <div className="h2h-skeleton h-7 w-2/3 rounded" />
+          <div className="h2h-skeleton h-4 w-full rounded" />
+          <div className="h2h-skeleton h-9 w-40 rounded" />
+          <div className="h2h-skeleton h-32 w-full rounded-xl" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function BlindboxPage() {
   return (
-    <Suspense fallback={<div className="mx-auto max-w-7xl px-4 py-12 text-base text-muted">Đang tải danh mục Blindbox…</div>}>
+    <Suspense fallback={<BlindboxPageSkeleton />}>
       <BlindboxContent />
     </Suspense>
   );

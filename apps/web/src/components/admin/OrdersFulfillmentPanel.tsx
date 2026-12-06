@@ -172,7 +172,7 @@ export function OrdersFulfillmentPanel({
   return (
     <div className="space-y-5">
       {/* Channel Sub-Tabs + Maintenance Action */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ink/12 bg-surface/88 p-3.5 shadow-2xs backdrop-blur-md">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-ink/12 bg-surface/88 p-3 shadow-2xs backdrop-blur-md sm:gap-3 sm:p-3.5">
         <div
           role="tablist"
           aria-label="Kênh đơn hàng"
@@ -183,16 +183,16 @@ export function OrdersFulfillmentPanel({
             role="tab"
             aria-selected={channelTab === "blindbox"}
             onClick={() => setChannelTab("blindbox")}
-            className={`h2h-btn inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold ${
+            className={`h2h-btn inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold sm:gap-2 sm:px-4 sm:text-sm ${
               channelTab === "blindbox"
                 ? "bg-ink text-paper shadow-xs"
                 : "border border-ink/12 bg-paper/75 text-ink hover:bg-sand"
             }`}
           >
-            <Package size={15} aria-hidden="true" />
+            <Package size={14} aria-hidden="true" />
             <span>Blindbox B2C</span>
             <span
-              className={`rounded-full px-2 py-0.5 font-mono text-xs tabular-nums ${
+              className={`rounded-full px-1.5 py-0.5 font-mono text-[11px] tabular-nums sm:px-2 sm:text-xs ${
                 channelTab === "blindbox"
                   ? "bg-paper/20 text-paper"
                   : "bg-sand text-ink"
@@ -207,16 +207,16 @@ export function OrdersFulfillmentPanel({
             role="tab"
             aria-selected={channelTab === "marketplace"}
             onClick={() => setChannelTab("marketplace")}
-            className={`h2h-btn inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold ${
+            className={`h2h-btn inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold sm:gap-2 sm:px-4 sm:text-sm ${
               channelTab === "marketplace"
                 ? "bg-ink text-paper shadow-xs"
                 : "border border-ink/12 bg-paper/75 text-ink hover:bg-sand"
             }`}
           >
-            <ShoppingBag size={15} aria-hidden="true" />
+            <ShoppingBag size={14} aria-hidden="true" />
             <span>Sàn đồ cũ C2C</span>
             <span
-              className={`rounded-full px-2 py-0.5 font-mono text-xs tabular-nums ${
+              className={`rounded-full px-1.5 py-0.5 font-mono text-[11px] tabular-nums sm:px-2 sm:text-xs ${
                 channelTab === "marketplace"
                   ? "bg-paper/20 text-paper"
                   : "bg-sand text-ink"
@@ -362,9 +362,9 @@ export function OrdersFulfillmentPanel({
           </section>
 
           {/* Blindbox Filter & Table */}
-          <section className="relative z-10 rounded-2xl border border-ink/12 bg-surface/88 shadow-2xs backdrop-blur-md">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 p-4">
-              <div className="relative min-w-[220px] flex-1 max-w-md">
+          <section className="relative z-10 min-w-0 max-w-full rounded-2xl border border-ink/12 bg-surface/88 shadow-2xs backdrop-blur-md">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-ink/10 p-3.5 sm:gap-3 sm:p-4">
+              <div className="relative w-full min-w-0 sm:max-w-md sm:flex-1">
                 <Search
                   size={15}
                   aria-hidden="true"
@@ -386,6 +386,7 @@ export function OrdersFulfillmentPanel({
                 onChange={setBbStatus}
                 ariaLabel="Lọc trạng thái đơn Blindbox"
                 prefixLabel="Trạng thái:"
+                align="left"
               />
             </div>
 
@@ -536,9 +537,9 @@ export function OrdersFulfillmentPanel({
       {/* TAB 2: MARKETPLACE C2C ORDERS (300 ORDERS, SERVER-PAGINATED)        */}
       {/* =================================================================== */}
       {channelTab === "marketplace" && (
-        <section className="relative z-10 rounded-2xl border border-ink/12 bg-surface/88 shadow-2xs backdrop-blur-md">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 p-4">
-            <div className="relative min-w-[220px] flex-1 max-w-md">
+        <section className="relative z-10 min-w-0 max-w-full rounded-2xl border border-ink/12 bg-surface/88 shadow-2xs backdrop-blur-md">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-ink/10 p-3.5 sm:gap-3 sm:p-4">
+            <div className="relative w-full min-w-0 sm:max-w-md sm:flex-1">
               <Search
                 size={15}
                 aria-hidden="true"
@@ -561,6 +562,7 @@ export function OrdersFulfillmentPanel({
                 onChange={onChangeMarketplaceStatus}
                 ariaLabel="Lọc trạng thái đơn Sàn đồ cũ"
                 prefixLabel="Trạng thái:"
+                align="left"
               />
             </div>
           </div>

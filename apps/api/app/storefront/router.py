@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+
+from app.core.cache import PUBLIC_CATALOG_CACHE_CONTROL
 
 from app.db.models.identity import User
 from app.db.models.storefront import (
@@ -38,10 +40,12 @@ class JournalCommentRequest(BaseModel):
 
 @router.get("/journal", summary="List published journal posts")
 def list_journal(
+    response: Response,
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_session),
 ):
+    response.headers["Cache-Control"] = PUBLIC_CATALOG_CACHE_CONTROL
     posts = db.execute(
         select(JournalPost)
         .where(JournalPost.status == "published")

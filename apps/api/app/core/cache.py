@@ -6,6 +6,10 @@ from functools import lru_cache
 from typing import Any
 
 
+PUBLIC_CATALOG_CACHE_CONTROL = "public, max-age=30, stale-while-revalidate=120"
+PRIVATE_NO_STORE_CACHE_CONTROL = "no-store"
+
+
 class CacheAdapter:
     def __init__(self) -> None:
         self._redis = None

@@ -191,42 +191,42 @@ export default function CheckoutPage() {
 
   if (receipts.length > 0) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="rounded-2xl border border-verified/30 bg-surface p-8">
-          <CheckCircle2 size={36} aria-hidden="true" className="text-verified" />
-          <h1 className="mt-4 text-3xl font-semibold text-ink">Đơn hàng đã được ghi nhận</h1>
-          <p className="mt-2 text-base text-muted">
+      <div className="mx-auto max-w-3xl px-3 py-8 sm:px-6 sm:py-12 lg:px-8">
+        <div className="rounded-2xl border border-verified/30 bg-surface p-5 sm:p-8">
+          <CheckCircle2 size={32} aria-hidden="true" className="text-verified sm:size-9" />
+          <h1 className="mt-3 text-2xl font-semibold text-ink sm:mt-4 sm:text-3xl">Đơn hàng đã được ghi nhận</h1>
+          <p className="mt-2 text-sm text-muted sm:text-base">
             Cảm ơn bạn đã mua sắm tại Hype2Hand. Mọi đơn Blindbox đã tự động kích hoạt Free Session Pass trong Ví H²H của bạn.
           </p>
 
-          <ul className="mt-6 space-y-3">
+          <ul className="mt-5 space-y-3 sm:mt-6">
             {receipts.map((rc) => (
               <li
                 key={rc.orderNumber}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-sand p-4"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-sand p-3.5 sm:gap-3 sm:p-4"
               >
-                <div>
-                  <p className="text-sm text-muted">{rc.kindLabel}</p>
-                  <p className="font-mono text-base font-semibold text-ink">{rc.orderNumber}</p>
-                  <p className="text-sm text-verified-ink">{rc.paymentStatus}</p>
+                <div className="min-w-0">
+                  <p className="text-xs text-muted sm:text-sm">{rc.kindLabel}</p>
+                  <p className="break-all font-mono text-sm font-semibold text-ink sm:text-base">{rc.orderNumber}</p>
+                  <p className="text-xs text-verified-ink sm:text-sm">{rc.paymentStatus}</p>
                 </div>
-                <p className="font-mono text-lg font-semibold text-rust tabular-nums">
+                <p className="shrink-0 font-mono text-base font-semibold text-rust tabular-nums sm:text-lg">
                   {formatMoney(rc.totalMinor)}
                 </p>
               </li>
             ))}
           </ul>
 
-          <div className="mt-7 flex flex-wrap gap-3">
+          <div className="mt-6 flex flex-col gap-2.5 sm:mt-7 sm:flex-row sm:flex-wrap sm:gap-3">
             <Link
               href="/account"
-              className="h2h-btn inline-flex min-h-12 items-center gap-2 rounded-lg bg-rust px-6 text-base font-medium text-paper hover:bg-rust-hover"
+              className="h2h-btn inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-rust px-5 text-sm font-medium text-paper hover:bg-rust-hover sm:min-h-12 sm:w-auto sm:px-6 sm:text-base"
             >
-              Xem lịch sử đơn hàng <ArrowRight size={17} aria-hidden="true" />
+              Xem lịch sử đơn hàng <ArrowRight size={16} aria-hidden="true" />
             </Link>
             <Link
               href="/auctions"
-              className="h2h-btn inline-flex min-h-12 items-center rounded-lg border border-ink/20 bg-paper px-5 text-base font-medium text-ink hover:bg-sand"
+              className="h2h-btn inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-ink/20 bg-paper px-5 text-sm font-medium text-ink hover:bg-sand sm:min-h-12 sm:w-auto sm:text-base"
             >
               Vào phòng đấu giá
             </Link>
@@ -237,44 +237,44 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-3 py-6 sm:px-6 sm:py-10 lg:px-8">
       <Breadcrumbs items={[{ label: "Trang chủ", href: "/" }, { label: "Thanh toán an toàn" }]} />
 
       <header className="max-w-2xl">
-        <p className="text-sm font-medium text-rust">Thanh toán & Bảo vệ Escrow 48h</p>
-        <h1 className="mt-1.5 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+        <p className="text-xs font-medium text-rust sm:text-sm">Thanh toán & Bảo vệ Escrow 48h</p>
+        <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-ink sm:text-4xl">
           Hoàn tất đơn hàng của bạn
         </h1>
-        <p className="mt-2 text-base text-muted">
+        <p className="mt-2 text-sm text-muted sm:text-base">
           Phí vận chuyển chuẩn 30.000₫ và tự động miễn phí cho đơn trên 500.000₫, khớp 100% với hóa đơn hệ thống.
         </p>
       </header>
 
       {items.length === 0 ? (
-        <div className="mt-8 rounded-2xl border border-ink/12 bg-surface p-10 text-center">
-          <ShoppingBag className="mx-auto size-10 text-muted" aria-hidden="true" />
-          <p className="mt-4 text-lg font-semibold text-ink">Chưa có sản phẩm nào trong giỏ hàng</p>
-          <p className="mt-1 text-base text-muted">
+        <div className="mt-6 rounded-2xl border border-ink/12 bg-surface p-6 text-center sm:mt-8 sm:p-10">
+          <ShoppingBag className="mx-auto size-9 text-muted sm:size-10" aria-hidden="true" />
+          <p className="mt-4 text-base font-semibold text-ink sm:text-lg">Chưa có sản phẩm nào trong giỏ hàng</p>
+          <p className="mt-1 text-sm text-muted sm:text-base">
             Thêm một hộp Blindbox hoặc món đồ cũ để tiến hành thanh toán.
           </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <div className="mt-6 flex flex-col justify-center gap-2.5 sm:flex-row sm:flex-wrap sm:gap-3">
             <Link
               href="/blindbox"
-              className="h2h-btn inline-flex min-h-11 items-center rounded-lg bg-rust px-5 text-base font-medium text-paper"
+              className="h2h-btn inline-flex min-h-11 items-center justify-center rounded-lg bg-rust px-5 text-sm font-medium text-paper sm:text-base"
             >
               Chọn Blindbox
             </Link>
             <Link
               href="/marketplace"
-              className="h2h-btn inline-flex min-h-11 items-center rounded-lg border border-ink/20 px-5 text-base font-medium text-ink"
+              className="h2h-btn inline-flex min-h-11 items-center justify-center rounded-lg border border-ink/20 px-5 text-sm font-medium text-ink sm:text-base"
             >
               Xem sàn đồ cũ
             </Link>
           </div>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} noValidate className="mt-8 grid gap-8 lg:grid-cols-[1.15fr_0.85fr]">
-          <div className="space-y-6 rounded-2xl border border-ink/12 bg-surface p-6 sm:p-8">
+        <form onSubmit={handleSubmit} noValidate className="mt-6 grid gap-6 sm:mt-8 sm:gap-8 lg:grid-cols-[1.15fr_0.85fr]">
+          <div className="min-w-0 space-y-5 rounded-2xl border border-ink/12 bg-surface p-4 sm:space-y-6 sm:p-8">
             {/* Focusable Error Summary (WCAG 2.2 AA + UI/UX Pro Max) */}
             {Object.keys(errors).length > 0 && (
               <div
@@ -429,23 +429,23 @@ export default function CheckoutPage() {
               </div>
             </section>
 
-            <fieldset className="space-y-3 border-t border-ink/10 pt-6">
-              <legend className="text-xl font-semibold text-ink">2. Phương thức thanh toán</legend>
+            <fieldset className="space-y-3 border-t border-ink/10 pt-5 sm:pt-6">
+              <legend className="text-lg font-semibold text-ink sm:text-xl">2. Phương thức thanh toán</legend>
 
-              <label className="flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border border-ink/15 bg-paper p-4 has-[:checked]:border-rust has-[:checked]:bg-sand/60">
+              <label className="flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border border-ink/15 bg-paper p-3.5 sm:p-4 has-[:checked]:border-rust has-[:checked]:bg-sand/60">
                 <input
                   type="radio"
                   name="paymentMethod"
                   value="wallet"
                   checked={paymentMethod === "wallet"}
                   onChange={() => setPaymentMethod("wallet")}
-                  className="mt-1"
+                  className="mt-1 shrink-0"
                 />
-                <div>
-                  <p className="text-base font-medium text-ink">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-ink sm:text-base">
                     Ví Hype2Hand (Trừ trực tiếp · Đang hoạt động)
                   </p>
-                  <p className="text-sm text-muted">
+                  <p className="text-xs text-muted sm:text-sm">
                     {walletBalance !== null
                       ? `Số dư khả dụng: ${formatMoney(walletBalance)}`
                       : "Đăng nhập để kiểm tra số dư ví của bạn."}
@@ -453,39 +453,39 @@ export default function CheckoutPage() {
                 </div>
               </label>
 
-              <label className="flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border border-ink/15 bg-paper p-4 has-[:checked]:border-rust has-[:checked]:bg-sand/60">
+              <label className="flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border border-ink/15 bg-paper p-3.5 sm:p-4 has-[:checked]:border-rust has-[:checked]:bg-sand/60">
                 <input
                   type="radio"
                   name="paymentMethod"
                   value="cod"
                   checked={paymentMethod === "cod"}
                   onChange={() => setPaymentMethod("cod")}
-                  className="mt-1"
+                  className="mt-1 shrink-0"
                 />
-                <div>
-                  <p className="text-base font-medium text-ink">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-ink sm:text-base">
                     Thanh toán khi nhận hàng — COD (Đang hoạt động)
                   </p>
-                  <p className="text-sm text-muted">
+                  <p className="text-xs text-muted sm:text-sm">
                     Kiểm tra tem niêm phong và thanh toán cho đơn vị giao hàng.
                   </p>
                 </div>
               </label>
 
-              <label className="flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border border-ink/15 bg-paper p-4 has-[:checked]:border-rust has-[:checked]:bg-sand/60">
+              <label className="flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border border-ink/15 bg-paper p-3.5 sm:p-4 has-[:checked]:border-rust has-[:checked]:bg-sand/60">
                 <input
                   type="radio"
                   name="paymentMethod"
                   value="bank_transfer"
                   checked={paymentMethod === "bank_transfer"}
                   onChange={() => setPaymentMethod("bank_transfer")}
-                  className="mt-1"
+                  className="mt-1 shrink-0"
                 />
-                <div>
-                  <p className="text-base font-medium text-ink">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-ink sm:text-base">
                     VietQR / Chuyển khoản ngân hàng (Mô phỏng xác nhận demo)
                   </p>
-                  <p className="text-sm text-muted">
+                  <p className="text-xs text-muted sm:text-sm">
                     Môi trường thử nghiệm xác nhận tự động; MoMo, ZaloPay, thẻ và BNPL kết nối cổng thương mại khi ra mắt chính thức.
                   </p>
                 </div>
@@ -493,23 +493,23 @@ export default function CheckoutPage() {
             </fieldset>
           </div>
 
-          <aside className="h-fit space-y-5 rounded-2xl border border-ink/12 bg-sand p-6">
-            <h2 className="text-xl font-semibold text-ink">Tóm tắt đơn hàng</h2>
+          <aside className="h-fit min-w-0 space-y-5 rounded-2xl border border-ink/12 bg-sand p-4 sm:p-6">
+            <h2 className="text-lg font-semibold text-ink sm:text-xl">Tóm tắt đơn hàng</h2>
 
             <ul className="divide-y divide-ink/10">
               {items.map((item) => (
                 <li key={item.key} className="flex items-center gap-3 py-3">
-                  <div className="w-14 shrink-0 overflow-hidden rounded-lg border border-ink/10">
+                  <div className="w-12 shrink-0 overflow-hidden rounded-lg border border-ink/10 sm:w-14">
                     <SmartPhoto src={item.image} alt={item.title} ratio="aspect-square" sizes="56px" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-ink">{item.title}</p>
-                    <p className="text-[13px] text-muted">
+                    <p className="text-xs text-muted sm:text-[13px]">
                       SL: {item.quantity}
                       {item.variantLabel ? ` · ${item.variantLabel}` : ""}
                     </p>
                   </div>
-                  <span className="font-mono text-sm font-semibold text-ink tabular-nums">
+                  <span className="shrink-0 font-mono text-xs font-semibold text-ink tabular-nums sm:text-sm">
                     {formatMoney(item.priceMinor * item.quantity)}
                   </span>
                 </li>
@@ -517,19 +517,19 @@ export default function CheckoutPage() {
             </ul>
 
             <dl className="space-y-2 border-t border-ink/12 pt-4 text-sm">
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-2">
                 <dt className="text-muted">Tạm tính</dt>
-                <dd className="font-mono font-medium tabular-nums">{formatMoney(subtotal)}</dd>
+                <dd className="shrink-0 font-mono font-medium tabular-nums">{formatMoney(subtotal)}</dd>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-2">
                 <dt className="text-muted">Phí vận chuyển</dt>
-                <dd className="font-mono font-medium tabular-nums">
+                <dd className="shrink-0 font-mono font-medium tabular-nums">
                   {shippingMinor === 0 ? "Miễn phí (> 500k)" : formatMoney(shippingMinor)}
                 </dd>
               </div>
-              <div className="flex justify-between border-t border-ink/12 pt-3 text-lg font-semibold">
+              <div className="flex justify-between gap-2 border-t border-ink/12 pt-3 text-base font-semibold sm:text-lg">
                 <dt>Tổng thanh toán</dt>
-                <dd className="font-mono text-rust tabular-nums">{formatMoney(grandTotal)}</dd>
+                <dd className="shrink-0 font-mono text-rust tabular-nums">{formatMoney(grandTotal)}</dd>
               </div>
             </dl>
 

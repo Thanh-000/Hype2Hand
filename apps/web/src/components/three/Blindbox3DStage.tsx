@@ -53,7 +53,12 @@ const HOTSPOTS: HotspotMeta[] = [
  * Minimalist icon-first designer kraft packaging textures (zero dense walls of text,
  * crisp sculptural H²H emblem, clean accent band & geometric icons).
  */
-function createDesignerBoxTextures(title: string, priceLabel: string, accentHex: string) {
+function createDesignerBoxTextures(
+  title: string,
+  priceLabel: string,
+  accentHex: string,
+  lowEnd: boolean
+) {
   const size = 512;
 
   // 1. Tactile matte kraft-cream side texture
@@ -75,7 +80,8 @@ function createDesignerBoxTextures(title: string, priceLabel: string, accentHex:
     seed = (seed * 1664525 + 1013904223) % 4294967296;
     return seed / 4294967296;
   };
-  for (let i = 0; i < 1100; i++) {
+  const grainCount = lowEnd ? 380 : 1100;
+  for (let i = 0; i < grainCount; i++) {
     const x = rand() * size;
     const y = rand() * size;
     const len = 2 + rand() * 10;
@@ -107,7 +113,7 @@ function createDesignerBoxTextures(title: string, priceLabel: string, accentHex:
 
   const sideTex = new THREE.CanvasTexture(sideCanvas);
   sideTex.colorSpace = THREE.SRGBColorSpace;
-  sideTex.anisotropy = 4;
+  sideTex.anisotropy = lowEnd ? 1 : 4;
 
   // 2. Icon-First Minimalist Front Face (NO overlapping text, sculptural emblem focus)
   const frontCanvas = document.createElement("canvas");
@@ -189,7 +195,7 @@ function createDesignerBoxTextures(title: string, priceLabel: string, accentHex:
 
   const frontTex = new THREE.CanvasTexture(frontCanvas);
   frontTex.colorSpace = THREE.SRGBColorSpace;
-  frontTex.anisotropy = 4;
+  frontTex.anisotropy = lowEnd ? 1 : 4;
 
   // 3. Linear Bump Map (keep default linear colorSpace)
   const bumpCanvas = document.createElement("canvas");
@@ -198,7 +204,8 @@ function createDesignerBoxTextures(title: string, priceLabel: string, accentHex:
   const bctx = bumpCanvas.getContext("2d")!;
   bctx.fillStyle = "#808080";
   bctx.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 600; i++) {
+  const bumpCount = lowEnd ? 240 : 600;
+  for (let i = 0; i < bumpCount; i++) {
     const x = rand() * 256;
     const y = rand() * 256;
     bctx.fillStyle = rand() > 0.5 ? "#8b8b8b" : "#757575";
@@ -284,26 +291,42 @@ export function Blindbox3DStage({
   const lastPointerRef = useRef({ x: 0, y: 0 });
   const velocityRef = useRef({ x: 0, y: 0 });
   const resetSignalRef = useRef(false);
+  const wakeRenderRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    wakeRenderRef.current?.();
+  }, [isOpen, showHotspots]);
 
   useEffect(() => {
     if (staticMode || webglFailed) return;
     const container = containerRef.current;
     if (!container) return;
 
+    const isMobileViewport = () => window.innerWidth < 768;
+    const isLowEnd =
+      isMobileViewport() || (navigator.hardwareConcurrency || 4) <= 4;
+
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        antialias: !isLowEnd,
         alpha: true,
-        powerPreference: "high-performance",
+        powerPreference: isLowEnd ? "default" : "high-performance",
       });
     } catch {
       setWebglFailed(true);
       return;
     }
 
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const motionMql = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let reducedMotion = motionMql.matches;
+    const applyPixelRatio = () => {
+      renderer.setPixelRatio(
+        Math.min(window.devicePixelRatio || 1, isMobileViewport() ? 1.25 : 1.75)
+      );
+    };
+    applyPixelRatio();
+    renderer.shadowMap.enabled = false;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -336,7 +359,7 @@ export function Blindbox3DStage({
     rimLight.position.set(-4.5, 3.2, -3.8);
     scene.add(rimLight);
 
-    const textures = createDesignerBoxTextures(title, priceLabel, accentHex);
+    const textures = createDesignerBoxTextures(title, priceLabel, accentHex, isLowEnd);
     let loadedMascotTex: THREE.Texture | null = null;
     let disposed = false;
 
@@ -388,7 +411,7 @@ export function Blindbox3DStage({
         map: textures.ribbonTex,
         roughness: 0.5,
         metalness: 0.1,
-        sheen: 0.35,
+        sheen: isLowEnd ? 0 : 0.35,
         sheenColor: new THREE.Color(0xf4c99e),
       })
     );
@@ -404,9 +427,9 @@ export function Blindbox3DStage({
         map: textures.fallbackCardTex,
         roughness: 0.18,
         metalness: 0.22,
-        clearcoat: 1.0,
+        clearcoat: isLowEnd ? 0.6 : 1.0,
         clearcoatRoughness: 0.08,
-        iridescence: 0.92,
+        iridescence: isLowEnd ? 0.6 : 0.92,
         iridescenceIOR: 1.36,
         iridescenceThicknessMinimum: 120,
         iridescenceThicknessMaximum: 440,
@@ -424,7 +447,7 @@ export function Blindbox3DStage({
         color: 0x1b7f5c,
         roughness: 0.26,
         metalness: 0.35,
-        clearcoat: 0.9,
+        clearcoat: isLowEnd ? 0.5 : 0.9,
         clearcoatRoughness: 0.12,
       })
     );
@@ -437,10 +460,11 @@ export function Blindbox3DStage({
         return;
       }
       tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 4;
+      tex.anisotropy = isLowEnd ? 1 : 4;
       loadedMascotTex = tex;
       cardFrontMat.map = tex;
       cardFrontMat.needsUpdate = true;
+      wakeRenderRef.current?.();
     });
 
     const rootGroup = new THREE.Group();
@@ -544,11 +568,17 @@ export function Blindbox3DStage({
     ribbonGroup.add(ribbonCross);
 
     // Brushed gold embossed wax/foil seal medal sitting cleanly atop the ribbon intersection
-    const sealMedal = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.22, 0.23, 0.045, 36)), goldMat);
+    const sealMedal = new THREE.Mesh(
+      trackGeo(new THREE.CylinderGeometry(0.22, 0.23, 0.045, isLowEnd ? 20 : 36)),
+      goldMat
+    );
     sealMedal.position.set(0, H / 2 + T * 1.15, 0);
     ribbonGroup.add(sealMedal);
 
-    const sealRing = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.17, 0.018, 16, 36)), ribbonMat);
+    const sealRing = new THREE.Mesh(
+      trackGeo(new THREE.TorusGeometry(0.17, 0.018, isLowEnd ? 10 : 16, isLowEnd ? 20 : 36)),
+      ribbonMat
+    );
     sealRing.rotation.x = Math.PI / 2;
     sealRing.position.set(0, H / 2 + T * 1.48, 0);
     ribbonGroup.add(sealRing);
@@ -601,53 +631,27 @@ export function Blindbox3DStage({
         side: THREE.DoubleSide,
       })
     );
-    const turntableRing = new THREE.Mesh(trackGeo(new THREE.RingGeometry(1.42, 1.445, 64)), ringMat);
+    const turntableRing = new THREE.Mesh(
+      trackGeo(new THREE.RingGeometry(1.42, 1.445, isLowEnd ? 36 : 64)),
+      ringMat
+    );
     turntableRing.rotation.x = -Math.PI / 2;
     turntableRing.position.y = -H / 2 - 0.115;
     rootGroup.add(turntableRing);
 
-    const updateSize = () => {
-      const rect = container.getBoundingClientRect();
-      const width = Math.max(1, Math.floor(rect.width));
-      const height = Math.max(1, Math.floor(rect.height));
-      camera.aspect = width / height;
-      camera.updateProjectionMatrix();
-      renderer.setSize(width, height, false);
-    };
-    updateSize();
-    const ro = new ResizeObserver(updateSize);
-    ro.observe(container);
-    const postMountTimer = window.setTimeout(updateSize, 80);
-
     let inViewport = true;
-    const io = new IntersectionObserver(
-      (entries) => {
-        inViewport = entries[0]?.isIntersecting ?? true;
-      },
-      { threshold: 0.05 }
-    );
-    io.observe(container);
-
     let tabVisible = !document.hidden;
-    const onVisibility = () => {
-      tabVisible = !document.hidden;
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-
+    let contextLost = false;
     let prevTime = performance.now();
+    let lastRenderAt = 0;
     let elapsed = 0;
     const projVec = new THREE.Vector3();
     let openProgress = openRef.current ? 1 : 0;
     let rafId = 0;
+    let singleRafId = 0;
 
-    const animate = (now: number) => {
-      rafId = window.requestAnimationFrame(animate);
-      if (!inViewport || !tabVisible) {
-        prevTime = now;
-        return;
-      }
-      const delta = Math.min(Math.max((now - prevTime) / 1000, 0), 0.05);
-      prevTime = now;
+    const renderFrame = (delta: number) => {
+      if (contextLost || disposed) return;
       elapsed += delta;
 
       if (resetSignalRef.current) {
@@ -734,15 +738,142 @@ export function Blindbox3DStage({
       }
     };
 
-    rafId = window.requestAnimationFrame(animate);
+    const stopLoop = () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      if (singleRafId) {
+        window.cancelAnimationFrame(singleRafId);
+        singleRafId = 0;
+      }
+    };
+
+    const requestSingleFrame = () => {
+      if (!inViewport || !tabVisible || contextLost || disposed || singleRafId) return;
+      singleRafId = window.requestAnimationFrame(() => {
+        singleRafId = 0;
+        renderFrame(0);
+      });
+    };
+
+    const animate = (now: number) => {
+      if (!inViewport || !tabVisible || contextLost || reducedMotion || disposed) {
+        rafId = 0;
+        return;
+      }
+      rafId = window.requestAnimationFrame(animate);
+
+      // Throttle idle mobile frames to ~30fps while keeping drag/unbox & desktop locked at 60fps
+      const targetOpen = openRef.current ? 1 : 0;
+      const isIdleMobile =
+        isMobileViewport() &&
+        !draggingRef.current &&
+        Math.abs(openProgress - targetOpen) < 0.01 &&
+        Math.abs(velocityRef.current.x) < 0.0005 &&
+        Math.abs(velocityRef.current.y) < 0.0005;
+      if (isIdleMobile && now - lastRenderAt < 33) {
+        return;
+      }
+      lastRenderAt = now;
+
+      const delta = Math.min(Math.max((now - prevTime) / 1000, 0), 0.05);
+      prevTime = now;
+      renderFrame(delta);
+    };
+
+    const syncLoop = () => {
+      if (!inViewport || !tabVisible || contextLost || disposed) {
+        stopLoop();
+        return;
+      }
+      if (reducedMotion) {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        requestSingleFrame();
+        return;
+      }
+      if (!rafId) {
+        prevTime = performance.now();
+        lastRenderAt = 0;
+        rafId = window.requestAnimationFrame(animate);
+      }
+    };
+
+    wakeRenderRef.current = () => {
+      if (reducedMotion) {
+        requestSingleFrame();
+      } else {
+        syncLoop();
+      }
+    };
+
+    const updateSize = () => {
+      const rect = container.getBoundingClientRect();
+      const width = Math.max(1, Math.floor(rect.width));
+      const height = Math.max(1, Math.floor(rect.height));
+      applyPixelRatio();
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height, false);
+      if (reducedMotion) {
+        requestSingleFrame();
+      }
+    };
+    updateSize();
+    const ro = new ResizeObserver(updateSize);
+    ro.observe(container);
+    const postMountTimer = window.setTimeout(updateSize, 80);
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        inViewport = entries[0]?.isIntersecting ?? true;
+        syncLoop();
+      },
+      { threshold: 0.05 }
+    );
+    io.observe(container);
+
+    const onVisibility = () => {
+      tabVisible = !document.hidden;
+      syncLoop();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    const onMotionChange = (e: MediaQueryListEvent) => {
+      reducedMotion = e.matches;
+      syncLoop();
+    };
+    motionMql.addEventListener("change", onMotionChange);
+
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      contextLost = true;
+      stopLoop();
+    };
+    const onContextRestored = () => {
+      contextLost = false;
+      syncLoop();
+    };
+    renderer.domElement.addEventListener("webglcontextlost", onContextLost);
+    renderer.domElement.addEventListener("webglcontextrestored", onContextRestored);
+
+    renderFrame(0);
+    syncLoop();
 
     return () => {
       disposed = true;
-      window.cancelAnimationFrame(rafId);
+      wakeRenderRef.current = null;
+      stopLoop();
       window.clearTimeout(postMountTimer);
       ro.disconnect();
       io.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
+      motionMql.removeEventListener("change", onMotionChange);
+      renderer.domElement.removeEventListener("webglcontextlost", onContextLost);
+      renderer.domElement.removeEventListener("webglcontextrestored", onContextRestored);
 
       geometries.forEach((g) => g.dispose());
       materials.forEach((m) => m.dispose());
@@ -773,6 +904,7 @@ export function Blindbox3DStage({
     targetRotRef.current.y += dx * 0.0085;
     targetRotRef.current.x = THREE.MathUtils.clamp(targetRotRef.current.x + dy * 0.006, -0.42, 0.68);
     velocityRef.current = { x: dy * 0.0022, y: dx * 0.0032 };
+    wakeRenderRef.current?.();
   };
 
   const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -786,21 +918,26 @@ export function Blindbox3DStage({
     if (e.key === "ArrowLeft") {
       e.preventDefault();
       targetRotRef.current.y -= 0.3;
+      wakeRenderRef.current?.();
     } else if (e.key === "ArrowRight") {
       e.preventDefault();
       targetRotRef.current.y += 0.3;
+      wakeRenderRef.current?.();
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       targetRotRef.current.x = THREE.MathUtils.clamp(targetRotRef.current.x - 0.16, -0.42, 0.68);
+      wakeRenderRef.current?.();
     } else if (e.key === "ArrowDown") {
       e.preventDefault();
       targetRotRef.current.x = THREE.MathUtils.clamp(targetRotRef.current.x + 0.16, -0.42, 0.68);
+      wakeRenderRef.current?.();
     } else if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       setIsOpen((prev) => !prev);
     } else if (e.key.toLowerCase() === "r") {
       e.preventDefault();
       resetSignalRef.current = true;
+      wakeRenderRef.current?.();
     }
   };
 
@@ -961,6 +1098,7 @@ export function Blindbox3DStage({
             type="button"
             onClick={() => {
               resetSignalRef.current = true;
+              wakeRenderRef.current?.();
             }}
             aria-label="Đặt lại góc nhìn 3D"
             className="h2h-btn grid size-10 place-items-center rounded-lg border border-ink/15 bg-paper/92 text-ink backdrop-blur-xs hover:bg-surface"

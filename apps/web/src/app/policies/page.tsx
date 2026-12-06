@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function PoliciesPage() {
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-3 py-6 sm:px-6 sm:py-10 lg:px-8">
       <Breadcrumbs items={[{ label: "Trang chủ", href: "/" }, { label: "An toàn & Chính sách" }]} />
       <PoliciesCenter />
     </div>

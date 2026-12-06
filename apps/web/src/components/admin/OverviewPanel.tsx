@@ -130,17 +130,17 @@ export function OverviewPanel({
     return (
       <div className="space-y-6">
         {/* Asymmetric Editorial Command Stage */}
-        <section className="h2h-obsidian overflow-hidden rounded-3xl border border-ink/15 bg-[#161925] text-paper shadow-lg">
+        <section className="h2h-obsidian overflow-hidden rounded-2xl border border-ink/15 bg-[#161925] text-paper shadow-lg sm:rounded-3xl">
           <div className="grid lg:grid-cols-[1.35fr_0.9fr]">
-            <div className="flex flex-col justify-between p-5 sm:p-7">
+            <div className="flex min-w-0 flex-col justify-between p-4 sm:p-7">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-live/35 bg-live/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-live">
                     <ShieldCheck size={13} aria-hidden="true" />
                     RBAC · ADMIN
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-paper/15 bg-paper/10 px-2.5 py-0.5 text-xs text-paper/90">
-                    <Landmark size={12} aria-hidden="true" />
+                  <span className="inline-flex flex-wrap items-center gap-1 rounded-full border border-paper/15 bg-paper/10 px-2.5 py-0.5 text-[11px] text-paper/90 sm:text-xs">
+                    <Landmark size={12} aria-hidden="true" className="shrink-0" />
                     <span>Thuế NĐ 117/2025 (1,5% C2C):</span>
                     <strong className="font-mono tabular-nums text-white">
                       {formatMoney(kpis.estimated_decree_117_tax_minor)}
@@ -148,7 +148,7 @@ export function OverviewPanel({
                   </span>
                 </div>
 
-                <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight text-white sm:text-[28px]">
+                <h2 className="mt-3 font-display text-xl font-semibold tracking-tight text-white sm:text-[28px]">
                   Toàn cảnh Điều hành Đa kênh Hype2Hand
                 </h2>
                 <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-paper/75">
@@ -224,7 +224,7 @@ export function OverviewPanel({
         {/* 6 Editorial Ledger KPI Tiles */}
         <section
           aria-label="Chỉ số điều hành cốt lõi"
-          className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+          className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 xl:grid-cols-3"
         >
           <KpiStatCard
             label="Tổng GMV 3 kênh"
@@ -423,21 +423,21 @@ export function OverviewPanel({
     return (
       <div className="space-y-6">
         {/* Asymmetric Warehouse Command Stage */}
-        <section className="h2h-obsidian overflow-hidden rounded-3xl border border-ink/15 bg-[#161925] text-paper shadow-lg">
+        <section className="h2h-obsidian overflow-hidden rounded-2xl border border-ink/15 bg-[#161925] text-paper shadow-lg sm:rounded-3xl">
           <div className="grid lg:grid-cols-[1.35fr_0.9fr]">
-            <div className="flex flex-col justify-between p-5 sm:p-7">
+            <div className="flex min-w-0 flex-col justify-between p-4 sm:p-7">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/20 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-200">
                     <PackageCheck size={13} aria-hidden="true" />
                     RBAC · SHOP_OPERATOR
                   </span>
-                  <span className="rounded-full border border-paper/15 bg-paper/10 px-2.5 py-0.5 text-xs text-paper/90">
+                  <span className="rounded-full border border-paper/15 bg-paper/10 px-2.5 py-0.5 text-[11px] text-paper/90 sm:text-xs">
                     Phạm vi: Đơn hàng · Tạo vận đơn · Tồn kho SKU · Lịch phiên
                   </span>
                 </div>
 
-                <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight text-white sm:text-[28px]">
+                <h2 className="mt-3 font-display text-xl font-semibold tracking-tight text-white sm:text-[28px]">
                   Trung tâm Vận hành Kho & Điều phối Giao vận
                 </h2>
                 <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-paper/75">
@@ -506,7 +506,7 @@ export function OverviewPanel({
         {/* 5 Fulfillment Editorial Ledger Tiles */}
         <section
           aria-label="Chỉ số vận hành kho và giao vận"
-          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
+          className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5"
         >
           <KpiStatCard
             label="Đơn sẵn sàng giao"
@@ -657,21 +657,21 @@ export function OverviewPanel({
   return (
     <div className="space-y-6">
       {/* Asymmetric Trust & Inspection Atelier Stage */}
-      <section className="h2h-obsidian overflow-hidden rounded-3xl border border-ink/15 bg-[#161925] text-paper shadow-lg">
+      <section className="h2h-obsidian overflow-hidden rounded-2xl border border-ink/15 bg-[#161925] text-paper shadow-lg sm:rounded-3xl">
         <div className="grid lg:grid-cols-[1.35fr_0.9fr]">
-          <div className="flex flex-col justify-between p-5 sm:p-7">
+          <div className="flex min-w-0 flex-col justify-between p-4 sm:p-7">
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/35 bg-sky-500/20 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-sky-200">
                   <ClipboardCheck size={13} aria-hidden="true" />
                   RBAC · MODERATOR
                 </span>
-                <span className="rounded-full border border-paper/15 bg-paper/10 px-2.5 py-0.5 text-xs text-paper/90">
+                <span className="rounded-full border border-paper/15 bg-paper/10 px-2.5 py-0.5 text-[11px] text-paper/90 sm:text-xs">
                   Phạm vi: Kiểm duyệt C2C 12 bước · Giám sát Đấu giá · Tạp chí H²H
                 </span>
               </div>
 
-              <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight text-white sm:text-[28px]">
+              <h2 className="mt-3 font-display text-xl font-semibold tracking-tight text-white sm:text-[28px]">
                 Trung tâm Kiểm duyệt Tin đăng & Chuẩn Chất lượng Sàn
               </h2>
               <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-paper/75">
@@ -740,7 +740,7 @@ export function OverviewPanel({
       {/* 6 Trust & Quality Editorial Ledger Tiles */}
       <section
         aria-label="Chỉ số kiểm duyệt và chất lượng"
-        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+        className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 xl:grid-cols-3"
       >
         <KpiStatCard
           label="Tin C2C chờ duyệt"

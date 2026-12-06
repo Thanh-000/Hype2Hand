@@ -71,7 +71,7 @@ export function KpiStatCard({
         aria-hidden="true"
         className={`h-[2px] w-full ${topRuleStyles[tone]}`}
       />
-      <div className="p-4 sm:p-5">
+      <div className="p-3.5 sm:p-5">
         <div className="flex items-center gap-1.5">
           <span
             aria-hidden="true"
@@ -79,26 +79,26 @@ export function KpiStatCard({
           >
             {icon}
           </span>
-          <p className="truncate font-mono text-[11px] font-semibold tracking-[0.07em] text-muted uppercase">
+          <p className="truncate font-mono text-[10px] font-semibold tracking-[0.06em] text-muted uppercase sm:text-[11px] sm:tracking-[0.07em]">
             {label}
           </p>
         </div>
 
-        <p className="mt-2.5 truncate font-display text-2xl font-bold tracking-tight text-ink tabular-nums sm:text-[28px]">
+        <p className="mt-2 truncate font-display text-xl font-bold tracking-tight text-ink tabular-nums sm:mt-2.5 sm:text-[28px]">
           {value}
         </p>
 
         {(detail || badgeText) && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-1.5 border-t border-ink/10 pt-2.5">
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1 border-t border-ink/10 pt-2 sm:mt-3 sm:gap-1.5 sm:pt-2.5">
             {badgeText && (
               <span
-                className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold ${badgeStyles[tone]}`}
+                className={`inline-flex max-w-full items-center truncate rounded-md px-1.5 py-0.5 text-[10px] font-semibold sm:px-2 sm:text-[11px] ${badgeStyles[tone]}`}
               >
                 {badgeText}
               </span>
             )}
             {detail && (
-              <span className="truncate text-xs text-muted">{detail}</span>
+              <span className="truncate text-[11px] text-muted sm:text-xs">{detail}</span>
             )}
           </div>
         )}
@@ -107,7 +107,7 @@ export function KpiStatCard({
   );
 
   const baseCls =
-    "overflow-hidden rounded-2xl border border-ink/12 bg-surface/88 text-left shadow-2xs backdrop-blur-md transition-all";
+    "min-w-0 overflow-hidden rounded-2xl border border-ink/12 bg-surface/88 text-left shadow-2xs backdrop-blur-md transition-all";
 
   if (onClick) {
     return (
@@ -284,7 +284,7 @@ export function ChannelGmvChart({
   const focused = activeIdx !== null ? computedSegments[activeIdx] : null;
 
   return (
-    <section className="rounded-2xl border border-ink/12 bg-surface/88 p-5 shadow-2xs backdrop-blur-md">
+    <section className="min-w-0 rounded-2xl border border-ink/12 bg-surface/88 p-4 shadow-2xs backdrop-blur-md sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="font-display text-base font-semibold text-ink">{title}</h3>
@@ -295,9 +295,9 @@ export function ChannelGmvChart({
         </span>
       </div>
 
-      <div className="mt-5 grid items-center gap-6 sm:grid-cols-[190px_1fr]">
+      <div className="mt-5 grid items-center gap-5 sm:grid-cols-[190px_1fr] sm:gap-6">
         {/* Accessible SVG Donut Ring */}
-        <div className="relative mx-auto flex size-[184px] items-center justify-center">
+        <div className="relative mx-auto flex size-[160px] items-center justify-center sm:size-[184px]">
           <svg
             viewBox="0 0 180 180"
             className="size-full -rotate-90 overflow-visible"
@@ -449,7 +449,7 @@ export function CategoryDistributionChart({
   const totalItems = sorted.reduce((sum, d) => sum + d.items, 0);
 
   return (
-    <section className="rounded-2xl border border-ink/12 bg-surface/88 p-5 shadow-2xs backdrop-blur-md">
+    <section className="min-w-0 rounded-2xl border border-ink/12 bg-surface/88 p-4 shadow-2xs backdrop-blur-md sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="font-display text-base font-semibold text-ink">{title}</h3>
@@ -623,7 +623,7 @@ export function ConditionQualityChart({
     .reduce((sum, e) => sum + e.pct, 0);
 
   return (
-    <section className="rounded-2xl border border-ink/12 bg-surface/88 p-5 shadow-2xs backdrop-blur-md">
+    <section className="min-w-0 rounded-2xl border border-ink/12 bg-surface/88 p-4 shadow-2xs backdrop-blur-md sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="font-display text-base font-semibold text-ink">{title}</h3>
@@ -743,7 +743,7 @@ export function WarehouseStockGauges({
   const lowCount = items.filter((i) => i.stock <= lowThreshold).length;
 
   return (
-    <section className="rounded-2xl border border-ink/12 bg-surface/88 p-5 shadow-2xs backdrop-blur-md">
+    <section className="min-w-0 rounded-2xl border border-ink/12 bg-surface/88 p-4 shadow-2xs backdrop-blur-md sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="font-display text-base font-semibold text-ink">{title}</h3>
@@ -919,7 +919,7 @@ export function OrderStatusMiniBar({
     : ["#1B7F5C", "#2563EB", "#BF4520", "#D97706", "#B91C1C", "#64748B"];
 
   return (
-    <section className="rounded-2xl border border-ink/12 bg-surface/88 p-5 shadow-2xs backdrop-blur-md">
+    <section className="min-w-0 rounded-2xl border border-ink/12 bg-surface/88 p-4 shadow-2xs backdrop-blur-md sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Clock size={16} aria-hidden="true" className="text-rust" />

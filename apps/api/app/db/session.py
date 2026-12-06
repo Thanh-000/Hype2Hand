@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import os
 import shutil
 import tempfile
@@ -7,11 +8,33 @@ from collections.abc import Generator
 from functools import lru_cache
 from pathlib import Path
 
-from sqlalchemy import Engine, create_engine, text
+from sqlalchemy import Engine, create_engine, event, text
 from sqlalchemy.orm import Session, sessionmaker
 
 
+logger = logging.getLogger(__name__)
 _API_ROOT = Path(__file__).resolve().parents[2]
+
+
+def configure_sqlite_pragmas(engine: Engine) -> Engine:
+    """Apply safe performance PRAGMAs to every SQLite DBAPI connection."""
+
+    @event.listens_for(engine, "connect")
+    def _set_sqlite_pragmas(dbapi_connection, _connection_record) -> None:
+        cursor = dbapi_connection.cursor()
+        try:
+            cursor.execute("PRAGMA busy_timeout=5000")
+            cursor.execute("PRAGMA synchronous=NORMAL")
+            cursor.execute("PRAGMA cache_size=-16000")
+            cursor.execute("PRAGMA temp_store=MEMORY")
+            try:
+                cursor.execute("PRAGMA journal_mode=WAL")
+            except Exception as exc:
+                logger.debug("Skipping SQLite WAL mode on non-writable connection: %s", exc)
+        finally:
+            cursor.close()
+
+    return engine
 
 
 def get_database_url() -> str:
@@ -36,10 +59,11 @@ def get_database_url() -> str:
 def get_engine() -> Engine:
     url = get_database_url()
     if url.startswith("sqlite"):
-        return create_engine(
+        engine = create_engine(
             url,
             connect_args={"check_same_thread": False},
         )
+        return configure_sqlite_pragmas(engine)
     return create_engine(
         url,
         pool_pre_ping=True,

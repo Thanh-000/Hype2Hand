@@ -5,11 +5,13 @@ import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+
+from app.core.cache import PUBLIC_CATALOG_CACHE_CONTROL
 
 from app.db.models.blindbox import Cart, Category
 from app.db.models.identity import SellerProfile, User
@@ -135,25 +137,24 @@ def _product_payloads_bulk(db: Session, products: list[RecommerceProduct]) -> li
     ).scalars().all():
         images_by_product[img.product_id].append(img)
 
-    stats_by_product: dict[uuid.UUID, tuple[float, int]] = {}
-    for pid, avg_stars, cnt in db.execute(
-        select(
-            RecommerceReview.product_id,
-            func.avg(RecommerceReview.stars),
-            func.count(RecommerceReview.id),
-        )
-        .where(RecommerceReview.product_id.in_(product_ids))
-        .group_by(RecommerceReview.product_id)
-    ).all():
-        stats_by_product[pid] = (float(avg_stars or 0), int(cnt or 0))
-
     star_counts_by_product: dict[uuid.UUID, dict[str, int]] = {pid: {} for pid in product_ids}
+    weighted_sum_by_product: dict[uuid.UUID, int] = {}
+    review_count_by_product: dict[uuid.UUID, int] = {}
     for pid, star, cnt in db.execute(
         select(RecommerceReview.product_id, RecommerceReview.stars, func.count(RecommerceReview.id))
         .where(RecommerceReview.product_id.in_(product_ids))
         .group_by(RecommerceReview.product_id, RecommerceReview.stars)
     ).all():
-        star_counts_by_product[pid][str(star)] = int(cnt)
+        cnt_int = int(cnt)
+        star_counts_by_product[pid][str(star)] = cnt_int
+        weighted_sum_by_product[pid] = weighted_sum_by_product.get(pid, 0) + int(star) * cnt_int
+        review_count_by_product[pid] = review_count_by_product.get(pid, 0) + cnt_int
+
+    stats_by_product: dict[uuid.UUID, tuple[float, int]] = {
+        pid: (weighted_sum_by_product[pid] / total_cnt, total_cnt)
+        for pid, total_cnt in review_count_by_product.items()
+        if total_cnt > 0
+    }
 
     payloads: list[dict[str, object]] = []
     for product in products:
@@ -191,6 +192,7 @@ def list_shopping_categories(db: Session = Depends(get_session)):
 
 @router.get("/products")
 def list_shopping_products(
+    response: Response,
     category: str | None = None,
     min_price: int | None = Query(default=None, ge=0),
     max_price: int | None = Query(default=None, ge=0),
@@ -200,35 +202,44 @@ def list_shopping_products(
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_session),
 ):
-    review_stats = (
-        select(
-            RecommerceReview.product_id.label("product_id"),
-            func.avg(RecommerceReview.stars).label("average_stars"),
-            func.count(RecommerceReview.id).label("review_count"),
-        )
-        .group_by(RecommerceReview.product_id)
-        .subquery()
-    )
-    query = select(RecommerceProduct).join(Category, Category.id == RecommerceProduct.category_id).outerjoin(
-        review_stats, review_stats.c.product_id == RecommerceProduct.id
-    ).where(
-        RecommerceProduct.status == "active", Category.is_active.is_(True)
-    )
+    response.headers["Cache-Control"] = PUBLIC_CATALOG_CACHE_CONTROL
+    base_filters = [RecommerceProduct.status == "active", Category.is_active.is_(True)]
     if category:
-        query = query.where(Category.slug == category)
+        base_filters.append(Category.slug == category)
     if min_price is not None:
-        query = query.where(RecommerceProduct.price_minor >= min_price)
+        base_filters.append(RecommerceProduct.price_minor >= min_price)
     if max_price is not None:
-        query = query.where(RecommerceProduct.price_minor <= max_price)
+        base_filters.append(RecommerceProduct.price_minor <= max_price)
     if search:
         term = f"%{search.strip()}%"
-        query = query.where(RecommerceProduct.title.ilike(term))
-    total = db.execute(select(func.count()).select_from(query.subquery())).scalar_one()
+        base_filters.append(RecommerceProduct.title.ilike(term))
+
+    total = db.execute(
+        select(func.count(RecommerceProduct.id))
+        .join(Category, Category.id == RecommerceProduct.category_id)
+        .where(*base_filters)
+    ).scalar_one()
+
+    query = (
+        select(RecommerceProduct)
+        .join(Category, Category.id == RecommerceProduct.category_id)
+        .where(*base_filters)
+    )
     if sort == "price_asc":
         ordering = (RecommerceProduct.price_minor.asc(), RecommerceProduct.created_at.desc())
     elif sort == "price_desc":
         ordering = (RecommerceProduct.price_minor.desc(), RecommerceProduct.created_at.desc())
     elif sort == "rating":
+        review_stats = (
+            select(
+                RecommerceReview.product_id.label("product_id"),
+                func.avg(RecommerceReview.stars).label("average_stars"),
+                func.count(RecommerceReview.id).label("review_count"),
+            )
+            .group_by(RecommerceReview.product_id)
+            .subquery()
+        )
+        query = query.outerjoin(review_stats, review_stats.c.product_id == RecommerceProduct.id)
         ordering = (
             func.coalesce(review_stats.c.average_stars, 0).desc(),
             func.coalesce(review_stats.c.review_count, 0).desc(),
@@ -423,8 +434,17 @@ def confirm_shopping_order(order_id: uuid.UUID, current: CurrentUser = Depends(g
         due = order.payment_due_at if order.payment_due_at.tzinfo else order.payment_due_at.replace(tzinfo=timezone.utc)
         if datetime.now(timezone.utc) > due:
             raise HTTPException(status_code=409, detail="Order payment window has expired")
-    attempt = db.execute(select(PaymentAttempt).where(PaymentAttempt.recommerce_order_id == order.id).order_by(PaymentAttempt.attempt_number.desc())).scalars().first()
-    items = db.execute(select(RecommerceOrderItem).where(RecommerceOrderItem.order_id == order.id)).scalars().all()
+    attempt = db.execute(
+        select(PaymentAttempt)
+        .where(PaymentAttempt.recommerce_order_id == order.id)
+        .order_by(PaymentAttempt.attempt_number.desc())
+        .with_for_update()
+    ).scalars().first()
+    items = db.execute(
+        select(RecommerceOrderItem)
+        .where(RecommerceOrderItem.order_id == order.id)
+        .order_by(RecommerceOrderItem.product_id)
+    ).scalars().all()
     for item in items:
         product = db.execute(select(RecommerceProduct).where(RecommerceProduct.id == item.product_id).with_for_update()).scalar_one()
         if product.reserved_quantity < item.quantity or product.stock_quantity < item.quantity:
@@ -461,7 +481,11 @@ def pay_shopping_order_with_wallet(order_id: uuid.UUID, current: CurrentUser = D
         if datetime.now(timezone.utc) > due:
             raise HTTPException(status_code=409, detail="Order payment window has expired")
 
-    items = db.execute(select(RecommerceOrderItem).where(RecommerceOrderItem.order_id == order.id)).scalars().all()
+    items = db.execute(
+        select(RecommerceOrderItem)
+        .where(RecommerceOrderItem.order_id == order.id)
+        .order_by(RecommerceOrderItem.product_id)
+    ).scalars().all()
     debit(
         db,
         current.user.id,
@@ -477,7 +501,12 @@ def pay_shopping_order_with_wallet(order_id: uuid.UUID, current: CurrentUser = D
             raise HTTPException(status_code=409, detail="Reservation no longer valid")
         product.reserved_quantity -= item.quantity
         product.stock_quantity -= item.quantity
-    attempt = db.execute(select(PaymentAttempt).where(PaymentAttempt.recommerce_order_id == order.id).order_by(PaymentAttempt.attempt_number.desc())).scalars().first()
+    attempt = db.execute(
+        select(PaymentAttempt)
+        .where(PaymentAttempt.recommerce_order_id == order.id)
+        .order_by(PaymentAttempt.attempt_number.desc())
+        .with_for_update()
+    ).scalars().first()
     order.status = "paid"
     order.payment_status = "paid"
     order.paid_at = datetime.now(timezone.utc)
