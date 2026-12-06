@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   Boxes,
   Check,
+  Leaf,
   Minus,
   PackageCheck,
   Plus,
@@ -16,6 +17,7 @@ import {
   StatusPill,
   WarehouseStockGauges,
 } from "@/components/admin/AdminCharts";
+import { OPS_VISUALS, resolveSkuThumb } from "@/components/admin/adminVisuals";
 import { SmartPhoto } from "@/components/BrandMark";
 import { GlassSelect, type GlassSelectOption } from "@/components/ui/GlassSelect";
 import { formatMoney, safeImage } from "@/lib/format";
@@ -133,21 +135,21 @@ export function InventoryPanel({
           value={summary?.sku_count ?? items.length}
           detail="Định mức cảnh báo ≤ 5 hộp"
           tone="default"
-          icon={<Boxes size={18} />}
+          icon={<Boxes />}
         />
         <KpiStatCard
           label="Tổng tồn trên kho"
           value={summary?.total_on_hand ?? 0}
           detail={`Đang giữ chỗ: ${summary?.total_reserved ?? 0}`}
           tone="sky"
-          icon={<PackageCheck size={18} />}
+          icon={<PackageCheck />}
         />
         <KpiStatCard
           label="Khả dụng bán ngay"
           value={summary?.total_available ?? 0}
           badgeText="Sẵn sàng xuất"
           tone="verified"
-          icon={<Check size={18} />}
+          icon={<Check />}
         />
         <KpiStatCard
           label="SKU cảnh báo sắp hết"
@@ -156,7 +158,7 @@ export function InventoryPanel({
             (summary?.low_stock_count ?? 0) > 0 ? "Cần bổ sung ngay" : "Kho ổn định"
           }
           tone={(summary?.low_stock_count ?? 0) > 0 ? "warning" : "verified"}
-          icon={<AlertTriangle size={18} />}
+          icon={<AlertTriangle />}
         />
       </section>
 
@@ -206,7 +208,7 @@ export function InventoryPanel({
                   <div className="flex items-start gap-3">
                     <div className="w-16 shrink-0 overflow-hidden rounded-xl border border-ink/10">
                       <SmartPhoto
-                        src={safeImage(sku.image_url)}
+                        src={safeImage(resolveSkuThumb(sku.sku_code, sku.image_url))}
                         alt={sku.product_title}
                         ratio="aspect-square"
                         sizes="64px"
@@ -349,8 +351,59 @@ export function InventoryPanel({
         </div>
       </section>
 
-      {/* Bulk Audit Stock Adjustment Form (GlassSelect) */}
-      <section className="relative z-20 rounded-2xl border border-ink/12 bg-surface/85 p-5 shadow-2xs backdrop-blur-md">
+      {/* Zero-Plastic Packaging & Dieline Spec Strip */}
+      <section className="rounded-2xl border border-ink/12 bg-surface/88 p-5 shadow-2xs backdrop-blur-md">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Leaf size={17} aria-hidden="true" className="text-verified" />
+            <div>
+              <h2 className="font-display text-base font-semibold text-ink">
+                Quy chuẩn đóng gói không rác nhựa H²H · SLA 24h
+              </h2>
+              <p className="text-xs text-muted">
+                Chuẩn hộp carton tái chế và khuôn bế niêm phong dành cho mọi mã SKU Blindbox xuất kho
+              </p>
+            </div>
+          </div>
+          <span className="rounded-full border border-verified/30 bg-verified-soft px-2.5 py-0.5 font-mono text-xs font-semibold text-verified-ink">
+            FSC · 0% Nhựa
+          </span>
+        </div>
+
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <div className="overflow-hidden rounded-xl border border-ink/12 bg-paper/75">
+            <SmartPhoto
+              src={OPS_VISUALS.packaging3d}
+              alt="Mẫu hộp Blindbox carton 3D niêm phong Hype2Hand"
+              ratio="aspect-[16/9]"
+              sizes="(max-width: 768px) 100vw, 50vw"
+            />
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs">
+              <span className="font-semibold text-ink">
+                Hộp thành phẩm & Tem niêm phong bảo chứng
+              </span>
+              <span className="font-mono text-muted">32×24×12 cm</span>
+            </div>
+          </div>
+          <div className="overflow-hidden rounded-xl border border-ink/12 bg-paper/75">
+            <SmartPhoto
+              src={OPS_VISUALS.packagingDieline}
+              alt="Bản vẽ khuôn bế hộp đóng gói tiêu chuẩn Hype2Hand"
+              ratio="aspect-[16/9]"
+              sizes="(max-width: 768px) 100vw, 50vw"
+            />
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs">
+              <span className="font-semibold text-ink">
+                Khuôn bế gấp nắp không dùng băng keo nhựa
+              </span>
+              <span className="font-mono text-verified-ink">0% Nhựa</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Bulk Audit Stock Adjustment Form (GlassSelect — z-20 above chart grid) */}
+      <section className="relative z-20 rounded-2xl border border-ink/12 bg-surface/88 p-5 shadow-2xs backdrop-blur-md">
         <h2 className="flex items-center gap-2 font-display text-base font-semibold text-ink">
           <SlidersHorizontal size={16} aria-hidden="true" className="text-rust" />
           <span>Phiếu Điều chỉnh Tồn kho kèm Lý do Kiểm toán</span>
@@ -417,7 +470,7 @@ export function InventoryPanel({
         </form>
       </section>
 
-      {/* Gauges + 200-Item Marketplace 10-Category Breakdown */}
+      {/* Gauges + 200-Item Marketplace 10-Category Breakdown (z-10 below form) */}
       <div className="relative z-10 grid gap-5 xl:grid-cols-2">
         <WarehouseStockGauges
           items={items.map((sku) => ({
@@ -429,13 +482,14 @@ export function InventoryPanel({
             on_hand: sku.on_hand_qty,
             reserved: sku.reserved_qty,
             status: sku.stock_status,
+            image_url: sku.image_url,
           }))}
         />
 
         <CategoryDistributionChart
           data={categories}
-          title={`Cơ cấu 10 danh mục Sàn đồ cũ (${totalCatalogItems} sản phẩm)`}
-          subtitle="Tổng hợp số lượng món hàng mở bán và đơn giá trung bình toàn sàn"
+          title={`Đơn giá 10 danh mục Sàn đồ cũ (${totalCatalogItems} sản phẩm)`}
+          subtitle="Xếp hạng theo đơn giá trung bình kèm ảnh danh mục và số lượng mở bán"
         />
       </div>
     </div>

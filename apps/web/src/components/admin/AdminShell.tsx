@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -27,6 +28,7 @@ import {
   UsersRound,
   X,
 } from "lucide-react";
+import { OPS_VISUALS } from "@/components/admin/adminVisuals";
 import { BrandLockup, BrandMark } from "@/components/BrandMark";
 import { loginAccount, setStoredToken } from "@/lib/api";
 import type { AuthUser } from "@/lib/auth";
@@ -136,6 +138,8 @@ interface RoleIdentitySpec {
   code: StaffRoleProfile;
   title: string;
   scopeSummary: string;
+  thumb: string;
+  thumbAlt: string;
   Icon: typeof Crown;
 }
 
@@ -144,28 +148,27 @@ const ROLE_SPECS: Record<StaffRoleProfile, RoleIdentitySpec> = {
     code: "ADMIN",
     title: "Quản trị Điều hành",
     scopeSummary: "Toàn quyền 6 phân khu điều hành",
+    thumb: OPS_VISUALS.adminCommand,
+    thumbAlt: "Biểu tượng 3D khối lăng trụ điều hành trung tâm Hype2Hand",
     Icon: Crown,
   },
   SHOP_OPERATOR: {
     code: "SHOP_OPERATOR",
     title: "Vận hành Kho & Giao vận",
     scopeSummary: "Đơn hàng · Vận đơn · Kho SKU",
+    thumb: OPS_VISUALS.warehouseDispatch,
+    thumbAlt: "Biểu tượng 3D hộp Blindbox niêm phong và máy quét kho vận",
     Icon: PackageCheck,
   },
   MODERATOR: {
     code: "MODERATOR",
     title: "Kiểm duyệt & Chất lượng",
     scopeSummary: "Duyệt tin C2C · Đấu giá · Tạp chí",
+    thumb: OPS_VISUALS.moderationAtelier,
+    thumbAlt: "Biểu tượng 3D kính lúp quang học UV xưởng kiểm định 12 bước",
     Icon: ClipboardCheck,
   },
 };
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "H2";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
 
 function ThemeAndLocaleControls({ compact = false }: { compact?: boolean }) {
   const { locale, setLocale, t } = useLocale();
@@ -300,15 +303,6 @@ export function AdminShell({
           ? "border-sky-400/35 bg-sky-500/18 text-sky-200"
           : "border-sky-700/25 bg-sky-100/80 text-sky-900";
 
-  const avatarAccentClass =
-    roleProfile === "ADMIN"
-      ? "bg-rust text-white"
-      : roleProfile === "SHOP_OPERATOR"
-        ? "bg-verified text-paper"
-        : theme === "dark"
-          ? "bg-sky-500 text-slate-950"
-          : "bg-sky-700 text-white";
-
   const syncTimeLabel = lastSyncedAt
     ? lastSyncedAt.toLocaleTimeString(locale === "en" ? "en-US" : "vi-VN", {
         hour: "2-digit",
@@ -356,15 +350,18 @@ export function AdminShell({
         </div>
       </div>
 
-      {/* Role Identity Card */}
+      {/* Role Identity Card with 3D Studio Role Medallion */}
       <div className="border-b border-ink/10 px-4 py-3.5">
         <div className="rounded-xl border border-ink/12 bg-paper/75 p-3 shadow-2xs">
           <div className="flex items-center gap-2.5">
-            <div
-              aria-hidden="true"
-              className={`grid size-10 shrink-0 place-items-center rounded-xl font-mono text-xs font-bold shadow-xs ${avatarAccentClass}`}
-            >
-              {getInitials(user.display_name)}
+            <div className="relative size-11 shrink-0 overflow-hidden rounded-xl border border-ink/15 bg-[#121622] shadow-xs">
+              <Image
+                src={roleSpec.thumb}
+                alt={roleSpec.thumbAlt}
+                fill
+                sizes="44px"
+                className="object-cover"
+              />
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-ink">
@@ -610,7 +607,7 @@ export function AdminShell({
 }
 
 /* ========================================================================== */
-/* Executive Staff Sign-In Gate (Unauthenticated State)                       */
+/* Executive Staff Sign-In Gate (Editorial Studio Split Showcase)             */
 /* ========================================================================== */
 
 const DEMO_STAFF_ACCOUNTS: Array<{
@@ -619,7 +616,8 @@ const DEMO_STAFF_ACCOUNTS: Array<{
   scope: string;
   email: string;
   password: string;
-  Icon: typeof Crown;
+  thumb: string;
+  thumbAlt: string;
 }> = [
   {
     role: "ADMIN",
@@ -627,7 +625,8 @@ const DEMO_STAFF_ACCOUNTS: Array<{
     scope: "Toàn quyền 6 phân khu & Kiểm toán",
     email: "admin@hype2hand.test",
     password: "Admin@12345",
-    Icon: Crown,
+    thumb: OPS_VISUALS.adminCommand,
+    thumbAlt: "Minh họa 3D trung tâm điều hành Admin",
   },
   {
     role: "SHOP_OPERATOR",
@@ -635,7 +634,8 @@ const DEMO_STAFF_ACCOUNTS: Array<{
     scope: "Đơn hàng, Vận đơn & Tồn kho SKU",
     email: "operator@hype2hand.test",
     password: "Operator@12345",
-    Icon: PackageCheck,
+    thumb: OPS_VISUALS.warehouseDispatch,
+    thumbAlt: "Minh họa 3D kho Blindbox và vận đơn",
   },
   {
     role: "MODERATOR",
@@ -643,7 +643,8 @@ const DEMO_STAFF_ACCOUNTS: Array<{
     scope: "Duyệt tin C2C, Đấu giá & Tạp chí",
     email: "moderator@hype2hand.test",
     password: "Moderator@12345",
-    Icon: ClipboardCheck,
+    thumb: OPS_VISUALS.moderationAtelier,
+    thumbAlt: "Minh họa 3D xưởng kiểm định 12 bước",
   },
 ];
 
@@ -652,7 +653,6 @@ export function AdminLoginGate({
 }: {
   onSignedIn: () => Promise<void>;
 }) {
-  const { theme } = useTheme();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -698,9 +698,9 @@ export function AdminLoginGate({
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-5xl flex-col justify-center px-4 py-8 sm:px-6 lg:px-8">
+    <main className="mx-auto flex min-h-dvh max-w-6xl flex-col justify-center px-4 py-6 sm:px-6 lg:px-8">
       {/* Top Utility Bar */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/"
           className="h2h-btn inline-flex min-h-10 items-center gap-2 rounded-xl border border-ink/15 bg-surface/80 px-3.5 text-sm font-medium text-ink backdrop-blur-md hover:border-rust/45 hover:text-rust"
@@ -711,30 +711,137 @@ export function AdminLoginGate({
         <ThemeAndLocaleControls />
       </div>
 
-      {/* Main Executive Frosted Glass Card */}
-      <div className="h2h-glass-surface overflow-hidden rounded-3xl border border-ink/12 shadow-[0_24px_60px_-24px_rgba(32,36,52,0.28)]">
-        <div className="grid lg:grid-cols-[1.08fr_0.92fr]">
-          {/* Left Panel: Brand + Login Form */}
-          <div className="p-6 sm:p-8 lg:p-10">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <BrandLockup />
-              <span
-                data-no-translate="true"
-                className="inline-flex items-center gap-1.5 rounded-full border border-rust/25 bg-rust/12 px-3 py-1 font-mono text-[11px] font-bold tracking-[0.14em] text-rust"
-              >
-                <Lock size={12} aria-hidden="true" />
-                OPS CENTER
-              </span>
+      {/* Editorial Studio Split Showcase */}
+      <div className="overflow-hidden rounded-3xl border border-ink/15 bg-surface/88 shadow-[0_28px_70px_-24px_rgba(20,24,36,0.34)] backdrop-blur-xl">
+        <div className="grid lg:grid-cols-[1.12fr_0.88fr]">
+          {/* Left Panel: Obsidian Architectural 3D Studio Showcase + 3 Role Cards */}
+          <div className="h2h-obsidian flex flex-col justify-between bg-[#151824] p-6 text-paper sm:p-8">
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <BrandLockup inverted />
+                <span
+                  data-no-translate="true"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-paper/20 bg-paper/10 px-3 py-1 font-mono text-[11px] font-bold tracking-[0.14em] text-live"
+                >
+                  <Lock size={12} aria-hidden="true" />
+                  OPS CENTER
+                </span>
+              </div>
+
+              {/* Architectural 16:9 Studio Diorama Frame */}
+              <div className="relative mt-5 aspect-[16/9] w-full overflow-hidden rounded-2xl border border-white/12 bg-[#0F121C] shadow-lg">
+                <Image
+                  src={OPS_VISUALS.loginStudio}
+                  alt="Mô hình kiến trúc 3D Trung tâm Vận hành Hype2Hand"
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 560px"
+                  className="object-cover"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#11141F]/90 via-[#11141F]/35 to-transparent"
+                />
+                <div className="absolute right-3 bottom-2.5 left-3 flex flex-wrap items-center justify-between gap-2">
+                  <span className="rounded-full border border-white/15 bg-black/55 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-white/90 backdrop-blur-md">
+                    H²H STUDIO ARCHIVE
+                  </span>
+                  <span className="rounded-full border border-emerald-400/35 bg-emerald-500/20 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-200 backdrop-blur-md">
+                    RBAC · 3 VAI TRÒ
+                  </span>
+                </div>
+              </div>
             </div>
 
-            <h1 className="mt-6 font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+            {/* 3 One-Click Role Demo Quick-Fill Cards with Miniature 3D Art */}
+            <div className="mt-5">
+              <div className="flex items-baseline justify-between gap-2">
+                <p className="font-mono text-[11px] font-bold tracking-[0.14em] text-live uppercase">
+                  Truy cập nhanh 3 vai trò RBAC
+                </p>
+                <span className="text-[11px] text-paper/65">
+                  Điền nhanh tài khoản đánh giá
+                </span>
+              </div>
+
+              <div className="mt-3 space-y-2.5">
+                {DEMO_STAFF_ACCOUNTS.map((acct) => {
+                  const isSelected = selectedDemo === acct.role;
+                  const chipCls =
+                    acct.role === "ADMIN"
+                      ? "border-amber-400/35 bg-amber-500/18 text-amber-200"
+                      : acct.role === "SHOP_OPERATOR"
+                        ? "border-emerald-400/35 bg-emerald-500/18 text-emerald-200"
+                        : "border-sky-400/35 bg-sky-500/18 text-sky-200";
+
+                  return (
+                    <button
+                      key={acct.role}
+                      type="button"
+                      onClick={() => handleQuickFill(acct)}
+                      className={`h2h-btn flex w-full items-center gap-3 rounded-2xl border p-2.5 text-left transition-all ${
+                        isSelected
+                          ? "border-live bg-paper/15 shadow-sm ring-2 ring-live/30"
+                          : "border-paper/15 bg-paper/8 hover:border-paper/30 hover:bg-paper/12"
+                      }`}
+                    >
+                      <div className="relative size-11 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-[#0E111B]">
+                        <Image
+                          src={acct.thumb}
+                          alt={acct.thumbAlt}
+                          fill
+                          sizes="44px"
+                          className="object-cover"
+                        />
+                      </div>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center justify-between gap-1.5">
+                          <span className="text-sm font-semibold text-white">
+                            {acct.title}
+                          </span>
+                          <span
+                            data-no-translate="true"
+                            className={`rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold ${chipCls}`}
+                          >
+                            {acct.role}
+                          </span>
+                        </span>
+                        <span className="mt-0.5 block truncate font-mono text-[11px] text-white/70">
+                          {acct.email}
+                        </span>
+                        <span className="mt-0.5 block truncate text-[11px] text-white/55">
+                          {acct.scope}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Right Panel: Calm Frosted Staff Sign-In Form */}
+          <div className="flex flex-col justify-center p-6 sm:p-8 lg:p-10">
+            <p className="font-mono text-[11px] font-bold tracking-[0.14em] text-rust uppercase">
+              Xác thực phân quyền nội bộ
+            </p>
+            <h1 className="mt-2 font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
               Cổng Điều hành Vận hành Hype2Hand
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-muted">
-              Đăng nhập bằng tài khoản phân quyền RBAC để quản trị đơn hàng 3 kênh, tồn kho Blindbox, kiểm duyệt tin đăng 12 bước và nhật ký kiểm toán.
+              Đăng nhập bằng tài khoản nhân sự được cấp quyền để điều phối đơn hàng 3 kênh, kiểm soát tồn kho Blindbox, thẩm định 12 bước và tra cứu nhật ký kiểm toán.
             </p>
 
-            <form className="mt-6 space-y-4" noValidate onSubmit={handleSubmit}>
+            {selectedDemo && (
+              <p
+                role="status"
+                className="mt-5 rounded-xl border border-verified/30 bg-verified-soft px-3.5 py-2.5 text-xs font-medium text-verified-ink"
+              >
+                Đã điền sẵn thông tin vai trò {selectedDemo}. Nhấn Đăng nhập cổng vận hành để truy cập.
+              </p>
+            )}
+
+            <form className="mt-5 space-y-4" noValidate onSubmit={handleSubmit}>
               {error && (
                 <div
                   role="alert"
@@ -809,81 +916,12 @@ export function AdminLoginGate({
                 <span>{busy ? "Đang xác thực quyền…" : "Đăng nhập cổng vận hành"}</span>
               </button>
             </form>
-          </div>
 
-          {/* Right Panel: 3 One-Click Role Demo Quick-Fill Cards */}
-          <div className="border-t border-ink/10 bg-sand/65 p-6 sm:p-8 lg:border-t-0 lg:border-l lg:p-10">
-            <p className="font-mono text-[11px] font-bold tracking-[0.14em] text-rust uppercase">
-              Truy cập nhanh 3 vai trò RBAC
-            </p>
-            <h2 className="mt-1.5 font-display text-lg font-semibold text-ink">
-              Điền nhanh tài khoản đánh giá
-            </h2>
-            <p className="mt-1 text-xs leading-relaxed text-muted">
-              Chọn một vai trò bên dưới để tự động điền thông tin đăng nhập và trải nghiệm giao diện vận hành phân tách quyền hạn thực tế.
-            </p>
-
-            <div className="mt-5 space-y-3">
-              {DEMO_STAFF_ACCOUNTS.map((acct) => {
-                const Icon = acct.Icon;
-                const isSelected = selectedDemo === acct.role;
-                const badgeCls =
-                  acct.role === "ADMIN"
-                    ? "bg-rust/15 text-rust"
-                    : acct.role === "SHOP_OPERATOR"
-                      ? "bg-verified-soft text-verified-ink"
-                      : theme === "dark"
-                        ? "bg-sky-500/20 text-sky-200"
-                        : "bg-sky-100 text-sky-900";
-
-                return (
-                  <button
-                    key={acct.role}
-                    type="button"
-                    onClick={() => handleQuickFill(acct)}
-                    className={`h2h-btn flex w-full items-start gap-3 rounded-2xl border p-3.5 text-left transition-all ${
-                      isSelected
-                        ? "border-rust bg-surface shadow-sm ring-2 ring-rust/20"
-                        : "border-ink/12 bg-surface/85 hover:border-rust/45 hover:bg-surface"
-                    }`}
-                  >
-                    <span
-                      className={`mt-0.5 grid size-10 shrink-0 place-items-center rounded-xl ${badgeCls}`}
-                    >
-                      <Icon size={18} aria-hidden="true" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-center justify-between gap-1.5">
-                        <span className="text-sm font-semibold text-ink">
-                          {acct.title}
-                        </span>
-                        <span
-                          data-no-translate="true"
-                          className={`rounded-md px-2 py-0.5 font-mono text-[10px] font-bold ${badgeCls}`}
-                        >
-                          {acct.role}
-                        </span>
-                      </span>
-                      <span className="mt-0.5 block truncate font-mono text-xs text-muted">
-                        {acct.email}
-                      </span>
-                      <span className="mt-1 block text-xs text-muted">
-                        {acct.scope}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {selectedDemo && (
-              <p
-                role="status"
-                className="mt-4 rounded-xl border border-verified/30 bg-verified-soft px-3.5 py-2.5 text-xs font-medium text-verified-ink"
-              >
-                Đã điền sẵn thông tin vai trò {selectedDemo}. Nhấn Đăng nhập cổng vận hành để truy cập.
+            <div className="mt-6 border-t border-ink/10 pt-4 text-xs text-muted">
+              <p>
+                Phiên làm việc được bảo vệ theo chuẩn phân quyền máy chủ RBAC và lưu vết kiểm toán bất biến.
               </p>
-            )}
+            </div>
           </div>
         </div>
       </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useMemo, useState } from "react";
 import {
   FileClock,
@@ -16,6 +17,7 @@ import {
   ROLE_LABELS,
   formatShortDateTime,
 } from "@/components/admin/adminLabels";
+import { OPS_VISUALS } from "@/components/admin/adminVisuals";
 import { GlassSelect, type GlassSelectOption } from "@/components/ui/GlassSelect";
 import { formatMoney } from "@/lib/format";
 import { useLocale } from "@/lib/i18n";
@@ -111,6 +113,65 @@ export function GovernancePanel({
 
   return (
     <div className="space-y-6">
+      {/* Obsidian RBAC & Immutable Audit Vault Showcase Banner */}
+      <section className="h2h-obsidian overflow-hidden rounded-3xl border border-ink/15 bg-[#161925] text-paper shadow-lg">
+        <div className="grid lg:grid-cols-[1.35fr_0.85fr]">
+          <div className="flex flex-col justify-between p-5 sm:p-7">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-500/20 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-amber-200">
+                  <KeyRound size={13} aria-hidden="true" />
+                  RBAC · ADMIN ONLY
+                </span>
+                <span className="rounded-full border border-paper/15 bg-paper/10 px-2.5 py-0.5 text-xs text-paper/90">
+                  Tuân thủ Luật 91/2025/QH15
+                </span>
+              </div>
+
+              <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight text-white">
+                Kho Phân quyền RBAC & Nhật ký Kiểm toán Bất biến
+              </h2>
+              <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-paper/75">
+                Cô lập chặt chẽ 3 vai trò nhân sự nội bộ ở tầng máy chủ, giám sát số dư ví Escrow và lưu vết chỉ ghi thêm mọi quyết định vận hành.
+              </p>
+            </div>
+
+            <div className="mt-4 flex flex-wrap gap-2">
+              <span className="rounded-xl border border-paper/15 bg-paper/10 px-3 py-1.5 font-mono text-xs text-paper/95 tabular-nums">
+                {roleCounts?.all ?? users.length} tài khoản · {staffTotal} nhân sự
+              </span>
+              <span className="rounded-xl border border-paper/15 bg-paper/10 px-3 py-1.5 font-mono text-xs text-paper/95 tabular-nums">
+                {auditTotal} bản ghi kiểm toán
+              </span>
+            </div>
+          </div>
+
+          <div className="relative min-h-[190px] overflow-hidden bg-[#0E111B] lg:min-h-[240px]">
+            <Image
+              src={OPS_VISUALS.governanceVault}
+              alt="Núm khóa titan RBAC cùng 3 vòng phân quyền và khối nhật ký kiểm toán bất biến"
+              fill
+              sizes="(max-width: 1024px) 100vw, 440px"
+              className="object-cover object-center"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 left-0 hidden w-24 bg-gradient-to-r from-[#161925] via-[#161925]/55 to-transparent lg:block"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-[#161925] to-transparent lg:hidden"
+            />
+            <span
+              data-no-translate="true"
+              className="absolute right-3.5 bottom-3.5 rounded-full border border-amber-400/35 bg-black/60 px-3 py-1 font-mono text-[11px] font-semibold tracking-wide text-amber-200 backdrop-blur-md"
+            >
+              RBAC Vault · 91/2025
+            </span>
+          </div>
+        </div>
+      </section>
+
       {/* Governance KPI Strip */}
       <section
         aria-label="Tổng hợp phân quyền và kiểm toán"
@@ -121,7 +182,7 @@ export function GovernancePanel({
           value={roleCounts?.all ?? usersResponse?.total ?? 0}
           detail={`${roleCounts?.MEMBER ?? 0} thành viên phổ thông`}
           tone="default"
-          icon={<UsersRound size={18} />}
+          icon={<UsersRound />}
         />
         <KpiStatCard
           label="Nhân sự RBAC nội bộ"
@@ -129,7 +190,7 @@ export function GovernancePanel({
           badgeText="3 nhóm quyền"
           detail={`${roleCounts?.ADMIN ?? 0} Admin · ${roleCounts?.SHOP_OPERATOR ?? 0} Kho · ${roleCounts?.MODERATOR ?? 0} Duyệt`}
           tone="rust"
-          icon={<KeyRound size={18} />}
+          icon={<KeyRound />}
         />
         <KpiStatCard
           label="Nhật ký kiểm toán bất biến"
@@ -137,7 +198,7 @@ export function GovernancePanel({
           badgeText="Chỉ ghi thêm"
           detail="Lưu đầy đủ tác nhân & lý do"
           tone="verified"
-          icon={<FileClock size={18} />}
+          icon={<FileClock />}
         />
         <KpiStatCard
           label="Tuân thủ Luật 91/2025/QH15"
@@ -145,7 +206,7 @@ export function GovernancePanel({
           badgeText="Cô lập API"
           detail="Chặn 403 chéo vai trò"
           tone="sky"
-          icon={<ShieldCheck size={18} />}
+          icon={<ShieldCheck />}
         />
       </section>
 
@@ -153,7 +214,7 @@ export function GovernancePanel({
       <div
         role="tablist"
         aria-label="Chế độ xem Quản trị nhân sự và kiểm toán"
-        className="flex flex-wrap gap-1.5 rounded-2xl border border-ink/12 bg-surface/85 p-3 shadow-2xs backdrop-blur-md"
+        className="flex flex-wrap gap-1.5 rounded-2xl border border-ink/12 bg-surface/88 p-3 shadow-2xs backdrop-blur-md"
       >
         {[
           { id: "all" as const, label: "Hiển thị đầy đủ" },
@@ -183,9 +244,9 @@ export function GovernancePanel({
         })}
       </div>
 
-      {/* SECTION 1: RBAC USER DIRECTORY */}
+      {/* SECTION 1: RBAC USER DIRECTORY (z-20) */}
       {(sectionView === "all" || sectionView === "users") && (
-        <section className="relative z-20 rounded-2xl border border-ink/12 bg-surface/85 shadow-2xs backdrop-blur-md">
+        <section className="relative z-20 rounded-2xl border border-ink/12 bg-surface/88 shadow-2xs backdrop-blur-md">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 p-4">
             <div>
               <h2 className="font-display text-base font-semibold text-ink">
@@ -305,9 +366,9 @@ export function GovernancePanel({
         </section>
       )}
 
-      {/* SECTION 2: IMMUTABLE AUDIT EVENTS TIMELINE */}
+      {/* SECTION 2: IMMUTABLE AUDIT EVENTS TIMELINE (z-10) */}
       {(sectionView === "all" || sectionView === "audit") && (
-        <section className="relative z-10 rounded-2xl border border-ink/12 bg-surface/85 p-5 shadow-2xs backdrop-blur-md">
+        <section className="relative z-10 rounded-2xl border border-ink/12 bg-surface/88 p-5 shadow-2xs backdrop-blur-md">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 pb-4">
             <div>
               <h2 className="font-display text-base font-semibold text-ink">

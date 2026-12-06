@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useMemo, useState } from "react";
 import {
   ChevronLeft,
@@ -21,8 +22,10 @@ import {
   formatShortDateTime,
   generateTrackingCode,
 } from "@/components/admin/adminLabels";
+import { OPS_VISUALS, resolveSkuThumb } from "@/components/admin/adminVisuals";
+import { SmartPhoto } from "@/components/BrandMark";
 import { GlassSelect, type GlassSelectOption } from "@/components/ui/GlassSelect";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, safeImage } from "@/lib/format";
 import { useLocale } from "@/lib/i18n";
 import type {
   AdminMarketplaceOrderItem,
@@ -32,6 +35,7 @@ import type {
 interface OrdersFulfillmentPanelProps {
   blindboxOrders: AdminShopOrderItem[];
   blindboxTotal: number;
+  skuImages?: Record<string, string>;
   marketplaceOrders: AdminMarketplaceOrderItem[];
   marketplaceTotal: number;
   marketplacePage: number;
@@ -65,6 +69,7 @@ const MARKETPLACE_STATUS_OPTIONS: GlassSelectOption<string>[] = [
 export function OrdersFulfillmentPanel({
   blindboxOrders,
   blindboxTotal,
+  skuImages,
   marketplaceOrders,
   marketplaceTotal,
   marketplacePage,
@@ -167,7 +172,7 @@ export function OrdersFulfillmentPanel({
   return (
     <div className="space-y-5">
       {/* Channel Sub-Tabs + Maintenance Action */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ink/12 bg-surface/85 p-3.5 shadow-2xs backdrop-blur-md">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ink/12 bg-surface/88 p-3.5 shadow-2xs backdrop-blur-md">
         <div
           role="tablist"
           aria-label="Kênh đơn hàng"
@@ -240,26 +245,53 @@ export function OrdersFulfillmentPanel({
       {/* =================================================================== */}
       {channelTab === "blindbox" && (
         <div className="space-y-5">
-          {/* Shipment Dispatch Workbench */}
-          <section className="relative z-20 rounded-2xl border border-ink/12 bg-surface/85 p-5 shadow-2xs backdrop-blur-md">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <h2 className="flex items-center gap-2 font-display text-base font-semibold text-ink">
-                  <Truck size={17} aria-hidden="true" className="text-rust" />
-                  <span>Bàn Tạo vận đơn Giao vận Blindbox</span>
+          {/* Dispatch Atelier Visual Strip + Shipment Dispatch Workbench (z-20) */}
+          <section className="relative z-20 rounded-2xl border border-ink/12 bg-surface/88 shadow-2xs backdrop-blur-md">
+            {/* Compact Architectural Visual Header */}
+            <div className="h2h-obsidian grid overflow-hidden rounded-t-2xl border-b border-ink/12 bg-[#161925] text-paper md:grid-cols-[1.2fr_0.8fr]">
+              <div className="flex flex-col justify-center p-4 sm:p-5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/20 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-200 tabular-nums">
+                    <Truck size={12} aria-hidden="true" />
+                    <span>{dispatchableOrders.length} đơn sẵn sàng</span>
+                  </span>
+                  <span className="rounded-full border border-paper/15 bg-paper/10 px-2.5 py-0.5 text-[11px] text-paper/85">
+                    Đóng gói không rác nhựa · SLA 24h
+                  </span>
+                </div>
+                <h2 className="mt-2 font-display text-lg font-semibold text-white">
+                  Bàn Tạo vận đơn Giao vận Blindbox
                 </h2>
-                <p className="mt-0.5 text-xs text-muted">
-                  Chọn đơn đã thanh toán hoặc COD đã xác nhận, gán hãng vận chuyển và sinh mã vận đơn tức thì.
+                <p className="mt-0.5 text-xs leading-relaxed text-paper/75">
+                  Chọn đơn đã thanh toán hoặc COD đã xác nhận, gán hãng vận chuyển và sinh mã vận đơn đối tác tức thì.
                 </p>
               </div>
-              <span className="rounded-full border border-rust/25 bg-rust/12 px-2.5 py-0.5 font-mono text-xs font-semibold text-rust tabular-nums">
-                {dispatchableOrders.length} đơn sẵn sàng
-              </span>
+
+              <div className="grid grid-cols-2 gap-0.5 bg-[#0E111B]">
+                <div className="relative min-h-[112px] overflow-hidden">
+                  <Image
+                    src={OPS_VISUALS.warehouseDispatch}
+                    alt="Hộp Blindbox niêm phong và máy quét vận đơn"
+                    fill
+                    sizes="(max-width: 768px) 50vw, 240px"
+                    className="object-cover"
+                  />
+                </div>
+                <div className="relative min-h-[112px] overflow-hidden">
+                  <Image
+                    src={OPS_VISUALS.packaging3d}
+                    alt="Bao bì carton tái chế không nhựa Hype2Hand"
+                    fill
+                    sizes="(max-width: 768px) 50vw, 240px"
+                    className="object-cover"
+                  />
+                </div>
+              </div>
             </div>
 
             <form
               onSubmit={handleDispatchSubmit}
-              className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-[1.4fr_1fr_1.1fr_auto]"
+              className="grid gap-3 p-4 sm:p-5 md:grid-cols-2 xl:grid-cols-[1.4fr_1fr_1.1fr_auto]"
             >
               <div>
                 <p className="mb-1.5 text-xs font-semibold text-muted">
@@ -330,7 +362,7 @@ export function OrdersFulfillmentPanel({
           </section>
 
           {/* Blindbox Filter & Table */}
-          <section className="relative z-10 rounded-2xl border border-ink/12 bg-surface/85 shadow-2xs backdrop-blur-md">
+          <section className="relative z-10 rounded-2xl border border-ink/12 bg-surface/88 shadow-2xs backdrop-blur-md">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 p-4">
               <div className="relative min-w-[220px] flex-1 max-w-md">
                 <Search
@@ -358,7 +390,7 @@ export function OrdersFulfillmentPanel({
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[780px] text-left text-sm">
+              <table className="w-full min-w-[820px] text-left text-sm">
                 <thead className="border-b border-ink/10 bg-sand/70 text-xs font-semibold text-muted uppercase">
                   <tr>
                     <th className="px-4 py-3">Mã đơn & Thời gian</th>
@@ -375,23 +407,41 @@ export function OrdersFulfillmentPanel({
                     const canDispatch = ["paid", "processing", "confirmed"].includes(
                       order.status
                     );
+                    const firstItem = order.items[0];
+                    const orderThumb = safeImage(
+                      (firstItem ? skuImages?.[firstItem.sku_id] : undefined) ??
+                        resolveSkuThumb(firstItem?.sku_code)
+                    );
+
                     return (
                       <tr
                         key={order.id}
                         className="transition-colors hover:bg-sand/45"
                       >
-                        <td className="px-4 py-3.5 align-top">
-                          <p className="font-mono text-sm font-semibold text-ink">
-                            {order.order_number}
-                          </p>
-                          <p className="mt-0.5 font-mono text-[11px] text-muted">
-                            {formatShortDateTime(
-                              order.placed_at ?? order.created_at,
-                              locale
-                            )}
-                          </p>
+                        <td className="px-4 py-3.5 align-middle">
+                          <div className="flex items-center gap-3">
+                            <div className="size-10 shrink-0 overflow-hidden rounded-lg border border-ink/12 bg-sand">
+                              <SmartPhoto
+                                src={orderThumb}
+                                alt={firstItem?.title ?? order.order_number}
+                                ratio="aspect-square"
+                                sizes="40px"
+                              />
+                            </div>
+                            <div>
+                              <p className="font-mono text-sm font-semibold text-ink">
+                                {order.order_number}
+                              </p>
+                              <p className="mt-0.5 font-mono text-[11px] text-muted">
+                                {formatShortDateTime(
+                                  order.placed_at ?? order.created_at,
+                                  locale
+                                )}
+                              </p>
+                            </div>
+                          </div>
                         </td>
-                        <td className="px-4 py-3.5 align-top">
+                        <td className="px-4 py-3.5 align-middle">
                           <p className="font-medium text-ink">{order.buyer_name}</p>
                           {order.buyer_email && (
                             <p className="mt-0.5 truncate font-mono text-[11px] text-muted max-w-[180px]">
@@ -399,7 +449,7 @@ export function OrdersFulfillmentPanel({
                             </p>
                           )}
                         </td>
-                        <td className="px-4 py-3.5 align-top">
+                        <td className="px-4 py-3.5 align-middle">
                           {order.items.length > 0 ? (
                             <div className="space-y-1">
                               {order.items.slice(0, 2).map((item, idx) => (
@@ -423,13 +473,13 @@ export function OrdersFulfillmentPanel({
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-3.5 align-top">
+                        <td className="px-4 py-3.5 align-middle">
                           <StatusPill
                             status={order.status}
                             label={ORDER_STATUS_LABELS[order.status] ?? order.status}
                           />
                         </td>
-                        <td className="px-4 py-3.5 align-top">
+                        <td className="px-4 py-3.5 align-middle">
                           <StatusPill
                             status={order.payment_status}
                             label={
@@ -438,7 +488,7 @@ export function OrdersFulfillmentPanel({
                             }
                           />
                         </td>
-                        <td className="px-4 py-3.5 align-top">
+                        <td className="px-4 py-3.5 align-middle">
                           {order.shipment ? (
                             <div className="inline-flex flex-col rounded-lg border border-verified/25 bg-verified-soft/75 px-2.5 py-1">
                               <span className="font-mono text-[11px] font-bold text-verified-ink">
@@ -464,7 +514,7 @@ export function OrdersFulfillmentPanel({
                             <span className="text-xs text-muted">—</span>
                           )}
                         </td>
-                        <td className="px-4 py-3.5 text-right align-top font-mono font-semibold text-ink tabular-nums">
+                        <td className="px-4 py-3.5 text-right align-middle font-mono font-semibold text-ink tabular-nums">
                           {formatMoney(order.total_minor)}
                         </td>
                       </tr>
@@ -486,7 +536,7 @@ export function OrdersFulfillmentPanel({
       {/* TAB 2: MARKETPLACE C2C ORDERS (300 ORDERS, SERVER-PAGINATED)        */}
       {/* =================================================================== */}
       {channelTab === "marketplace" && (
-        <section className="relative z-10 rounded-2xl border border-ink/12 bg-surface/85 shadow-2xs backdrop-blur-md">
+        <section className="relative z-10 rounded-2xl border border-ink/12 bg-surface/88 shadow-2xs backdrop-blur-md">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 p-4">
             <div className="relative min-w-[220px] flex-1 max-w-md">
               <Search

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useMemo, useState } from "react";
 import {
   BookOpen,
@@ -15,6 +16,7 @@ import {
 import { KpiStatCard, StatusPill } from "@/components/admin/AdminCharts";
 import { AUCTION_STATUS_LABELS, formatShortDateTime } from "@/components/admin/adminLabels";
 import type { StaffRoleProfile } from "@/components/admin/AdminShell";
+import { AUCTION_ROOM_FALLBACK_COVERS } from "@/components/admin/adminVisuals";
 import { SmartPhoto } from "@/components/BrandMark";
 import { GlassSelect, type GlassSelectOption } from "@/components/ui/GlassSelect";
 import { formatMoney, safeImage } from "@/lib/format";
@@ -81,7 +83,7 @@ export function AuctionOpsPanel({
   return (
     <div className="space-y-6">
       {/* Role Context Banner */}
-      <div className="rounded-2xl border border-ink/12 bg-surface/85 px-4 py-3.5 text-sm text-ink shadow-2xs backdrop-blur-md">
+      <div className="rounded-2xl border border-ink/12 bg-surface/88 px-4 py-3.5 text-sm text-ink shadow-2xs backdrop-blur-md">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs leading-relaxed text-muted sm:text-sm">
             {roleBannerText}
@@ -105,7 +107,7 @@ export function AuctionOpsPanel({
           badgeText={`${summary?.rooms_scheduled ?? 0} đã lên lịch`}
           detail="Phòng đang mở / Tổng phòng"
           tone="rust"
-          icon={<Radio size={18} />}
+          icon={<Radio />}
         />
         <KpiStatCard
           label="Lô hàng trên sàn"
@@ -113,7 +115,7 @@ export function AuctionOpsPanel({
           badgeText={`${summary?.lots_sold ?? 0} đã chốt`}
           detail="Định danh theo từng phiên"
           tone="sky"
-          icon={<Layers size={18} />}
+          icon={<Layers />}
         />
         <KpiStatCard
           label="Tổng lượt trả giá"
@@ -121,7 +123,7 @@ export function AuctionOpsPanel({
           badgeText={`${summary?.total_participants ?? 0} người tham gia`}
           detail="Ghi nhận chống gian lận"
           tone="verified"
-          icon={<Gavel size={18} />}
+          icon={<Gavel />}
         />
         <KpiStatCard
           label="Đơn & GMV Đấu giá"
@@ -129,11 +131,11 @@ export function AuctionOpsPanel({
           badgeText={`${summary?.auction_orders_count ?? 0} đơn chốt`}
           detail="Bảo vệ bằng Escrow 48h"
           tone="default"
-          icon={<Users size={18} />}
+          icon={<Users />}
         />
       </section>
 
-      {/* 5 Auction Rooms Grid */}
+      {/* 5 Auction Rooms Grid with Real Editorial Cover Banners */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-display text-lg font-semibold text-ink">
@@ -151,8 +153,19 @@ export function AuctionOpsPanel({
         </div>
 
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {rooms.map((room) => {
+          {rooms.map((room, idx) => {
             const selected = selectedRoomId === room.room_id;
+            const matchedLot = room.lots.find(
+              (l) => l.lot_id === room.active_lot?.lot_id
+            );
+            const coverSrc = safeImage(
+              matchedLot?.image_url ??
+                room.lots[0]?.image_url ??
+                AUCTION_ROOM_FALLBACK_COVERS[
+                  idx % AUCTION_ROOM_FALLBACK_COVERS.length
+                ]
+            );
+
             return (
               <button
                 key={room.room_id}
@@ -162,34 +175,52 @@ export function AuctionOpsPanel({
                     prev === room.room_id ? "all" : room.room_id
                   )
                 }
-                className={`h2h-card flex flex-col justify-between rounded-2xl border p-4 text-left backdrop-blur-md transition-all ${
+                className={`h2h-card group flex flex-col justify-between overflow-hidden rounded-2xl border text-left backdrop-blur-md transition-all ${
                   selected
                     ? "border-rust bg-surface shadow-sm ring-2 ring-rust/20"
-                    : "border-ink/12 bg-surface/85 hover:border-rust/45"
+                    : "border-ink/12 bg-surface/88 hover:border-rust/45"
                 }`}
               >
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <StatusPill
-                      status={room.status}
-                      label={AUCTION_STATUS_LABELS[room.status] ?? room.status}
+                <div className="w-full">
+                  {/* Editorial Cover Banner */}
+                  <div className="relative h-36 w-full overflow-hidden bg-[#141824]">
+                    <Image
+                      src={coverSrc}
+                      alt={room.title}
+                      fill
+                      sizes="(max-width: 768px) 100vw, 33vw"
+                      className="object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transform-none"
                     />
-                    <span className="font-mono text-xs text-muted tabular-nums">
-                      {formatShortDateTime(room.starts_at, locale)}
-                    </span>
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/75"
+                    />
+                    <div className="absolute top-2.5 right-2.5 left-2.5 flex items-center justify-between gap-2">
+                      <span className="inline-flex rounded-full bg-black/65 backdrop-blur-md">
+                        <StatusPill
+                          status={room.status}
+                          label={AUCTION_STATUS_LABELS[room.status] ?? room.status}
+                        />
+                      </span>
+                      <span className="rounded-full border border-white/20 bg-black/60 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-white backdrop-blur-md tabular-nums">
+                        {formatShortDateTime(room.starts_at, locale)}
+                      </span>
+                    </div>
                   </div>
 
-                  <h3 className="mt-2.5 font-display text-base font-semibold text-ink">
-                    {room.title}
-                  </h3>
-                  {room.description && (
-                    <p className="mt-1 line-clamp-2 text-xs text-muted">
-                      {room.description}
-                    </p>
-                  )}
+                  <div className="p-4 pb-0">
+                    <h3 className="font-display text-base font-semibold text-ink">
+                      {room.title}
+                    </h3>
+                    {room.description && (
+                      <p className="mt-1 line-clamp-2 text-xs text-muted">
+                        {room.description}
+                      </p>
+                    )}
+                  </div>
                 </div>
 
-                <div className="mt-4 space-y-2.5">
+                <div className="mt-4 w-full space-y-2.5 p-4 pt-0">
                   <div className="grid grid-cols-3 gap-2 rounded-xl border border-ink/10 bg-paper/75 p-2.5 text-center font-mono tabular-nums">
                     <div>
                       <p className="font-sans text-[11px] text-muted">Số lô</p>
@@ -228,8 +259,8 @@ export function AuctionOpsPanel({
         </div>
       </section>
 
-      {/* 20 Active Lots Table */}
-      <section className="relative z-20 rounded-2xl border border-ink/12 bg-surface/85 shadow-2xs backdrop-blur-md">
+      {/* 20 Active Lots Table (z-20 so room GlassSelect floats over Journal below) */}
+      <section className="relative z-20 rounded-2xl border border-ink/12 bg-surface/88 shadow-2xs backdrop-blur-md">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 p-4">
           <div>
             <h2 className="font-display text-base font-semibold text-ink">
@@ -347,10 +378,10 @@ export function AuctionOpsPanel({
         </div>
       </section>
 
-      {/* H²H Editorial Journal Health & Moderation Visibility (for MODERATOR & ADMIN) */}
+      {/* H²H Editorial Journal Health & Moderation Visibility (z-10) */}
       {(roleProfile === "MODERATOR" || roleProfile === "ADMIN") &&
         journalSummary.length > 0 && (
-          <section className="relative z-10 rounded-2xl border border-ink/12 bg-surface/85 p-5 shadow-2xs backdrop-blur-md">
+          <section className="relative z-10 rounded-2xl border border-ink/12 bg-surface/88 p-5 shadow-2xs backdrop-blur-md">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <BookOpen size={17} aria-hidden="true" className="text-rust" />
@@ -365,39 +396,37 @@ export function AuctionOpsPanel({
               </div>
             </div>
 
-            <div className="mt-4 grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">
+            <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {journalSummary.map((post) => (
                 <article
                   key={post.id}
-                  className="flex gap-3 rounded-xl border border-ink/10 bg-paper/75 p-3.5"
+                  className="overflow-hidden rounded-2xl border border-ink/10 bg-paper/75"
                 >
-                  <div className="w-20 shrink-0 overflow-hidden rounded-lg border border-ink/10">
-                    <SmartPhoto
-                      src={safeImage(post.image_url)}
-                      alt={post.title}
-                      ratio="aspect-square"
-                      sizes="80px"
-                    />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="line-clamp-2 text-sm font-semibold text-ink">
+                  <SmartPhoto
+                    src={safeImage(post.image_url)}
+                    alt={post.title}
+                    ratio="aspect-[16/10]"
+                    sizes="(max-width: 768px) 100vw, 33vw"
+                  />
+                  <div className="p-3.5">
+                    <h3 className="line-clamp-2 font-display text-sm font-semibold text-ink">
                       {post.title}
                     </h3>
-                    <p className="mt-1 font-mono text-[11px] text-muted">
-                      {formatShortDateTime(post.published_at, locale)}
-                    </p>
-                    <div className="mt-2 flex flex-wrap items-center gap-3 font-mono text-xs text-muted tabular-nums">
-                      <span className="inline-flex items-center gap-1">
-                        <Eye size={12} aria-hidden="true" />
-                        {post.view_count}
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-rust">
-                        <Heart size={12} aria-hidden="true" />
-                        {post.like_count}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <MessageSquare size={12} aria-hidden="true" />
-                        {post.comment_count}
+                    <div className="mt-2 flex items-center justify-between font-mono text-xs text-muted tabular-nums">
+                      <span>{formatShortDateTime(post.published_at, locale)}</span>
+                      <span className="inline-flex items-center gap-2.5">
+                        <span className="inline-flex items-center gap-1">
+                          <Eye size={12} aria-hidden="true" />
+                          {post.view_count}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-rust">
+                          <Heart size={12} aria-hidden="true" />
+                          {post.like_count}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <MessageSquare size={12} aria-hidden="true" />
+                          {post.comment_count}
+                        </span>
                       </span>
                     </div>
                   </div>

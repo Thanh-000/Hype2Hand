@@ -1693,6 +1693,102 @@ const EXACT_MAP: Record<string, string> = {
   "Chưa có bản ghi kiểm toán nào khớp bộ lọc.":
     "No audit entries match the selected filter.",
 
+  // Wave 2 Luxury-Editorial Studio Overhaul (Bespoke 3D Visuals, Alts, Captions & Strips)
+  "RBAC · 3 VAI TRÒ": "RBAC · 3 ROLES",
+  "Xác thực phân quyền nội bộ": "Internal RBAC Authentication",
+  "Đăng nhập bằng tài khoản nhân sự được cấp quyền để điều phối đơn hàng 3 kênh, kiểm soát tồn kho Blindbox, thẩm định 12 bước và tra cứu nhật ký kiểm toán.":
+    "Sign in with an authorized staff account to coordinate 3-channel orders, manage Blindbox inventory, run 12-step inspections, and audit governance logs.",
+  "Phiên làm việc được bảo vệ theo chuẩn phân quyền máy chủ RBAC và lưu vết kiểm toán bất biến.":
+    "Sessions are enforced by server-side RBAC isolation and immutable audit logging.",
+  "Mô hình kiến trúc 3D Trung tâm Vận hành Hype2Hand":
+    "3D architectural diorama of Hype2Hand Operations HQ",
+  "Biểu tượng 3D khối lăng trụ điều hành trung tâm Hype2Hand":
+    "3D Hype2Hand executive prism emblem",
+  "Biểu tượng 3D hộp Blindbox niêm phong và máy quét kho vận":
+    "3D sealed Blindbox crate and warehouse scanner emblem",
+  "Biểu tượng 3D kính lúp quang học UV xưởng kiểm định 12 bước":
+    "3D brass UV optical loupe 12-step inspection emblem",
+  "Minh họa 3D trung tâm điều hành Admin": "3D Admin executive command artwork",
+  "Minh họa 3D kho Blindbox và vận đơn": "3D Blindbox warehouse and dispatch artwork",
+  "Minh họa 3D xưởng kiểm định 12 bước": "3D 12-step verification atelier artwork",
+
+  "Đơn giá Trung bình 10 Danh mục Sàn đồ cũ":
+    "Average Price Across 10 Marketplace Categories",
+  "Xếp hạng theo đơn giá trung bình kèm ảnh danh mục và số lượng sản phẩm mở bán":
+    "Ranked by average price with editorial category photography and active item counts",
+  "Xếp hạng theo đơn giá trung bình kèm ảnh danh mục và số lượng mở bán":
+    "Ranked by average price with category photography and active counts",
+  "Đơn giá 10 danh mục Sàn đồ cũ": "10-Category Marketplace Avg Pricing",
+  "Đơn giá & Tồn hàng 10 danh mục Sàn đồ cũ":
+    "10-Category Marketplace Pricing & Inventory",
+
+  "Theo dõi đồng bộ GMV 3 kênh, năng lực kho Blindbox, hàng đợi kiểm định 12 bước và nhật ký kiểm toán RBAC theo thời gian thực.":
+    "Real-time visibility across 3-channel GMV, Blindbox stock capacity, 12-step inspection queue, and RBAC audit trails.",
+  "Điều hướng trực quan 3 trung tâm tác nghiệp":
+    "Visual navigation to 3 operational command hubs",
+  "Điều phối Vận đơn & Đóng gói": "Fulfillment & Packing Dispatch",
+  "Xử lý đơn Blindbox B2C & Sàn đồ cũ C2C":
+    "Process B2C Blindbox & C2C Marketplace orders",
+  "Hộp đóng gói carton không rác nhựa Hype2Hand":
+    "Hype2Hand zero-plastic recycled kraft packaging",
+  "Xưởng Kiểm định C2C 12 bước": "12-Step C2C Inspection Atelier",
+  "Thẩm định tem nhãn, đường may và phân hạng Cond":
+    "Inspect tags, stitching, and certified Cond grades",
+  "Bàn kiểm định quang học UV 12 bước Hype2Hand":
+    "Hype2Hand 12-step UV optical inspection bench",
+  "Kho Phân quyền & Nhật ký RBAC": "RBAC Vault & Audit Ledger",
+  "Kiểm soát 3 nhóm quyền và nhật ký bất biến":
+    "Govern 3 role tiers and immutable audit history",
+  "Khối khóa titan RBAC và chuỗi kiểm toán bất biến":
+    "Titanium RBAC vault dial and immutable audit blocks",
+  "Khối lăng trụ 3D điều hành đa kênh Hype2Hand":
+    "Hype2Hand 3D multi-channel command prism",
+  "Bộ hộp Blindbox carton niêm phong terracotta và máy quét mã vạch kho Hype2Hand":
+    "Terracotta-sealed kraft Blindbox crates and Hype2Hand warehouse barcode scanner",
+  "Kính lúp quang học UV đồng thau kiểm định vải denim và máy ảnh cổ điển Hype2Hand":
+    "Brushed-brass UV optical loupe inspecting selvedge denim and vintage 35mm camera",
+
+  "Quy chuẩn đóng gói không rác nhựa H²H · SLA 24h":
+    "H²H Zero-Plastic Eco-Packaging Standard · 24h SLA",
+  "Tài liệu đối chiếu nhanh tại bàn đóng gói trước khi bàn giao vận đơn đối tác":
+    "Quick bench reference before handing sealed shipments over to partner carriers",
+  "Chuẩn hộp carton tái chế và khuôn bế niêm phong dành cho mọi mã SKU Blindbox xuất kho":
+    "Recycled FSC kraft carton and tamper-seal dieline standard for all Blindbox SKU dispatches",
+  "Carton tái chế FSC": "FSC Recycled Kraft",
+  "Tem niêm phong QR": "QR Tamper Seal",
+  "Giấy tổ ong 0% nilon": "0% Plastic Honeycomb",
+  "FSC · 0% Nhựa": "FSC · 0% Plastic",
+  "0% Nhựa": "0% Plastic",
+  "Mẫu hộp Blindbox carton 3D niêm phong Hype2Hand":
+    "3D sealed Hype2Hand kraft Blindbox carton specimen",
+  "Hộp thành phẩm & Tem niêm phong bảo chứng":
+    "Finished Carton & Tamper-Evident Guarantee Seal",
+  "Bản vẽ khuôn bế hộp đóng gói tiêu chuẩn Hype2Hand":
+    "Hype2Hand standard shipping box dieline blueprint",
+  "Khuôn bế gấp nắp không dùng băng keo nhựa":
+    "Interlocking Flap Dieline · Zero Plastic Tape",
+
+  "Ảnh thực tế và phân hạng Cond khai báo cần kiểm tra trước khi mở bán":
+    "Real seller photos and declared Cond grades awaiting pre-listing verification",
+  "Mở bàn kiểm duyệt": "Open Moderation Desk",
+
+  "Đóng gói không rác nhựa · SLA 24h": "Zero-Plastic Eco-Pack · 24h SLA",
+  "Chọn đơn đã thanh toán hoặc COD đã xác nhận, gán hãng vận chuyển và sinh mã vận đơn đối tác tức thì.":
+    "Select a paid or confirmed COD order, assign a carrier, and generate a partner tracking code instantly.",
+  "Hộp Blindbox niêm phong và máy quét vận đơn":
+    "Sealed Blindbox crates and shipping scanner",
+  "Bao bì carton tái chế không nhựa Hype2Hand":
+    "Hype2Hand plastic-free recycled kraft packaging",
+  "Kính lúp quang học UV kiểm định vải denim và máy ảnh cổ điển":
+    "UV optical loupe inspecting denim weave and vintage film camera",
+
+  "Kho Phân quyền RBAC & Nhật ký Kiểm toán Bất biến":
+    "RBAC Permissions Vault & Immutable Audit Ledger",
+  "Cô lập chặt chẽ 3 vai trò nhân sự nội bộ ở tầng máy chủ, giám sát số dư ví Escrow và lưu vết chỉ ghi thêm mọi quyết định vận hành.":
+    "Strict server-side isolation across 3 internal staff roles, Escrow wallet oversight, and append-only operational audit trails.",
+  "Núm khóa titan RBAC cùng 3 vòng phân quyền và khối nhật ký kiểm toán bất biến":
+    "Titanium RBAC vault dial with 3 interlocking role rings and immutable audit blocks",
+
   // Backend Constants & Seeded Operations Demo Data (Listings, Reviews & Audit Events)
   "Khách hàng H²H": "H²H Customer",
   "Hệ thống H²H": "H²H System",
@@ -2313,6 +2409,18 @@ const EXACT_MAP: Record<string, string> = {
     ". Click Sign In to Operations Portal to continue.",
   ") hiện chỉ có vai trò người dùng phổ thông và chưa được cấp quyền ADMIN, SHOP_OPERATOR hoặc MODERATOR.":
     ") currently holds a standard member role and has not been granted ADMIN, SHOP_OPERATOR, or MODERATOR permissions.",
+  "SP": "items",
+  "SP mở bán": "active items",
+  "đơn ·": "orders ·",
+  "tài khoản ·": "accounts ·",
+  "nhân sự": "staff",
+  "bản ghi kiểm toán": "audit entries",
+  "Sẵn sàng giao:": "Ready to ship:",
+  "Tồn khả dụng:": "Available stock:",
+  "Cond TB:": "Avg Cond:",
+  "Đánh giá:": "Rating:",
+  "Hồ sơ C2C chờ thẩm định ưu tiên (": "Priority C2C Review Queue (",
+  "tin)": "listings)",
 };
 
 // Pre-computed lowercase index for instant case-insensitive & ALL-CAPS lookups
@@ -2692,12 +2800,33 @@ const REGEX_RULES: Array<[RegExp, (...args: string[]) => string]> = [
     (_m, title, size) => `${translateViToEn(title)} (${size})`,
   ],
   [
+    /^(.+?):\s*([0-9.,]+₫)\s*·\s*(\d+)\s+(items|sản phẩm)$/i,
+    (_m, cat, price, n) => `${translateViToEn(cat)}: ${price} · ${n} items`,
+  ],
+  [
     /^(.+?):\s*(\d+)\s+(items|sản phẩm)$/i,
     (_m, label, n) => `${translateViToEn(label)}: ${n} items`,
   ],
   [
     /^(.+?):\s*(\d+)\s+(available|khả dụng)$/i,
     (_m, label, n) => `${translateViToEn(label)}: ${n} available`,
+  ],
+  [/^(\d+)\s+tin chờ duyệt$/i, (_m, n) => `${n} pending review`],
+  [/^(\d+)\s+bản ghi kiểm toán$/i, (_m, n) => `${n} audit entries`],
+  [/^(\d+)\s+bản ghi$/i, (_m, n) => `${n} entries`],
+  [/^(\d+)\s+SP$/i, (_m, n) => `${n} items`],
+  [/^(\d+)\s+hộp$/i, (_m, n) => `${n} ${n === "1" ? "box" : "boxes"}`],
+  [
+    /^(\d+)\s+đơn\s*·\s*(\d+)\s+SP mở bán$/i,
+    (_m, a, b) => `${a} orders · ${b} active items`,
+  ],
+  [
+    /^(\d+)\s+tài khoản\s*·\s*(\d+)\s+nhân sự$/i,
+    (_m, a, b) => `${a} accounts · ${b} staff`,
+  ],
+  [
+    /^Hồ sơ C2C chờ thẩm định ưu tiên\s*\((\d+)\s+tin\)$/i,
+    (_m, n) => `Priority C2C Review Queue (${n} listings)`,
   ],
   [
     /^(.+?):\s*(\d+)$/i,
@@ -2755,6 +2884,10 @@ export function translateViToEn(raw: string): string {
 
   // Fast exit for pure ASCII strings without Vietnamese diacritics (numbers, codes, English)
   if (!VI_DIACRITIC_RE.test(trimmed)) {
+    const spMatch = trimmed.match(/^(\d+)\s+SP$/);
+    if (spMatch) {
+      return `${lead}${spMatch[1]} items${trail}`;
+    }
     return raw;
   }
 

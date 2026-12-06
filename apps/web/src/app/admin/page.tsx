@@ -441,6 +441,24 @@ export default function AdminPage() {
     };
   }, [overview]);
 
+  const skuImages = useMemo<Record<string, string>>(() => {
+    const map: Record<string, string> = {};
+    for (const sku of inventory?.items ?? []) {
+      if (sku.image_url) {
+        map[sku.sku_id] = sku.image_url;
+      }
+    }
+    return map;
+  }, [inventory]);
+
+  const pendingListingsPreview = useMemo(
+    () =>
+      (listingsData?.items ?? []).filter(
+        (item) => item.moderation_status === "pending_review"
+      ),
+    [listingsData]
+  );
+
   // 1. Hydrating auth state
   if (!ready) {
     return (
@@ -536,6 +554,8 @@ export default function AdminPage() {
           roleProfile={roleProfile}
           overview={overview}
           loading={loading}
+          skuImages={skuImages}
+          pendingListings={pendingListingsPreview}
           onNavigate={setActiveWorkspace}
         />
       )}
@@ -544,6 +564,7 @@ export default function AdminPage() {
         <OrdersFulfillmentPanel
           blindboxOrders={shopOrders?.items ?? []}
           blindboxTotal={shopOrders?.total ?? 0}
+          skuImages={skuImages}
           marketplaceOrders={marketplaceOrders?.items ?? []}
           marketplaceTotal={marketplaceOrders?.total ?? 0}
           marketplacePage={mpPage}

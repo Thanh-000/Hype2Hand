@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import {
   AlertTriangle,
@@ -18,6 +19,7 @@ import {
   QUICK_MODERATION_REASONS,
   formatShortDateTime,
 } from "@/components/admin/adminLabels";
+import { OPS_VISUALS } from "@/components/admin/adminVisuals";
 import { SmartPhoto } from "@/components/BrandMark";
 import { formatMoney, safeImage } from "@/lib/format";
 import { useLocale } from "@/lib/i18n";
@@ -95,38 +97,63 @@ export function ModerationPanel({
 
   return (
     <div className="space-y-5">
-      {/* 12-Step Verification Checklist Strip */}
-      <section className="rounded-2xl border border-verified/25 bg-verified-soft/65 p-4 backdrop-blur-md">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-verified-ink">
-            <ShieldCheck size={17} aria-hidden="true" />
-            <h2 className="font-display text-sm font-semibold">
-              Quy chuẩn Kiểm định C2C 12 bước Hype2Hand
-            </h2>
-          </div>
-          <span className="font-mono text-[11px] font-semibold text-verified-ink">
-            Mọi quyết định tự động lưu AuditEvent
-          </span>
-        </div>
-        <div className="mt-2.5 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-          {VERIFICATION_STEPS.map((step) => (
+      {/* Editorial Inspection Atelier Header (3D UV Loupe + 12-Step Stages) */}
+      <section className="h2h-obsidian overflow-hidden rounded-3xl border border-ink/15 bg-[#161925] text-paper shadow-md">
+        <div className="grid lg:grid-cols-[260px_1fr]">
+          <div className="relative min-h-[168px] overflow-hidden bg-[#0E111B]">
+            <Image
+              src={OPS_VISUALS.moderationAtelier}
+              alt="Kính lúp quang học UV kiểm định vải denim và máy ảnh cổ điển"
+              fill
+              sizes="(max-width: 1024px) 100vw, 260px"
+              className="object-cover object-center"
+            />
             <div
-              key={step}
-              className="flex items-center gap-2 rounded-xl border border-verified/20 bg-surface/85 px-3 py-2 text-xs font-medium text-ink"
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-0 hidden w-16 bg-gradient-to-l from-[#161925] to-transparent lg:block"
+            />
+            <span
+              data-no-translate="true"
+              className="absolute bottom-3 left-3 rounded-full border border-sky-400/35 bg-black/60 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-sky-200 backdrop-blur-md"
             >
-              <ClipboardCheck
-                size={14}
-                aria-hidden="true"
-                className="shrink-0 text-verified"
-              />
-              <span>{step}</span>
+              12-Step UV Lab
+            </span>
+          </div>
+
+          <div className="p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-emerald-200">
+                <ShieldCheck size={17} aria-hidden="true" />
+                <h2 className="font-display text-base font-semibold text-white">
+                  Quy chuẩn Kiểm định C2C 12 bước Hype2Hand
+                </h2>
+              </div>
+              <span className="rounded-full border border-paper/15 bg-paper/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-paper/90">
+                Mọi quyết định tự động lưu AuditEvent
+              </span>
             </div>
-          ))}
+
+            <div className="mt-3.5 grid gap-2 sm:grid-cols-2">
+              {VERIFICATION_STEPS.map((step) => (
+                <div
+                  key={step}
+                  className="flex items-center gap-2 rounded-xl border border-paper/15 bg-paper/10 px-3 py-2 text-xs font-medium text-paper/95"
+                >
+                  <ClipboardCheck
+                    size={14}
+                    aria-hidden="true"
+                    className="shrink-0 text-emerald-300"
+                  />
+                  <span>{step}</span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
       {/* Filter Bar + Search */}
-      <section className="rounded-2xl border border-ink/12 bg-surface/85 p-4 shadow-2xs backdrop-blur-md">
+      <section className="rounded-2xl border border-ink/12 bg-surface/88 p-4 shadow-2xs backdrop-blur-md">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div
             role="tablist"
@@ -243,7 +270,7 @@ export function ModerationPanel({
 
       {/* Listing Inspection Cards */}
       {listings.length === 0 ? (
-        <div className="rounded-2xl border border-ink/12 bg-surface/85 p-8 text-center backdrop-blur-md">
+        <div className="rounded-2xl border border-ink/12 bg-surface/88 p-8 text-center backdrop-blur-md">
           <CheckCircle2
             size={28}
             aria-hidden="true"

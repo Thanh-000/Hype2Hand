@@ -1,13 +1,15 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { AlertTriangle, CheckCircle2, Clock, PackageX } from "lucide-react";
-import { formatMoney } from "@/lib/format";
+import { resolveCategoryImage, resolveSkuThumb } from "@/components/admin/adminVisuals";
+import { SmartPhoto } from "@/components/BrandMark";
+import { formatMoney, safeImage } from "@/lib/format";
 import { useLocale } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 
 /* ========================================================================== */
-/* Shared KPI Stat Card & Accessible Status Pill                              */
+/* Editorial Ledger KPI Tile & Accessible Status Pill                         */
 /* ========================================================================== */
 
 export type KpiTone = "default" | "rust" | "verified" | "warning" | "danger" | "sky";
@@ -34,17 +36,22 @@ export function KpiStatCard({
   const { theme } = useTheme();
   const isDark = theme === "dark";
 
-  const iconStyles: Record<KpiTone, string> = {
-    default: "bg-sand text-ink border-ink/10",
-    rust: "bg-rust/12 text-rust border-rust/25",
-    verified: "bg-verified-soft text-verified-ink border-verified/25",
-    warning: isDark
-      ? "bg-amber-500/18 text-amber-200 border-amber-400/30"
-      : "bg-amber-100 text-amber-900 border-amber-300",
-    danger: "bg-danger-soft text-danger border-danger/25",
-    sky: isDark
-      ? "bg-sky-500/18 text-sky-200 border-sky-400/30"
-      : "bg-sky-100 text-sky-900 border-sky-300",
+  const topRuleStyles: Record<KpiTone, string> = {
+    default: "bg-ink/20",
+    rust: "bg-rust",
+    verified: "bg-verified",
+    warning: isDark ? "bg-amber-400" : "bg-amber-600",
+    danger: "bg-danger",
+    sky: isDark ? "bg-sky-400" : "bg-sky-600",
+  };
+
+  const inlineIconStyles: Record<KpiTone, string> = {
+    default: "text-muted",
+    rust: "text-rust",
+    verified: "text-verified",
+    warning: isDark ? "text-amber-300" : "text-amber-700",
+    danger: "text-danger",
+    sky: isDark ? "text-sky-300" : "text-sky-700",
   };
 
   const badgeStyles: Record<KpiTone, string> = {
@@ -60,35 +67,47 @@ export function KpiStatCard({
 
   const content = (
     <>
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-xs font-semibold tracking-wide text-muted">{label}</p>
-        <span
-          aria-hidden="true"
-          className={`grid size-9 shrink-0 place-items-center rounded-xl border ${iconStyles[tone]}`}
-        >
-          {icon}
-        </span>
-      </div>
-      <p className="mt-2.5 truncate font-mono text-2xl font-bold tracking-tight text-ink tabular-nums sm:text-[26px]">
-        {value}
-      </p>
-      {(detail || badgeText) && (
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
-          {badgeText && (
-            <span
-              className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold ${badgeStyles[tone]}`}
-            >
-              {badgeText}
-            </span>
-          )}
-          {detail && <span className="truncate text-xs text-muted">{detail}</span>}
+      <div
+        aria-hidden="true"
+        className={`h-[2px] w-full ${topRuleStyles[tone]}`}
+      />
+      <div className="p-4 sm:p-5">
+        <div className="flex items-center gap-1.5">
+          <span
+            aria-hidden="true"
+            className={`shrink-0 [&>svg]:size-3.5 ${inlineIconStyles[tone]}`}
+          >
+            {icon}
+          </span>
+          <p className="truncate font-mono text-[11px] font-semibold tracking-[0.07em] text-muted uppercase">
+            {label}
+          </p>
         </div>
-      )}
+
+        <p className="mt-2.5 truncate font-display text-2xl font-bold tracking-tight text-ink tabular-nums sm:text-[28px]">
+          {value}
+        </p>
+
+        {(detail || badgeText) && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-1.5 border-t border-ink/10 pt-2.5">
+            {badgeText && (
+              <span
+                className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold ${badgeStyles[tone]}`}
+              >
+                {badgeText}
+              </span>
+            )}
+            {detail && (
+              <span className="truncate text-xs text-muted">{detail}</span>
+            )}
+          </div>
+        )}
+      </div>
     </>
   );
 
   const baseCls =
-    "rounded-2xl border border-ink/12 bg-surface/85 p-4 text-left shadow-2xs backdrop-blur-md transition-all sm:p-5";
+    "overflow-hidden rounded-2xl border border-ink/12 bg-surface/88 text-left shadow-2xs backdrop-blur-md transition-all";
 
   if (onClick) {
     return (
@@ -265,7 +284,7 @@ export function ChannelGmvChart({
   const focused = activeIdx !== null ? computedSegments[activeIdx] : null;
 
   return (
-    <section className="rounded-2xl border border-ink/12 bg-surface/85 p-5 shadow-2xs backdrop-blur-md">
+    <section className="rounded-2xl border border-ink/12 bg-surface/88 p-5 shadow-2xs backdrop-blur-md">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="font-display text-base font-semibold text-ink">{title}</h3>
@@ -397,19 +416,21 @@ export function ChannelGmvChart({
 }
 
 /* ========================================================================== */
-/* 2. 10-Category Catalog Distribution Horizontal Bar Chart                   */
+/* 2. 10-Category Editorial Value & Catalog Bar Chart (Photo Thumbnails)      */
 /* ========================================================================== */
 
 export interface CategoryMetricPoint {
+  category_slug?: string;
   category: string;
   items: number;
+  stock_units?: number;
   avg_price_minor: number;
 }
 
 export function CategoryDistributionChart({
   data,
-  title = "Phân bổ Danh mục Sàn đồ cũ (10 nhóm hàng)",
-  subtitle = "Số lượng sản phẩm đang mở bán và đơn giá trung bình theo từng danh mục",
+  title = "Đơn giá Trung bình 10 Danh mục Sàn đồ cũ",
+  subtitle = "Xếp hạng theo đơn giá trung bình kèm ảnh danh mục và số lượng sản phẩm mở bán",
 }: {
   data: CategoryMetricPoint[];
   title?: string;
@@ -417,14 +438,18 @@ export function CategoryDistributionChart({
 }) {
   const { theme } = useTheme();
   const { t } = useLocale();
+  const gradId = useId().replace(/:/g, "");
   const isDark = theme === "dark";
 
-  const sorted = [...data].sort((a, b) => b.items - a.items);
-  const maxItems = Math.max(1, ...sorted.map((d) => d.items));
+  // Sort strictly descending by avg_price_minor so bar lengths display true value differentiation
+  const sorted = [...data].sort(
+    (a, b) => b.avg_price_minor - a.avg_price_minor || b.items - a.items
+  );
+  const maxAvgPrice = Math.max(1, ...sorted.map((d) => d.avg_price_minor));
   const totalItems = sorted.reduce((sum, d) => sum + d.items, 0);
 
   return (
-    <section className="rounded-2xl border border-ink/12 bg-surface/85 p-5 shadow-2xs backdrop-blur-md">
+    <section className="rounded-2xl border border-ink/12 bg-surface/88 p-5 shadow-2xs backdrop-blur-md">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="font-display text-base font-semibold text-ink">{title}</h3>
@@ -437,56 +462,81 @@ export function CategoryDistributionChart({
 
       <div className="mt-4 space-y-2.5">
         {sorted.map((row, idx) => {
-          const pct = Math.max(4, Math.round((row.items / maxItems) * 100));
-          const barColor = isDark
-            ? idx < 3
-              ? "#8B5CF6"
-              : idx < 6
-                ? "#38BDF8"
-                : "#34D399"
-            : idx < 3
-              ? "#BF4520"
-              : idx < 6
-                ? "#2D3142"
-                : "#1B7F5C";
+          const priceRatio = row.avg_price_minor / maxAvgPrice;
+          const barWidth = Math.max(24, Math.round(priceRatio * 400));
+          const barOpacity = Math.max(0.58, 1 - idx * 0.04);
 
           return (
-            <div key={row.category} className="space-y-1">
-              <div className="flex items-baseline justify-between gap-2 text-xs">
-                <span className="truncate font-medium text-ink">{row.category}</span>
-                <span className="flex shrink-0 items-center gap-2 font-mono tabular-nums">
-                  <span className="text-muted">
-                    TB {formatCompactVnd(row.avg_price_minor)}
-                  </span>
-                  <strong className="min-w-8 text-right font-semibold text-ink">
-                    {row.items}
-                  </strong>
-                </span>
+            <div key={row.category} className="flex min-w-0 items-center gap-3">
+              {/* Real Category Editorial Thumbnail */}
+              <div className="size-9 shrink-0 overflow-hidden rounded-lg border border-ink/12 bg-sand">
+                <SmartPhoto
+                  src={resolveCategoryImage(row.category_slug)}
+                  alt={row.category}
+                  ratio="aspect-square"
+                  sizes="36px"
+                />
               </div>
-              <svg
-                viewBox="0 0 400 10"
-                preserveAspectRatio="none"
-                className="block h-2.5 w-full overflow-hidden rounded-full"
-                role="img"
-                aria-label={`${row.category}: ${row.items} ${t("sản phẩm", "items")}`}
-              >
-                <rect
-                  x="0"
-                  y="0"
-                  width="400"
-                  height="10"
-                  rx="5"
-                  fill={isDark ? "rgba(148,163,184,0.16)" : "rgba(45,49,66,0.09)"}
-                />
-                <rect
-                  x="0"
-                  y="0"
-                  width={Math.round((pct / 100) * 400)}
-                  height="10"
-                  rx="5"
-                  fill={barColor}
-                />
-              </svg>
+
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex items-baseline justify-between gap-2 text-xs">
+                  <span className="truncate font-semibold text-ink">
+                    {row.category}
+                  </span>
+                  <span className="flex shrink-0 items-center gap-2 font-mono tabular-nums">
+                    <span className="text-[11px] text-muted">
+                      {row.items} SP
+                    </span>
+                    <strong className="min-w-16 text-right font-bold text-ink">
+                      {formatMoney(row.avg_price_minor)}
+                    </strong>
+                  </span>
+                </div>
+
+                <svg
+                  viewBox="0 0 400 8"
+                  preserveAspectRatio="none"
+                  className="block h-2 w-full overflow-hidden rounded-full"
+                  role="img"
+                  aria-label={`${row.category}: ${formatMoney(row.avg_price_minor)} · ${row.items} ${t("sản phẩm", "items")}`}
+                >
+                  <defs>
+                    <linearGradient
+                      id={`cat-bar-${gradId}-${idx}`}
+                      x1="0%"
+                      y1="0%"
+                      x2="100%"
+                      y2="0%"
+                    >
+                      <stop
+                        offset="0%"
+                        stopColor={isDark ? "#8B5CF6" : "#BF4520"}
+                      />
+                      <stop
+                        offset="100%"
+                        stopColor={isDark ? "#38BDF8" : "#2D3142"}
+                      />
+                    </linearGradient>
+                  </defs>
+                  <rect
+                    x="0"
+                    y="0"
+                    width="400"
+                    height="8"
+                    rx="4"
+                    fill={isDark ? "rgba(148,163,184,0.16)" : "rgba(45,49,66,0.09)"}
+                  />
+                  <rect
+                    x="0"
+                    y="0"
+                    width={barWidth}
+                    height="8"
+                    rx="4"
+                    fill={`url(#cat-bar-${gradId}-${idx})`}
+                    fillOpacity={barOpacity}
+                  />
+                </svg>
+              </div>
             </div>
           );
         })}
@@ -573,7 +623,7 @@ export function ConditionQualityChart({
     .reduce((sum, e) => sum + e.pct, 0);
 
   return (
-    <section className="rounded-2xl border border-ink/12 bg-surface/85 p-5 shadow-2xs backdrop-blur-md">
+    <section className="rounded-2xl border border-ink/12 bg-surface/88 p-5 shadow-2xs backdrop-blur-md">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="font-display text-base font-semibold text-ink">{title}</h3>
@@ -657,7 +707,7 @@ export function ConditionQualityChart({
 }
 
 /* ========================================================================== */
-/* 4. Warehouse SKU Stock Gauges (Healthy / Low / Critical)                   */
+/* 4. Warehouse SKU Stock Gauges (With Real SKU Thumbnails)                   */
 /* ========================================================================== */
 
 export interface SkuGaugeItem {
@@ -669,15 +719,18 @@ export interface SkuGaugeItem {
   on_hand?: number;
   reserved?: number;
   status: string;
+  image_url?: string | null;
 }
 
 export function WarehouseStockGauges({
   items,
+  skuImages,
   lowThreshold = 5,
   title = "Mức tồn kho SKU Blindbox theo ngưỡng cảnh báo",
   subtitle = "Đánh dấu ngưỡng bổ sung hàng (≤ 5 hộp) để đảm bảo SLA giao vận 24 giờ",
 }: {
   items: SkuGaugeItem[];
+  skuImages?: Record<string, string>;
   lowThreshold?: number;
   title?: string;
   subtitle?: string;
@@ -690,7 +743,7 @@ export function WarehouseStockGauges({
   const lowCount = items.filter((i) => i.stock <= lowThreshold).length;
 
   return (
-    <section className="rounded-2xl border border-ink/12 bg-surface/85 p-5 shadow-2xs backdrop-blur-md">
+    <section className="rounded-2xl border border-ink/12 bg-surface/88 p-5 shadow-2xs backdrop-blur-md">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="font-display text-base font-semibold text-ink">{title}</h3>
@@ -747,23 +800,38 @@ export function WarehouseStockGauges({
 
           const pct = Math.min(100, Math.round((item.stock / maxStock) * 100));
           const thresholdX = Math.round((lowThreshold / maxStock) * 300);
+          const thumbSrc = safeImage(
+            item.image_url ??
+              skuImages?.[item.sku_id] ??
+              resolveSkuThumb(item.sku_code)
+          );
 
           return (
             <div
               key={item.sku_id}
               className="min-w-0 overflow-hidden rounded-xl border border-ink/10 bg-paper/70 p-3.5"
             >
-              <div className="flex min-w-0 items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-ink">
-                    {item.title}
-                  </p>
+              <div className="flex min-w-0 items-start gap-2.5">
+                <div className="size-10 shrink-0 overflow-hidden rounded-lg border border-ink/12 bg-sand">
+                  <SmartPhoto
+                    src={thumbSrc}
+                    alt={item.title}
+                    ratio="aspect-square"
+                    sizes="40px"
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex min-w-0 items-start justify-between gap-1.5">
+                    <p className="truncate text-sm font-semibold text-ink">
+                      {item.title}
+                    </p>
+                    <StatusPill status={level} label={badgeLabel} />
+                  </div>
                   <p className="mt-0.5 truncate font-mono text-[11px] text-muted">
                     {item.sku_code || item.variant || item.sku_id.slice(0, 8)}
                     {item.variant && item.sku_code ? ` · ${item.variant}` : ""}
                   </p>
                 </div>
-                <StatusPill status={level} label={badgeLabel} />
               </div>
 
               <div className="mt-3 flex min-w-0 items-center gap-2.5">
@@ -851,7 +919,7 @@ export function OrderStatusMiniBar({
     : ["#1B7F5C", "#2563EB", "#BF4520", "#D97706", "#B91C1C", "#64748B"];
 
   return (
-    <section className="rounded-2xl border border-ink/12 bg-surface/85 p-5 shadow-2xs backdrop-blur-md">
+    <section className="rounded-2xl border border-ink/12 bg-surface/88 p-5 shadow-2xs backdrop-blur-md">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Clock size={16} aria-hidden="true" className="text-rust" />
