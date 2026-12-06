@@ -55,7 +55,7 @@ import type {
   WalletTransactionListResponse,
 } from "@/lib/types";
 
-const PROD_API_ORIGIN = "https://e-commerce-7l62.onrender.com";
+const DEFAULT_SERVER_API_ORIGIN = "http://127.0.0.1:8000";
 
 export const TOKEN_STORAGE_KEY = "h2h_access_token";
 export const TOKEN_CHANGE_EVENT = "h2h-token-change";
@@ -66,16 +66,17 @@ export const SHOPPING_CART_STORAGE_KEY = "h2h_shopping_cart";
 /**
  * Resolves the API base URL.
  * - In the browser: defaults to `""` (same-origin) so `next.config.ts` rewrites
- *   proxy `/api/:path*` to Render without triggering `Disallowed CORS origin`.
- * - On the server (SSR / Route Handlers): defaults to `API_PROXY_TARGET` or the
- *   production Render origin because `fetch()` requires an absolute URL.
+ *   proxy `/api/:path*` to the FastAPI backend without CORS or mixed-content issues.
+ * - On the server (SSR / Route Handlers): defaults to `API_PROXY_TARGET` (or
+ *   `NEXT_PUBLIC_API_URL` / `NEXT_PUBLIC_API_BASE_URL` / `http://127.0.0.1:8000`)
+ *   because server-side `fetch()` requires an absolute URL.
  */
 export function getApiBaseUrl(): string {
-  const configured = process.env.NEXT_PUBLIC_API_BASE_URL;
+  const configured =
+    process.env.NEXT_PUBLIC_API_BASE_URL || process.env.NEXT_PUBLIC_API_URL;
   if (typeof window !== "undefined") {
-    // Browser calls must stay same-origin so next.config.ts can proxy
-    // `/api/:path*` to Render. A cross-origin NEXT_PUBLIC_API_BASE_URL makes the
-    // browser call Render directly and fails CORS, leaving catalogs empty.
+    // Browser calls stay same-origin so next.config.ts proxies `/api/:path*`
+    // cleanly over HTTPS without cross-origin CORS failures.
     if (!configured) return "";
     try {
       const url = new URL(configured, window.location.origin);
@@ -89,7 +90,7 @@ export function getApiBaseUrl(): string {
   return (
     process.env.API_PROXY_TARGET ||
     configured ||
-    PROD_API_ORIGIN
+    DEFAULT_SERVER_API_ORIGIN
   ).replace(/\/$/, "");
 }
 

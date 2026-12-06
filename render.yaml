@@ -1,0 +1,20 @@
+# Render Blueprint for Hype2Hand Personal (full-stack Next.js 16 + FastAPI)
+# Push this personal repo to your own GitHub account (NEVER luong006/E-commerce),
+# then open Render Dashboard -> New -> Blueprint and select your personal repo.
+services:
+  - type: web
+    name: hype2hand-personal
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health/ready
+    envVars:
+      - key: AUTO_BOOTSTRAP_DEMO_DB
+        value: "true"
+      - key: AUCTION_SCHEDULER_ENABLED
+        value: "true"
+      - key: CORS_ORIGINS
+        value: "http://localhost:3000,http://127.0.0.1:3000"
+      - key: CORS_ORIGIN_REGEX
+        value: "^https://[a-zA-Z0-9-]+\\.(onrender\\.com|vercel\\.app|trycloudflare\\.com|up\\.railway\\.app)$"

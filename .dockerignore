@@ -1,0 +1,11 @@
+.git
+.gitignore
+apps/web/node_modules
+apps/web/.next
+apps/api/.venv
+apps/api/__pycache__
+apps/api/.pytest_cache
+apps/api/demo.db
+apps/api/*.db
+report-personal
+*.log

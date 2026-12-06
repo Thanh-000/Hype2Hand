@@ -45,46 +45,51 @@ WISHES = [
 ]
 
 
+def seed_collector_cards(db: Session) -> int:
+    changed = 0
+    card_set = db.execute(select(CollectorCardSet).where(CollectorCardSet.slug == "h2h-lucky-64")).scalar_one_or_none()
+    if card_set is None:
+        card_set = CollectorCardSet(
+            name="H2H Lucky 64",
+            slug="h2h-lucky-64",
+            description="Bộ 64 thẻ may mắn Hype2Hand với lời chúc và thiết kế khác nhau theo độ hiếm.",
+            total_cards=64,
+            status="active",
+        )
+        db.add(card_set)
+        db.flush()
+        changed += 1
+
+    number = 1
+    for rarity_code, rarity_name, count, tier_permille in RARITIES:
+        tier_weight = tier_permille // count
+        for _ in range(count):
+            existing = db.execute(
+                select(CollectorCardTemplate).where(
+                    CollectorCardTemplate.card_set_id == card_set.id,
+                    CollectorCardTemplate.card_number == number,
+                )
+            ).scalar_one_or_none()
+            if existing is None:
+                template = CollectorCardTemplate(
+                    card_set_id=card_set.id,
+                    card_number=number,
+                    title=TITLES[number - 1],
+                    wish_message=WISHES[number - 1],
+                    rarity=rarity_code,
+                    serial_prefix={"normal":"N","rare":"R","legendary":"L","ultra_legendary":"U","secret":"S"}[rarity_code],
+                    weight_permille=max(1, tier_weight),
+                )
+                db.add(template)
+                changed += 1
+            number += 1
+    return changed
+
+
 def main() -> int:
     engine = get_engine()
-    changed = 0
     with Session(engine) as db:
-        card_set = db.execute(select(CollectorCardSet).where(CollectorCardSet.slug == "h2h-lucky-64")).scalar_one_or_none()
-        if card_set is None:
-            card_set = CollectorCardSet(
-                name="H2H Lucky 64",
-                slug="h2h-lucky-64",
-                description="Bộ 64 thẻ may mắn Hype2Hand với lời chúc và thiết kế khác nhau theo độ hiếm.",
-                total_cards=64,
-                status="active",
-            )
-            db.add(card_set)
-            db.flush()
-            changed += 1
-
-        number = 1
-        for rarity_code, rarity_name, count, tier_permille in RARITIES:
-            tier_weight = tier_permille // count
-            for _ in range(count):
-                existing = db.execute(
-                    select(CollectorCardTemplate).where(
-                        CollectorCardTemplate.card_set_id == card_set.id,
-                        CollectorCardTemplate.card_number == number,
-                    )
-                ).scalar_one_or_none()
-                if existing is None:
-                    template = CollectorCardTemplate(
-                        card_set_id=card_set.id,
-                        card_number=number,
-                        title=TITLES[number - 1],
-                        wish_message=WISHES[number - 1],
-                        rarity=rarity_code,
-                        serial_prefix={"normal":"N","rare":"R","legendary":"L","ultra_legendary":"U","secret":"S"}[rarity_code],
-                        weight_permille=max(1, tier_weight),
-                    )
-                    db.add(template)
-                    changed += 1
-                number += 1
+        changed = seed_collector_cards(db)
         db.commit()
     print(f"collector card seed complete: changes={changed}")
     return changed

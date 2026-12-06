@@ -8,7 +8,7 @@ import { StoreShell } from "@/components/SiteChrome";
 import "./styles.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://ecommerce-seven-tau-47.vercel.app"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
   title: {
     default: "Hype2Hand — Đồ cũ kiểm định, Blindbox và Đấu giá C2C",
     template: "%s · Hype2Hand",

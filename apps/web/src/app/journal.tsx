@@ -14,7 +14,8 @@ export type JournalPost = {
 const API_ORIGIN = (
   process.env.API_PROXY_TARGET ||
   process.env.NEXT_PUBLIC_API_BASE_URL ||
-  "https://e-commerce-7l62.onrender.com"
+  process.env.NEXT_PUBLIC_API_URL ||
+  "http://127.0.0.1:8000"
 ).replace(/\/$/, "");
 
 async function readJournal(): Promise<{ posts: JournalPost[]; subscriberCount: number }> {
