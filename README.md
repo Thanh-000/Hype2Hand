@@ -65,6 +65,19 @@ hype2hand-personal/
 
 ## 4. Chạy & Kiểm thử cục bộ
 
+### Khởi chạy nhanh 1 lệnh (Full-Stack BE + FE + Seed 200+ sản phẩm)
+
+```powershell
+.\start-demo.ps1
+# Hoặc nạp lại dữ liệu demo từ đầu:
+.\start-demo.ps1 -ResetDb
+```
+
+Mở trình duyệt tại `http://localhost:3000` (API Swagger tại `http://127.0.0.1:8000/docs`). Tài khoản demo sẵn có:
+- **ADMIN:** `admin@hype2hand.test` / `Admin@12345`
+- **SHOP_OPERATOR:** `operator@hype2hand.test` / `Operator@12345`
+- **MODERATOR:** `moderator@hype2hand.test` / `Moderator@12345`
+
 ### Backend (FastAPI + Pytest)
 
 ```bash
