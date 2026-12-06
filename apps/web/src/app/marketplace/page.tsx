@@ -283,7 +283,7 @@ function MarketplaceContent() {
             type="button"
             aria-label="Cuộn danh mục sang trái"
             onClick={() => catRailRef.current?.scrollBy({ left: -260, behavior: "smooth" })}
-            className="h2h-btn mr-1.5 hidden size-8 shrink-0 place-items-center rounded-full border border-ink/12 bg-surface/90 text-ink shadow-xs hover:bg-surface sm:grid"
+            className="h2h-btn mr-1.5 hidden size-8 shrink-0 place-items-center rounded-full border border-ink/10 bg-surface/40 text-ink/55 opacity-70 backdrop-blur-md transition-all hover:bg-surface/85 hover:text-ink hover:opacity-100 sm:grid"
           >
             <ChevronLeft size={16} aria-hidden="true" />
           </button>
@@ -361,7 +361,7 @@ function MarketplaceContent() {
             type="button"
             aria-label="Cuộn danh mục sang phải"
             onClick={() => catRailRef.current?.scrollBy({ left: 260, behavior: "smooth" })}
-            className="h2h-btn ml-1.5 hidden size-8 shrink-0 place-items-center rounded-full border border-ink/12 bg-surface/90 text-ink shadow-xs hover:bg-surface sm:grid"
+            className="h2h-btn ml-1.5 hidden size-8 shrink-0 place-items-center rounded-full border border-ink/10 bg-surface/40 text-ink/55 opacity-70 backdrop-blur-md transition-all hover:bg-surface/85 hover:text-ink hover:opacity-100 sm:grid"
           >
             <ChevronRight size={16} aria-hidden="true" />
           </button>

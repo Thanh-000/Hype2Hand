@@ -137,12 +137,12 @@ export function BlindboxSpotlightCarousel({
         onPointerCancel={onPointerUp}
         className="relative mx-auto flex h-[360px] w-full cursor-grab items-center justify-center overflow-hidden select-none active:cursor-grabbing sm:h-[395px]"
       >
-        {/* Subtle left/right navigation arrows on desktop */}
+        {/* Soft translucent frosted-glass navigation arrows on desktop */}
         <button
           type="button"
           onClick={() => goTo(activeIndex - 1)}
           aria-label="Xem hộp Blindbox trước"
-          className="h2h-btn absolute top-1/2 left-1 z-30 hidden size-10 -translate-y-1/2 place-items-center rounded-full border border-ink/15 bg-surface/85 text-ink shadow-md backdrop-blur-md hover:bg-surface sm:grid"
+          className="h2h-btn absolute top-1/2 left-2 z-30 hidden size-10 -translate-y-1/2 place-items-center rounded-full border border-paper/55 bg-surface/32 text-ink/55 opacity-65 shadow-xs backdrop-blur-md transition-all duration-200 hover:bg-surface/72 hover:text-ink hover:opacity-100 focus-visible:opacity-100 sm:grid"
         >
           <ChevronLeft size={18} aria-hidden="true" />
         </button>
@@ -150,7 +150,7 @@ export function BlindboxSpotlightCarousel({
           type="button"
           onClick={() => goTo(activeIndex + 1)}
           aria-label="Xem hộp Blindbox tiếp theo"
-          className="h2h-btn absolute top-1/2 right-1 z-30 hidden size-10 -translate-y-1/2 place-items-center rounded-full border border-ink/15 bg-surface/85 text-ink shadow-md backdrop-blur-md hover:bg-surface sm:grid"
+          className="h2h-btn absolute top-1/2 right-2 z-30 hidden size-10 -translate-y-1/2 place-items-center rounded-full border border-paper/55 bg-surface/32 text-ink/55 opacity-65 shadow-xs backdrop-blur-md transition-all duration-200 hover:bg-surface/72 hover:text-ink hover:opacity-100 focus-visible:opacity-100 sm:grid"
         >
           <ChevronRight size={18} aria-hidden="true" />
         </button>
