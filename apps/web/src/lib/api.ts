@@ -3,7 +3,16 @@ import type {
   AddCartItemResponse,
   AdjustInventoryRequest,
   AdjustInventoryResponse,
+  AdminAuctionsOverviewResponse,
+  AdminAuditEventListResponse,
+  AdminInventoryResponse,
+  AdminListingListResponse,
+  AdminMarketplaceOrderListResponse,
+  AdminOverviewResponse,
+  AdminShopOrderListResponse,
+  AdminUserListResponse,
   ApiMetaResponse,
+  ReleaseReservationsResponse,
   AuctionDetail,
   AuctionListResponse,
   AuthMeResponse,
@@ -794,4 +803,113 @@ export function payAuctionOrderWithWallet(token: string, orderId: string) {
     method: "POST",
     token,
   });
+}
+
+/* -------------------------------------------------------------------------- */
+/* Operations & Analytics Admin Console (`/api/v1/admin/*`)                   */
+/* -------------------------------------------------------------------------- */
+
+export function getAdminOverview(token: string, signal?: AbortSignal) {
+  return apiRequest<AdminOverviewResponse>("/api/v1/admin/overview", {
+    token,
+    signal,
+    cache: "no-store",
+  });
+}
+
+export function listAdminOrders(
+  token: string,
+  params?: { status?: string; q?: string; limit?: number; offset?: number },
+  signal?: AbortSignal
+) {
+  return apiRequest<AdminShopOrderListResponse>("/api/v1/admin/orders", {
+    token,
+    query: params,
+    signal,
+    cache: "no-store",
+  });
+}
+
+export function listAdminInventory(token: string, signal?: AbortSignal) {
+  return apiRequest<AdminInventoryResponse>("/api/v1/admin/inventory", {
+    token,
+    signal,
+    cache: "no-store",
+  });
+}
+
+export function listAdminMarketplaceOrders(
+  token: string,
+  params?: { status?: string; q?: string; limit?: number; offset?: number },
+  signal?: AbortSignal
+) {
+  return apiRequest<AdminMarketplaceOrderListResponse>(
+    "/api/v1/admin/marketplace-orders",
+    {
+      token,
+      query: params,
+      signal,
+      cache: "no-store",
+    }
+  );
+}
+
+export function listAdminListings(
+  token: string,
+  params?: { status?: string; q?: string; limit?: number; offset?: number },
+  signal?: AbortSignal
+) {
+  return apiRequest<AdminListingListResponse>("/api/v1/admin/listings", {
+    token,
+    query: params,
+    signal,
+    cache: "no-store",
+  });
+}
+
+export function getAdminAuctionsOverview(token: string, signal?: AbortSignal) {
+  return apiRequest<AdminAuctionsOverviewResponse>(
+    "/api/v1/admin/auctions/overview",
+    {
+      token,
+      signal,
+      cache: "no-store",
+    }
+  );
+}
+
+export function listAdminAuditEvents(
+  token: string,
+  params?: { limit?: number; offset?: number; action_code?: string },
+  signal?: AbortSignal
+) {
+  return apiRequest<AdminAuditEventListResponse>("/api/v1/admin/audit-events", {
+    token,
+    query: params,
+    signal,
+    cache: "no-store",
+  });
+}
+
+export function listAdminUsers(
+  token: string,
+  params?: { role?: string; q?: string; limit?: number; offset?: number },
+  signal?: AbortSignal
+) {
+  return apiRequest<AdminUserListResponse>("/api/v1/admin/users", {
+    token,
+    query: params,
+    signal,
+    cache: "no-store",
+  });
+}
+
+export function releaseExpiredReservations(token: string) {
+  return apiRequest<ReleaseReservationsResponse>(
+    "/api/v1/admin/maintenance/release-expired-reservations",
+    {
+      method: "POST",
+      token,
+    }
+  );
 }

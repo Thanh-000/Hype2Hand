@@ -17,13 +17,15 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 import app.db.models  # noqa: F401
-from app.db.models.auction import AuctionListing, AuctionSession, Bid, ListingImage
+from app.db.models.auction import AuctionListing, AuctionSession, Bid, ListingImage, ListingReview
 from app.db.models.blindbox import (
     BlindboxProduct,
     BlindboxSku,
     Brand,
     Category,
     ShopInventory,
+    ShopOrder,
+    ShopOrderItem,
 )
 from app.db.models.identity import Role, SellerProfile, User, UserRole
 from app.db.models.marketplace import (
@@ -35,6 +37,7 @@ from app.db.models.marketplace import (
     RecommerceProductImage,
     RecommerceReview,
 )
+from app.db.models.operations import AuditEvent, Shipment
 from app.db.models.storefront import (
     JournalComment,
     JournalPost,
@@ -1772,6 +1775,482 @@ def seed_journal_comments(db: Session) -> int:
     return count
 
 
+def seed_operations_demo(db: Session) -> int:
+    """Idempotently seed Blindbox shop orders, pending/rejected C2C listings, and audit events."""
+    now = datetime.now(timezone.utc)
+    count = 0
+
+    # Ensure core actors exist
+    admin_user = db.execute(select(User).where(User.email_normalized == "admin@hype2hand.test")).scalar_one_or_none()
+    operator_user = db.execute(select(User).where(User.email_normalized == "operator@hype2hand.test")).scalar_one_or_none()
+    moderator_user = db.execute(select(User).where(User.email_normalized == "moderator@hype2hand.test")).scalar_one_or_none()
+
+    # 1. Seed 6 realistic Blindbox ShopOrder rows (paid + confirmed COD + 1 ready_to_ship with Shipment)
+    sku_rows = db.execute(
+        select(BlindboxSku, BlindboxProduct, ShopInventory)
+        .join(BlindboxProduct, BlindboxProduct.id == BlindboxSku.product_id)
+        .outerjoin(ShopInventory, ShopInventory.sku_id == BlindboxSku.id)
+    ).all()
+    skus_by_code = {sku.sku_code: (sku, product, inv) for sku, product, inv in sku_rows}
+
+    seeded_orders = [
+        (
+            "H2H-BB-2026-0001",
+            "seed.reviewer.lan@example.test",
+            "Ngọc Lan",
+            "H2H-CUR-01-01",
+            1,
+            25000,
+            "paid",
+            "paid",
+            {"recipient_name": "Ngọc Lan", "phone": "0901234501", "address_line": "42 Nguyễn Huệ, Quận 1, TP.HCM"},
+            2,
+            None,
+        ),
+        (
+            "H2H-BB-2026-0002",
+            "seed.reviewer.minh@example.test",
+            "Quốc Minh",
+            "H2H-CUR-02-01",
+            1,
+            0,
+            "paid",
+            "paid",
+            {"recipient_name": "Quốc Minh", "phone": "0901234502", "address_line": "18 Lý Tự Trọng, Quận 1, TP.HCM"},
+            4,
+            None,
+        ),
+        (
+            "H2H-BB-2026-0003",
+            "seed.reviewer.thu@example.test",
+            "Minh Thư",
+            "H2H-CUR-03-01",
+            2,
+            0,
+            "confirmed",
+            "due_on_delivery",
+            {"recipient_name": "Minh Thư", "phone": "0901234503", "address_line": "105 Pasteur, Quận 3, TP.HCM"},
+            6,
+            None,
+        ),
+        (
+            "H2H-BB-2026-0004",
+            "seed.reader.an@example.test",
+            "An Nhiên",
+            "H2H-CUR-04-01",
+            1,
+            0,
+            "confirmed",
+            "due_on_delivery",
+            {"recipient_name": "An Nhiên", "phone": "0901234504", "address_line": "27 Trần Hưng Đạo, Hoàn Kiếm, Hà Nội"},
+            9,
+            None,
+        ),
+        (
+            "H2H-BB-2026-0005",
+            "seed.reader.binh@example.test",
+            "Bảo Bình",
+            "H2H-CUR-05-01",
+            1,
+            0,
+            "paid",
+            "paid",
+            {"recipient_name": "Bảo Bình", "phone": "0901234505", "address_line": "88 Bạch Đằng, Hải Châu, Đà Nẵng"},
+            12,
+            None,
+        ),
+        (
+            "H2H-BB-2026-0006",
+            "seed.reader.chi@example.test",
+            "Chi Mai",
+            "H2H-CUR-01-02",
+            1,
+            25000,
+            "ready_to_ship",
+            "paid",
+            {"recipient_name": "Chi Mai", "phone": "0901234506", "address_line": "63 Võ Văn Tần, Quận 3, TP.HCM"},
+            18,
+            ("GHN", "GHN-H2H-260401"),
+        ),
+    ]
+
+    shipped_order_id = None
+    for (
+        order_number,
+        buyer_email,
+        buyer_name,
+        sku_code,
+        qty,
+        shipping_minor,
+        order_status,
+        payment_status,
+        shipping_addr,
+        hours_ago,
+        shipment_spec,
+    ) in seeded_orders:
+        sku_bundle = skus_by_code.get(sku_code)
+        if sku_bundle is None:
+            continue
+        sku, product, inv = sku_bundle
+        existing_order = db.execute(
+            select(ShopOrder).where(ShopOrder.order_number == order_number)
+        ).scalar_one_or_none()
+        if existing_order is not None:
+            if shipment_spec is not None:
+                shipped_order_id = existing_order.id
+            continue
+
+        buyer = upsert_user(db, buyer_email, buyer_name)
+        subtotal_minor = int(sku.price_minor) * qty
+        total_minor = subtotal_minor + shipping_minor
+        placed_at = now - timedelta(hours=hours_ago)
+        order = ShopOrder(
+            order_number=order_number,
+            buyer_user_id=buyer.id,
+            status=order_status,
+            payment_status=payment_status,
+            currency_code="VND",
+            subtotal_minor=subtotal_minor,
+            shipping_minor=shipping_minor,
+            discount_minor=0,
+            total_minor=total_minor,
+            shipping_address_snapshot=shipping_addr,
+            policy_snapshot={"randomness_disclosed": True, "decree_117_compliant": True},
+            placed_at=placed_at,
+        )
+        db.add(order)
+        db.flush()
+
+        disclosure_str = json.dumps(product.randomness_disclosure or {}, ensure_ascii=False)
+        variant_suffix = f" ({sku.variant_label})" if sku.variant_label else ""
+        db.add(ShopOrderItem(
+            shop_order_id=order.id,
+            sku_id=sku.id,
+            product_title_snapshot=f"{product.title}{variant_suffix}",
+            sku_code_snapshot=sku.sku_code,
+            randomness_disclosure_snapshot=disclosure_str,
+            unit_price_minor=int(sku.price_minor),
+            quantity=qty,
+            line_total_minor=subtotal_minor,
+            currency_code="VND",
+        ))
+
+        # Reflect 2 sold units on H2H-CUR-03-01 once so low-stock alert (<= 5) is genuinely active
+        if sku_code == "H2H-CUR-03-01" and inv is not None and inv.on_hand_qty >= 6 and inv.on_hand_qty - qty >= inv.reserved_qty:
+            inv.on_hand_qty -= qty
+            inv.version += 1
+
+        if shipment_spec is not None:
+            carrier_code, tracking_number = shipment_spec
+            db.add(Shipment(
+                shop_order_id=order.id,
+                fulfillment_type="SHOP",
+                carrier_code=carrier_code,
+                tracking_number=tracking_number,
+                status="ready_to_ship",
+                shipping_fee_minor=shipping_minor,
+                currency_code="VND",
+            ))
+            shipped_order_id = order.id
+
+        db.flush()
+        count += 1
+
+    # 2. Seed 4 realistic pending_review C2C listings + 2 rejected C2C listings (with photos & asking prices)
+    categories_by_slug = {
+        cat.slug: cat
+        for cat in db.execute(select(Category).where(Category.is_active.is_(True))).scalars().all()
+    }
+    sellers_by_email: dict[str, SellerProfile] = {}
+    for seller, user in db.execute(
+        select(SellerProfile, User).join(User, User.id == SellerProfile.user_id)
+    ).all():
+        sellers_by_email[user.email_normalized] = seller
+    default_seller = sellers_by_email.get("demo.seller@example.test") or next(iter(sellers_by_email.values()), None)
+
+    ops_listings = [
+        {
+            "title": "Áo Khoác Denim Selvedge Thập Niên 90 · Lô Kiểm Định #01",
+            "category_slug": "thoi-trang-vintage",
+            "seller_email": "demo.denim.seller@example.test",
+            "photo_lookup": "Áo Khoác Gió Track Jacket Retro",
+            "condition_code": "used_like_new",
+            "description": "Áo khoác denim selvedge 14oz thập niên 90, form boxy cổ điển, đã giặt enzyme và hấp hơi nước 120°C.",
+            "defects_disclosure": "Phai bạc tự nhiên nhẹ ở gấu tay; cúc đồng nguyên bản đầy đủ, không sờn rách.",
+            "included_items": "Áo khoác denim size L, tag kiểm định mùi & đường may",
+            "provenance_note": "Ký gửi từ nhà sưu tầm workwear TP.HCM, đủ 6 góc ảnh thật.",
+            "asking_price_minor": 1150000,
+            "status": "draft",
+            "moderation_status": "pending_review",
+            "hours_ago": 1,
+            "reject_reason": None,
+        },
+        {
+            "title": "Máy Ảnh Film Olympus Trip 35 · Lô Kiểm Định #02",
+            "category_slug": "cong-nghe-retro",
+            "seller_email": "demo.retro.seller@example.test",
+            "photo_lookup": "Máy Ảnh Film Point-and-Shoot Cũ Tuyển",
+            "condition_code": "used_good",
+            "description": "Máy ảnh film 35mm Olympus Trip 35 ống kính D.Zuiko 40mm f/2.8, cơ tốc hoạt động mượt không cần pin.",
+            "defects_disclosure": "Vòng đo sáng selenium còn nhạy cờ đỏ; trầy dăm nhẹ mặt đáy body, thấu kính sạch không mốc rễ.",
+            "included_items": "Thân máy Olympus Trip 35, nắp lens kim loại zin, dây đeo cổ tay da",
+            "provenance_note": "Bảo dưỡng lau kính tại xưởng retro quận 3, kèm ảnh test cuộn film gần nhất.",
+            "asking_price_minor": 1650000,
+            "status": "draft",
+            "moderation_status": "pending_review",
+            "hours_ago": 3,
+            "reject_reason": None,
+        },
+        {
+            "title": "Túi Messenger Patchwork Denim 1/1 · Lô Kiểm Định #03",
+            "category_slug": "tui-denim-da-tai-che",
+            "seller_email": "demo.denim.seller@example.test",
+            "photo_lookup": "Túi Đeo Chéo Messenger Bạt Xe Tải Cũ",
+            "condition_code": "upcycled",
+            "description": "Túi đeo chéo thủ công độc bản 1/1 tái chế từ quần jean cũ và lớp lót canvas dư xưởng, vừa laptop 14 inch.",
+            "defects_disclosure": "Ghép thủ công từ 3 mảnh denim wash khác sắc độ; khóa đồng YKK cũ hoạt động trơn.",
+            "included_items": "Túi messenger 1/1, dây đeo bản rộng tháo rời, phiếu nguồn gốc vật liệu tái chế",
+            "provenance_note": "Sản xuất thủ công tại xưởng Denim Rework Studio, đã khử khuẩn UV-C nội thất túi.",
+            "asking_price_minor": 620000,
+            "status": "draft",
+            "moderation_status": "pending_review",
+            "hours_ago": 5,
+            "reject_reason": None,
+        },
+        {
+            "title": "Đồng Hồ Casio Databank Vintage 1994 · Lô Kiểm Định #04",
+            "category_slug": "dong-ho-kinh-mat",
+            "seller_email": "demo.seller@example.test",
+            "photo_lookup": "Đồng Hồ Điện Tử Casio Vintage Phục Chế",
+            "condition_code": "used_fair",
+            "description": "Đồng hồ điện tử Casio Databank phím bấm cổ điển năm 1994, vỏ nhựa mạ bạc nguyên bản đã vệ sinh siêu âm.",
+            "defects_disclosure": "Mặt nhựa có vết xước mảnh góc 2 giờ; phím bấm và đèn nền hoạt động đủ, đã thay pin mới.",
+            "included_items": "Đồng hồ Casio Databank, hộp giấy kraft bảo vệ, phiếu kiểm tra gioăng",
+            "provenance_note": "Sưu tầm từ lô phụ kiện điện tử Nhật cũ, chưa kiểm định chống nước sâu.",
+            "asking_price_minor": 780000,
+            "status": "draft",
+            "moderation_status": "pending_review",
+            "hours_ago": 7,
+            "reject_reason": None,
+        },
+        {
+            "title": "Áo Hoodie Streetwear Không Rõ Nguồn · Hồ Sơ #R01",
+            "category_slug": "thoi-trang-vintage",
+            "seller_email": "demo.retro.seller@example.test",
+            "photo_lookup": "Áo Hoodie Streetwear Wash Bạc Tự Nhiên",
+            "condition_code": "used_fair",
+            "description": "Áo hoodie streetwear màu xám wash cũ, người bán khai báo đã qua sử dụng nhiều lần.",
+            "defects_disclosure": "Chưa chụp cận cảnh nhãn cổ và đường may nách.",
+            "included_items": "Chỉ gồm áo hoodie, không kèm tag hay túi bảo quản",
+            "provenance_note": "Chưa bổ sung thông tin nguồn gốc kiểm định.",
+            "asking_price_minor": 490000,
+            "status": "rejected",
+            "moderation_status": "rejected",
+            "hours_ago": 14,
+            "reject_reason": "Thiếu ảnh cận cảnh tem nhãn và lỗi bề mặt theo chuẩn 12 bước H²H",
+        },
+        {
+            "title": "Tai Nghe Retro Chưa Test Kênh Âm · Hồ Sơ #R02",
+            "category_slug": "cong-nghe-retro",
+            "seller_email": "demo.seller@example.test",
+            "photo_lookup": "Tai Nghe Chụp Tai Foam Cam Thập Niên 90",
+            "condition_code": "used_fair",
+            "description": "Tai nghe chụp tai cổ điển jack 3.5mm ngoại hình nguyên bản nhưng chưa xác nhận chất lượng âm thanh.",
+            "defects_disclosure": "Mút tai nghe đã bong, chưa kiểm tra cân bằng hai kênh L/R.",
+            "included_items": "Tai nghe chụp tai, không kèm mút thay thế",
+            "provenance_note": "Ký gửi lẻ chưa qua kiểm định chức năng.",
+            "asking_price_minor": 540000,
+            "status": "rejected",
+            "moderation_status": "rejected",
+            "hours_ago": 20,
+            "reject_reason": "Chưa đạt kiểm định chức năng âm thanh trước khi niêm yết",
+        },
+    ]
+
+    rejected_listing_ids: dict[str, object] = {}
+    if default_seller is not None:
+        for spec in ops_listings:
+            cat = categories_by_slug.get(str(spec["category_slug"]))
+            if cat is None:
+                continue
+            seller_profile = sellers_by_email.get(str(spec["seller_email"]), default_seller)
+            existing_listing = db.execute(
+                select(AuctionListing).where(AuctionListing.title == spec["title"])
+            ).scalar_one_or_none()
+            if existing_listing is not None:
+                if spec["reject_reason"]:
+                    rejected_listing_ids[str(spec["title"])] = existing_listing.id
+                continue
+
+            submitted_at = now - timedelta(hours=int(spec["hours_ago"]))
+            listing = AuctionListing(
+                seller_profile_id=seller_profile.id,
+                category_id=cat.id,
+                title=str(spec["title"]),
+                description=str(spec["description"]),
+                condition_code=str(spec["condition_code"]),
+                defects_disclosure=str(spec["defects_disclosure"]),
+                included_items=str(spec["included_items"]),
+                provenance_note=str(spec["provenance_note"]),
+                status=str(spec["status"]),
+                moderation_status=str(spec["moderation_status"]),
+                submitted_at=submitted_at,
+            )
+            db.add(listing)
+            db.flush()
+
+            photo_url = product_gallery(
+                str(spec["photo_lookup"]),
+                str(spec["category_slug"]),
+                CATEGORY_IMAGES.get(str(spec["category_slug"]), "/images/auction-hero-lot.png"),
+                size=1,
+            )[0]
+            _upsert_listing_image(db, listing, photo_url)
+
+            asking = int(spec["asking_price_minor"])
+            db.add(AuctionSession(
+                listing_id=listing.id,
+                status="scheduled",
+                starting_bid_minor=asking,
+                minimum_increment_minor=max(20000, (asking // 20 // 10000) * 10000),
+                currency_code="VND",
+                starts_at=now + timedelta(days=2),
+                ends_at=now + timedelta(days=5),
+                bid_rule_version="demo-v2",
+                anti_sniping_window_seconds=60,
+                anti_sniping_extension_seconds=120,
+            ))
+
+            if spec["reject_reason"] and moderator_user is not None:
+                db.add(ListingReview(
+                    listing_id=listing.id,
+                    reviewer_user_id=moderator_user.id,
+                    decision="rejected",
+                    reason=str(spec["reject_reason"]),
+                    revision_number=1,
+                    decided_at=submitted_at + timedelta(minutes=35),
+                ))
+                rejected_listing_ids[str(spec["title"])] = listing.id
+
+            db.flush()
+            count += 1
+
+    # 3. Seed 8 realistic immutable AuditEvent records for Admin Governance timeline
+    first_approved_listing = db.execute(
+        select(AuctionListing).where(AuctionListing.moderation_status == "approved").limit(1)
+    ).scalar_one_or_none()
+    sku_01 = skus_by_code.get("H2H-CUR-01-01")
+    sku_03 = skus_by_code.get("H2H-CUR-03-01")
+
+    audit_specs = [
+        (
+            admin_user.id if admin_user else None,
+            "RBAC_POLICY_AUDIT",
+            "rbac_policy",
+            None,
+            {"roles_verified": 3},
+            {"roles_verified": 3, "c2c_tax_rate_bps": 150, "decree": "117/2025/ND-CP"},
+            "Đối soát phân quyền 3 vai trò ADMIN / SHOP_OPERATOR / MODERATOR và mức thuế C2C 1.5% theo NĐ 117/2025",
+            1,
+        ),
+        (
+            operator_user.id if operator_user else None,
+            "SHOP_SHIPMENT_CREATE",
+            "shop_order",
+            shipped_order_id,
+            {"status": "paid"},
+            {"status": "ready_to_ship", "carrier_code": "GHN", "tracking_number": "GHN-H2H-260401"},
+            "Tạo vận đơn GHN-H2H-260401 và bàn giao hãng vận chuyển GHN cho đơn H2H-BB-2026-0006",
+            3,
+        ),
+        (
+            operator_user.id if operator_user else None,
+            "SHOP_INVENTORY_ADJUST",
+            "blindbox_sku",
+            sku_03[0].id if sku_03 else None,
+            {"on_hand_qty": 6},
+            {"on_hand_qty": 4},
+            "Xuất kho kiểm kê 2 hộp Blindbox Sưu tầm Độc bản (kích hoạt cảnh báo tồn thấp <= 5)",
+            5,
+        ),
+        (
+            moderator_user.id if moderator_user else None,
+            "AUCTION_LISTING_REVIEW",
+            "auction_listing",
+            first_approved_listing.id if first_approved_listing else None,
+            {"moderation_status": "pending_review"},
+            {"moderation_status": "approved"},
+            "Đạt chuẩn kiểm định 12 bước: đủ ảnh cận cảnh, phân hạng Cond chính xác và minh bạch khuyết điểm",
+            8,
+        ),
+        (
+            moderator_user.id if moderator_user else None,
+            "AUCTION_LISTING_REVIEW",
+            "auction_listing",
+            rejected_listing_ids.get("Áo Hoodie Streetwear Không Rõ Nguồn · Hồ Sơ #R01"),
+            {"moderation_status": "pending_review"},
+            {"moderation_status": "rejected"},
+            "Thiếu ảnh cận cảnh tem nhãn và lỗi bề mặt theo chuẩn 12 bước H²H",
+            13,
+        ),
+        (
+            operator_user.id if operator_user else None,
+            "SHOP_INVENTORY_ADJUST",
+            "blindbox_sku",
+            sku_01[0].id if sku_01 else None,
+            {"on_hand_qty": 10},
+            {"on_hand_qty": 14},
+            "Nhập bổ sung 4 hộp Blindbox Streetwear & Vintage sau chu trình khử khuẩn UV-C",
+            16,
+        ),
+        (
+            moderator_user.id if moderator_user else None,
+            "AUCTION_LISTING_REVIEW",
+            "auction_listing",
+            rejected_listing_ids.get("Tai Nghe Retro Chưa Test Kênh Âm · Hồ Sơ #R02"),
+            {"moderation_status": "pending_review"},
+            {"moderation_status": "rejected"},
+            "Chưa đạt kiểm định chức năng âm thanh trước khi niêm yết",
+            19,
+        ),
+        (
+            admin_user.id if admin_user else None,
+            "RESERVATION_SWEEP",
+            "system",
+            None,
+            None,
+            {"shop_orders_expired": 0, "recommerce_orders_expired": 0, "auction_orders_expired": 0},
+            "Rà soát định kỳ giữ chỗ tồn kho hết hạn — toàn bộ tồn kho đã khớp sổ cái",
+            22,
+        ),
+    ]
+
+    for actor_id, action_code, entity_type, entity_id, before_data, after_data, reason, hours_ago in audit_specs:
+        existing_audit = db.execute(
+            select(AuditEvent).where(
+                AuditEvent.action_code == action_code,
+                AuditEvent.reason == reason,
+            )
+        ).scalars().first()
+        if existing_audit is not None:
+            continue
+        db.add(AuditEvent(
+            actor_user_id=actor_id,
+            action_code=action_code,
+            entity_type=entity_type,
+            entity_id=entity_id,
+            before_data=before_data,
+            after_data=after_data,
+            reason=reason,
+            occurred_at=now - timedelta(hours=hours_ago),
+        ))
+        count += 1
+
+    if count:
+        db.flush()
+    return count
+
+
 def main() -> None:
     engine = get_engine()
     with Session(engine) as db:
@@ -1784,8 +2263,9 @@ def main() -> None:
         review_count = seed_reviews(db)
         comment_count = seed_journal_comments(db)
         staff_count = seed_staff_accounts(db)
+        ops_count = seed_operations_demo(db)
         db.commit()
-    print(f"demo seed complete: blindbox_changes={blindbox_count}, auction_changes={auction_count}, shopping_changes={shopping_count}, room_changes={room_count}, journal_changes={journal_count}, engagement_changes={engagement_count}, review_changes={review_count}, comment_changes={comment_count}, staff_changes={staff_count}")
+    print(f"demo seed complete: blindbox_changes={blindbox_count}, auction_changes={auction_count}, shopping_changes={shopping_count}, room_changes={room_count}, journal_changes={journal_count}, engagement_changes={engagement_count}, review_changes={review_count}, comment_changes={comment_count}, staff_changes={staff_count}, ops_changes={ops_count}")
 
 
 if __name__ == "__main__":

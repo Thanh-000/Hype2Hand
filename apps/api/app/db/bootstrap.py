@@ -9,9 +9,10 @@ from sqlalchemy.orm import Session
 
 import app.db.models  # noqa: F401 - register all SQLAlchemy tables
 from app.db.base import Base
-from app.db.models.blindbox import BlindboxProduct, CollectorCardSet
+from app.db.models.blindbox import BlindboxProduct, CollectorCardSet, ShopOrder
 from app.db.models.identity import Role
 from app.db.models.marketplace import AuctionRoom, RecommerceProduct
+from app.db.models.operations import AuditEvent
 from app.db.models.storefront import JournalPost
 from app.db.session import get_engine
 
@@ -29,6 +30,8 @@ def _is_demo_data_ready(db: Session) -> bool:
     journal_count = db.execute(select(func.count()).select_from(JournalPost)).scalar_one()
     role_count = db.execute(select(func.count()).select_from(Role)).scalar_one()
     card_set_count = db.execute(select(func.count()).select_from(CollectorCardSet)).scalar_one()
+    shop_order_count = db.execute(select(func.count()).select_from(ShopOrder)).scalar_one()
+    audit_event_count = db.execute(select(func.count()).select_from(AuditEvent)).scalar_one()
     return (
         active_blindboxes >= 5
         and recommerce_count >= 200
@@ -36,6 +39,8 @@ def _is_demo_data_ready(db: Session) -> bool:
         and journal_count >= 5
         and role_count >= 3
         and card_set_count >= 1
+        and shop_order_count >= 5
+        and audit_event_count >= 6
     )
 
 
@@ -59,6 +64,7 @@ def bootstrap_demo_database(engine: Engine | None = None, *, force: bool = False
             seed_journal,
             seed_journal_comments,
             seed_journal_engagement,
+            seed_operations_demo,
             seed_reviews,
             seed_shopping_products,
             seed_staff_accounts,
@@ -76,6 +82,7 @@ def bootstrap_demo_database(engine: Engine | None = None, *, force: bool = False
             "review_changes": seed_reviews(db),
             "comment_changes": seed_journal_comments(db),
             "staff_changes": seed_staff_accounts(db),
+            "ops_changes": seed_operations_demo(db),
             "collector_card_changes": seed_collector_cards(db),
         }
         db.commit()

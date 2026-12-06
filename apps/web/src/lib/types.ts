@@ -676,3 +676,395 @@ export interface WalletTransactionItem {
 export interface WalletTransactionListResponse {
   items: WalletTransactionItem[];
 }
+
+/* -------------------------------------------------------------------------- */
+/* Operations & Analytics Admin Console (`/api/v1/admin/*`)                   */
+/* -------------------------------------------------------------------------- */
+
+export type AdminPrimaryRole = "ADMIN" | "SHOP_OPERATOR" | "MODERATOR";
+
+export type StockHealthLevel = "healthy" | "low" | "critical";
+
+export interface AdminOverviewKpis {
+  blindbox_orders: number;
+  blindbox_ready_to_dispatch: number;
+  blindbox_gmv_minor: number;
+  marketplace_orders: number;
+  marketplace_gmv_minor: number;
+  auction_rooms_total: number;
+  auction_rooms_live: number;
+  auction_lots_total: number;
+  auction_lots_active: number;
+  auction_bids_total: number;
+  auction_orders: number;
+  auction_gmv_minor: number;
+  combined_gmv_minor: number;
+  c2c_gmv_minor: number;
+  estimated_decree_117_tax_minor: number;
+  blindbox_sku_count: number;
+  blindbox_units_on_hand: number;
+  blindbox_units_reserved: number;
+  blindbox_units_available: number;
+  low_stock_sku_count: number;
+  listings_pending: number;
+  listings_approved: number;
+  listings_rejected: number;
+  listings_changes_requested: number;
+  marketplace_items_active: number;
+  marketplace_avg_rating: number;
+  marketplace_review_count: number;
+  marketplace_avg_cond_score: number;
+  journal_posts: number;
+  journal_likes: number;
+  journal_views: number;
+  journal_comments: number;
+  journal_subscribers: number;
+  total_users: number | null;
+  total_audit_events: number | null;
+}
+
+export interface AdminChannelRevenuePoint {
+  channel_key: string;
+  channel: string;
+  orders: number;
+  gmv_minor: number;
+}
+
+export interface AdminOrderStatusPoint {
+  status: string;
+  count: number;
+}
+
+export interface AdminCategoryInventoryPoint {
+  category_slug: string;
+  category: string;
+  items: number;
+  stock_units: number;
+  avg_price_minor: number;
+}
+
+export interface AdminConditionPoint {
+  condition_code: string;
+  grade: string;
+  count: number;
+}
+
+export interface AdminSkuStockLevelPoint {
+  sku_id: string;
+  sku_code: string;
+  title: string;
+  variant: string | null;
+  stock: number;
+  on_hand_qty: number;
+  reserved_qty: number;
+  available_qty: number;
+  price_minor: number;
+  status: StockHealthLevel;
+  sku_status: string;
+}
+
+export interface AdminJournalSummaryItem {
+  id: string;
+  slug: string;
+  title: string;
+  image_url: string | null;
+  view_count: number;
+  like_count: number;
+  comment_count: number;
+  published_at: string | null;
+}
+
+export interface AdminOverviewResponse {
+  generated_at: string;
+  role_scope: string[];
+  primary_role: AdminPrimaryRole;
+  kpis: AdminOverviewKpis;
+  charts: {
+    revenue_by_channel: AdminChannelRevenuePoint[];
+    orders_by_status: AdminOrderStatusPoint[];
+    inventory_by_category: AdminCategoryInventoryPoint[];
+    condition_distribution: AdminConditionPoint[];
+    sku_stock_levels: AdminSkuStockLevelPoint[];
+  };
+  journal_summary: AdminJournalSummaryItem[];
+}
+
+export interface AdminOrderLineItem {
+  sku_id: string;
+  sku_code: string;
+  title: string;
+  unit_price_minor: number;
+  quantity: number;
+  line_total_minor: number;
+}
+
+export interface AdminShipmentSummary {
+  shipment_id: string;
+  carrier_code: string;
+  tracking_number: string;
+  status: string;
+}
+
+export interface AdminShopOrderItem {
+  id: string;
+  order_number: string;
+  status: string;
+  payment_status: string;
+  currency_code: string;
+  subtotal_minor: number;
+  shipping_minor: number;
+  discount_minor: number;
+  total_minor: number;
+  buyer_id: string;
+  buyer_name: string;
+  buyer_email: string | null;
+  shipping_address: Record<string, unknown> | null;
+  item_count: number;
+  items: AdminOrderLineItem[];
+  shipment: AdminShipmentSummary | null;
+  placed_at: string | null;
+  created_at: string | null;
+}
+
+export interface AdminShopOrderListResponse {
+  items: AdminShopOrderItem[];
+  total: number;
+  limit: number;
+  offset: number;
+  status_counts: Record<string, number>;
+}
+
+export interface AdminInventoryItem {
+  sku_id: string;
+  sku_code: string;
+  product_id: string;
+  product_title: string;
+  variant_label: string | null;
+  price_minor: number;
+  currency_code: string;
+  status: string;
+  stock_status: StockHealthLevel;
+  on_hand_qty: number;
+  reserved_qty: number;
+  available_qty: number;
+  image_url: string | null;
+}
+
+export interface AdminInventoryResponse {
+  items: AdminInventoryItem[];
+  summary: {
+    sku_count: number;
+    total_on_hand: number;
+    total_reserved: number;
+    total_available: number;
+    low_stock_count: number;
+  };
+}
+
+export interface AdminMarketplaceOrderLineItem {
+  product_id: string;
+  title: string;
+  condition_code: string;
+  condition_grade: string;
+  unit_price_minor: number;
+  quantity: number;
+  line_total_minor: number;
+}
+
+export interface AdminMarketplaceOrderItem {
+  id: string;
+  order_number: string;
+  status: string;
+  payment_status: string;
+  payment_method: string;
+  currency_code: string;
+  subtotal_minor: number;
+  shipping_minor: number;
+  total_minor: number;
+  buyer_id: string;
+  buyer_name: string;
+  buyer_email: string | null;
+  shipping_address: Record<string, unknown> | null;
+  item_count: number;
+  items: AdminMarketplaceOrderLineItem[];
+  paid_at: string | null;
+  created_at: string | null;
+}
+
+export interface AdminMarketplaceOrderListResponse {
+  items: AdminMarketplaceOrderItem[];
+  total: number;
+  limit: number;
+  offset: number;
+  status_counts: Record<string, number>;
+}
+
+export interface AdminListingItem {
+  id: string;
+  title: string;
+  description: string;
+  image_url: string | null;
+  category_id: string;
+  category_name: string;
+  category_slug: string;
+  seller_profile_id: string;
+  seller_name: string;
+  seller_display_name: string;
+  condition_code: string;
+  condition_grade: string;
+  defects_disclosure: string | null;
+  included_items: string | null;
+  provenance_note: string | null;
+  asking_price_minor: number | null;
+  currency_code: string;
+  status: string;
+  moderation_status: string;
+  moderation_reason: string | null;
+  reviewed_by_name: string | null;
+  reviewed_at: string | null;
+  submitted_at: string | null;
+  approved_at: string | null;
+  created_at: string | null;
+}
+
+export interface AdminListingListResponse {
+  items: AdminListingItem[];
+  total: number;
+  limit: number;
+  offset: number;
+  counts: {
+    all: number;
+    pending: number;
+    approved: number;
+    rejected: number;
+    changes_requested: number;
+  };
+}
+
+export interface AdminAuctionLotOverview {
+  lot_id: string;
+  room_id: string;
+  room_title: string;
+  auction_session_id: string;
+  listing_id: string;
+  position: number;
+  title: string;
+  category_name: string;
+  seller_name: string;
+  condition_code: string;
+  condition_grade: string;
+  image_url: string | null;
+  status: string;
+  session_status: string;
+  starting_bid_minor: number;
+  current_bid_minor: number;
+  minimum_increment_minor: number;
+  bids_count: number;
+  callout_count: number;
+  product_deposit_minor: number | null;
+  winner_name: string | null;
+  sold_at: string | null;
+}
+
+export interface AdminAuctionRoomOverview {
+  room_id: string;
+  title: string;
+  description: string | null;
+  status: string;
+  currency_code: string;
+  entry_deposit_minor: number;
+  entry_deposit_rate_bps: number;
+  lot_deposit_rate_bps: number;
+  countdown_seconds: number;
+  callout_interval_seconds: number;
+  current_position: number;
+  lot_count: number;
+  participant_count: number;
+  total_bids: number;
+  starts_at: string | null;
+  ends_at: string | null;
+  active_lot: {
+    lot_id: string;
+    position: number;
+    title: string;
+    status: string;
+    current_bid_minor: number;
+    bids_count: number;
+  } | null;
+  lots: AdminAuctionLotOverview[];
+}
+
+export interface AdminAuctionsOverviewResponse {
+  summary: {
+    rooms_total: number;
+    rooms_live: number;
+    rooms_scheduled: number;
+    rooms_completed: number;
+    lots_total: number;
+    lots_sold: number;
+    total_bids: number;
+    total_participants: number;
+    auction_orders_count: number;
+    auction_gmv_minor: number;
+  };
+  rooms: AdminAuctionRoomOverview[];
+  lots: AdminAuctionLotOverview[];
+}
+
+export interface AdminAuditEventItem {
+  id: string;
+  actor_user_id: string | null;
+  actor_name: string;
+  actor_email: string | null;
+  action_code: string;
+  entity_type: string;
+  entity_id: string | null;
+  before_data: Record<string, unknown> | null;
+  after_data: Record<string, unknown> | null;
+  reason: string | null;
+  occurred_at: string | null;
+}
+
+export interface AdminAuditEventListResponse {
+  items: AdminAuditEventItem[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface AdminUserItem {
+  id: string;
+  display_name: string;
+  email: string;
+  account_status: string;
+  roles: string[];
+  wallet_balance_minor: number;
+  wallet_escrow_minor: number;
+  available_session_passes: number;
+  is_seller: boolean;
+  seller_status: string | null;
+  created_at: string | null;
+}
+
+export interface AdminUserListResponse {
+  items: AdminUserItem[];
+  total: number;
+  limit: number;
+  offset: number;
+  role_counts: {
+    all: number;
+    ADMIN: number;
+    SHOP_OPERATOR: number;
+    MODERATOR: number;
+    MEMBER: number;
+    [key: string]: number;
+  };
+}
+
+export interface ReleaseReservationsResponse {
+  status: string;
+  released_reservations?: number;
+  released_units?: number;
+  cancelled_orders?: number;
+  [key: string]: unknown;
+}

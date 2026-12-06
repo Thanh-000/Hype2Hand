@@ -5,14 +5,14 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.cache import get_cache
 from app.core.reservations import release_expired_reservations
-from app.db.models.auction import AuctionListing
-from app.db.models.blindbox import BlindboxSku, Category, ShopInventory, ShopOrder
-from app.db.models.identity import SellerProfile
+from app.db.models.auction import AuctionListing, ListingReview
+from app.db.models.blindbox import BlindboxProduct, BlindboxSku, Category, ShopInventory, ShopOrder, ShopOrderItem
+from app.db.models.identity import SellerProfile, User
 from app.db.models.marketplace import RecommerceOrder
 from app.db.models.operations import AuditEvent, Shipment
 from app.db.session import get_session
@@ -118,14 +118,27 @@ def review_listing(listing_id: uuid.UUID, payload: ReviewListingRequest, current
     listing = db.get(AuctionListing, listing_id)
     if listing is None:
         raise HTTPException(status_code=404, detail="Listing not found")
+    now = datetime.now(timezone.utc)
     previous_status = listing.moderation_status
     listing.moderation_status = payload.decision
     if payload.decision == "approved":
         listing.status = "active"
-        listing.approved_at = datetime.now(timezone.utc)
+        listing.approved_at = now
     elif payload.decision == "rejected":
         listing.status = "rejected"
-    listing.updated_at = datetime.now(timezone.utc)
+    listing.updated_at = now
+    latest_revision = db.execute(
+        select(func.coalesce(func.max(ListingReview.revision_number), 0))
+        .where(ListingReview.listing_id == listing.id)
+    ).scalar_one()
+    db.add(ListingReview(
+        listing_id=listing.id,
+        reviewer_user_id=current.user.id,
+        decision=payload.decision,
+        reason=payload.reason,
+        revision_number=int(latest_revision) + 1,
+        decided_at=now,
+    ))
     db.add(AuditEvent(
         actor_user_id=current.user.id,
         action_code="AUCTION_LISTING_REVIEW",
@@ -134,6 +147,7 @@ def review_listing(listing_id: uuid.UUID, payload: ReviewListingRequest, current
         before_data={"moderation_status": previous_status},
         after_data={"moderation_status": payload.decision},
         reason=payload.reason,
+        occurred_at=now,
     ))
     db.commit()
     return {"listing_id": str(listing.id), "moderation_status": listing.moderation_status}
@@ -168,10 +182,87 @@ def adjust_inventory(sku_id: uuid.UUID, payload: StockAdjustmentRequest, current
     return {"sku_id": str(sku.id), "on_hand_qty": inventory.on_hand_qty, "available_qty": inventory.on_hand_qty - inventory.reserved_qty}
 
 
+def _iso_utc(value: datetime | None) -> str | None:
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc).isoformat()
+    return value.astimezone(timezone.utc).isoformat()
+
+
+def _serialize_shop_orders_bulk(db: Session, orders: list[ShopOrder]) -> list[dict[str, object]]:
+    if not orders:
+        return []
+    order_ids = [order.id for order in orders]
+    buyer_ids = list({order.buyer_user_id for order in orders})
+
+    buyers = {
+        user.id: user
+        for user in db.execute(select(User).where(User.id.in_(buyer_ids))).scalars().all()
+    } if buyer_ids else {}
+
+    order_items_map: dict[uuid.UUID, list[dict[str, object]]] = {oid: [] for oid in order_ids}
+    for item in db.execute(
+        select(ShopOrderItem).where(ShopOrderItem.shop_order_id.in_(order_ids))
+    ).scalars().all():
+        order_items_map[item.shop_order_id].append({
+            "sku_id": str(item.sku_id),
+            "sku_code": item.sku_code_snapshot,
+            "title": item.product_title_snapshot,
+            "unit_price_minor": int(item.unit_price_minor),
+            "quantity": int(item.quantity),
+            "line_total_minor": int(item.line_total_minor),
+        })
+
+    shipments_map = {
+        shipment.shop_order_id: shipment
+        for shipment in db.execute(
+            select(Shipment).where(Shipment.shop_order_id.in_(order_ids))
+        ).scalars().all()
+        if shipment.shop_order_id is not None
+    }
+
+    output: list[dict[str, object]] = []
+    for order in orders:
+        buyer = buyers.get(order.buyer_user_id)
+        shipment = shipments_map.get(order.id)
+        line_items = order_items_map.get(order.id, [])
+        output.append({
+            "id": str(order.id),
+            "order_number": order.order_number,
+            "status": order.status,
+            "payment_status": order.payment_status,
+            "currency_code": order.currency_code,
+            "subtotal_minor": int(order.subtotal_minor),
+            "shipping_minor": int(order.shipping_minor),
+            "discount_minor": int(order.discount_minor),
+            "total_minor": int(order.total_minor),
+            "buyer_id": str(order.buyer_user_id),
+            "buyer_name": buyer.display_name if buyer else "Khách hàng H²H",
+            "buyer_email": buyer.email_normalized if buyer else None,
+            "shipping_address": order.shipping_address_snapshot,
+            "item_count": sum(int(i["quantity"]) for i in line_items),
+            "items": line_items,
+            "shipment": (
+                {
+                    "shipment_id": str(shipment.id),
+                    "carrier_code": shipment.carrier_code,
+                    "tracking_number": shipment.tracking_number,
+                    "status": shipment.status,
+                }
+                if shipment
+                else None
+            ),
+            "placed_at": _iso_utc(order.placed_at),
+            "created_at": _iso_utc(order.created_at),
+        })
+    return output
+
+
 @router.get("/shop/orders")
 def shop_operator_orders(current: CurrentUser = Depends(require_role("SHOP_OPERATOR", "ADMIN")), db: Session = Depends(get_session)):
-    orders = db.execute(select(ShopOrder).order_by(ShopOrder.created_at.desc()).limit(100)).scalars().all()
-    return {"items": [{"id": str(x.id), "order_number": x.order_number, "status": x.status, "payment_status": x.payment_status, "total_minor": x.total_minor} for x in orders]}
+    orders = db.execute(select(ShopOrder).order_by(ShopOrder.placed_at.desc(), ShopOrder.created_at.desc()).limit(100)).scalars().all()
+    return {"items": _serialize_shop_orders_bulk(db, orders)}
 
 
 @router.get("/categories")
@@ -215,21 +306,34 @@ def moderation_queue(current: CurrentUser = Depends(require_role("MODERATOR", "A
 @router.get("/shop/inventory")
 def shop_inventory(current: CurrentUser = Depends(require_role("SHOP_OPERATOR", "ADMIN")), db: Session = Depends(get_session)):
     rows = db.execute(
-        select(BlindboxSku, ShopInventory)
+        select(BlindboxSku, ShopInventory, BlindboxProduct)
+        .join(BlindboxProduct, BlindboxProduct.id == BlindboxSku.product_id)
         .outerjoin(ShopInventory, ShopInventory.sku_id == BlindboxSku.id)
         .order_by(BlindboxSku.sku_code)
     ).all()
-    items = [
-        {
+    items = []
+    for sku, inventory, product in rows:
+        on_hand = int(inventory.on_hand_qty) if inventory else 0
+        reserved = int(inventory.reserved_qty) if inventory else 0
+        available = max(on_hand - reserved, 0)
+        stock_status = "critical" if available <= 2 else ("low" if available <= 5 else "healthy")
+        disclosure = product.randomness_disclosure if isinstance(product.randomness_disclosure, dict) else {}
+        image_url = disclosure.get("image_url") if isinstance(disclosure.get("image_url"), str) else None
+        items.append({
             "sku_id": str(sku.id),
             "sku_code": sku.sku_code,
+            "product_id": str(product.id),
+            "product_title": product.title,
+            "variant_label": sku.variant_label,
+            "price_minor": int(sku.price_minor),
+            "currency_code": sku.currency_code,
             "status": sku.status,
-            "on_hand_qty": inventory.on_hand_qty if inventory else 0,
-            "reserved_qty": inventory.reserved_qty if inventory else 0,
-            "available_qty": max((inventory.on_hand_qty - inventory.reserved_qty) if inventory else 0, 0),
-        }
-        for sku, inventory in rows
-    ]
+            "stock_status": stock_status,
+            "on_hand_qty": on_hand,
+            "reserved_qty": reserved,
+            "available_qty": available,
+            "image_url": image_url,
+        })
     return {"items": items}
 
 
@@ -247,6 +351,7 @@ def create_shop_shipment(order_id: uuid.UUID, payload: ShipmentRequest, current:
     existing = db.execute(select(Shipment).where(Shipment.shop_order_id == order.id)).scalar_one_or_none()
     if existing:
         return {"shipment_id": str(existing.id), "tracking_number": existing.tracking_number, "status": existing.status, "idempotent": True}
+    previous_status = order.status
     shipment = Shipment(
         shop_order_id=order.id,
         fulfillment_type="SHOP",
@@ -258,6 +363,16 @@ def create_shop_shipment(order_id: uuid.UUID, payload: ShipmentRequest, current:
     )
     db.add(shipment)
     order.status = "ready_to_ship"
+    db.add(AuditEvent(
+        actor_user_id=current.user.id,
+        action_code="SHOP_SHIPMENT_CREATE",
+        entity_type="shop_order",
+        entity_id=order.id,
+        before_data={"status": previous_status},
+        after_data={"status": "ready_to_ship", "carrier_code": carrier_code, "tracking_number": tracking_number},
+        reason=f"Tạo vận đơn {tracking_number} qua {carrier_code} cho đơn {order.order_number}",
+        occurred_at=datetime.now(timezone.utc),
+    ))
     db.commit()
     db.refresh(shipment)
     return {"shipment_id": str(shipment.id), "tracking_number": shipment.tracking_number, "status": shipment.status, "idempotent": False}
@@ -318,4 +433,14 @@ def trigger_release_expired_reservations(
     db: Session = Depends(get_session),
 ):
     summary = release_expired_reservations(db)
+    released_total = int(summary.get("shop_units_released", 0)) + int(summary.get("recommerce_units_released", 0))
+    db.add(AuditEvent(
+        actor_user_id=current.user.id,
+        action_code="RESERVATION_SWEEP",
+        entity_type="system",
+        after_data=summary,
+        reason=f"Giải phóng giữ chỗ hết hạn: {released_total} sản phẩm được hoàn về kho",
+        occurred_at=datetime.now(timezone.utc),
+    ))
+    db.commit()
     return {"status": "ok", **summary}

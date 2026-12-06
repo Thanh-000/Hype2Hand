@@ -1255,6 +1255,534 @@ const EXACT_MAP: Record<string, string> = {
   "Cần bổ sung ảnh cận cảnh khuyết điểm": "Additional macro flaw photos required",
   "Không đáp ứng chính sách đăng bán": "Does not meet listing guidelines",
 
+  // Redesigned 3-Role Operations Console (`/admin` — Shell, Login, Roles & Workspaces)
+  "Đang xác thực phiên vận hành Hype2Hand…": "Verifying Hype2Hand operations session…",
+  "Không tải được dữ liệu bảng điều khiển vận hành.":
+    "Unable to load operations console data.",
+  "Không tải được danh sách đơn Sàn đồ cũ.":
+    "Unable to load Marketplace orders.",
+  "Không tải được hàng đợi kiểm duyệt C2C.":
+    "Unable to load C2C moderation queue.",
+  "Không tải được danh bạ tài khoản RBAC.":
+    "Unable to load RBAC account directory.",
+  "Không tải được nhật ký kiểm toán.": "Unable to load audit log.",
+  "Không thể tạo vận đơn.": "Unable to create shipment.",
+  "Không thể chạy tác vụ giải phóng giữ chỗ.":
+    "Unable to run expired reservation release.",
+  "Không thể cập nhật tồn kho SKU.": "Unable to update SKU inventory.",
+  "Đã duyệt mở bán tin đăng và ghi nhận AuditEvent.":
+    "Listing approved for sale and logged to AuditEvent.",
+  "Đã gửi yêu cầu bổ sung thông tin đến người bán.":
+    "Change request sent to the seller.",
+  "Đã từ chối tin đăng và ghi nhận lý do kiểm toán.":
+    "Listing rejected and audit reason recorded.",
+  "Không thể cập nhật quyết định kiểm duyệt.":
+    "Unable to save moderation decision.",
+  "Đóng thông báo lỗi": "Dismiss error notice",
+  "Đóng thông báo": "Dismiss notice",
+
+  "Tổng quan điều hành": "Executive Overview",
+  "Tổng quan Vận hành Kho": "Warehouse Operations Overview",
+  "Tổng quan Kiểm duyệt": "Moderation Overview",
+  "Chỉ số doanh thu 3 kênh, kiểm định chất lượng và sức khỏe hệ thống":
+    "3-channel revenue metrics, quality grading, and platform health",
+  "Điều phối giao vận SLA 24h, tồn kho Blindbox và năng lực xuất kho":
+    "24h SLA fulfillment dispatch, Blindbox inventory, and warehouse readiness",
+  "Chất lượng sản phẩm toàn sàn, tiến độ kiểm duyệt C2C và cộng đồng":
+    "Platform condition quality, C2C review velocity, and community engagement",
+  "Đơn hàng & Giao vận": "Orders & Fulfillment",
+  "Đơn hàng & Tạo vận đơn": "Orders & Shipment Dispatch",
+  "Xử lý đơn Blindbox B2C, đơn Sàn đồ cũ C2C và tạo vận đơn đối tác":
+    "Process B2C Blindbox & C2C Marketplace orders and dispatch carrier shipments",
+  "Kiểm duyệt C2C": "C2C Moderation",
+  "Hàng đợi Kiểm duyệt C2C": "C2C Moderation Queue",
+  "Thẩm định tin đăng theo quy trình 12 bước và lưu nhật ký kiểm toán":
+    "Verify listings under the 12-step standard with immutable audit logging",
+  "Kho & SKU Blindbox": "Warehouse & Blindbox SKUs",
+  "Quản trị Tồn kho SKU": "SKU Inventory Control",
+  "Cập nhật tồn kho Blindbox tức thì và phân bổ danh mục đồ cũ":
+    "Adjust Blindbox SKU stock in real time and track secondhand catalog mix",
+  "Lịch phiên Đấu giá": "Auction Schedule",
+  "Đấu giá & Tạp chí": "Auctions & Journal",
+  "Giám sát Đấu giá": "Auction Operations",
+  "Chế độ chỉ xem · Theo dõi 5 phòng đấu giá để chuẩn bị đóng gói sau phiên":
+    "Read-only view · Track all 5 auction rooms to coordinate post-auction packing",
+  "Giám sát tuân thủ 5 phòng đấu giá và chỉ số tương tác Tạp chí H²H":
+    "Compliance monitoring across 5 auction rooms and H²H Journal engagement",
+  "Theo dõi trực tiếp 5 phòng đấu giá, 20 lô hàng và cọc tham gia":
+    "Live monitoring of 5 auction rooms, 20 lots, and participant deposits",
+  "Nhân sự & Kiểm toán": "RBAC & Audit Trail",
+  "Danh bạ phân quyền RBAC và nhật ký kiểm toán bất biến hệ thống":
+    "RBAC staff directory and immutable system audit trail",
+
+  "Quản trị Điều hành": "Executive Control",
+  "Toàn quyền 6 phân khu điều hành": "Full access across all 6 ops workspaces",
+  "Toàn quyền 6 phân khu & Kiểm toán": "Full access to all 6 workspaces & Audit",
+  "Vận hành Kho & Giao vận": "Warehouse & Fulfillment",
+  "Vận hành Kho": "Warehouse Ops",
+  "Đơn hàng · Vận đơn · Kho SKU": "Orders · Shipments · SKU Stock",
+  "Đơn hàng, Vận đơn & Tồn kho SKU": "Orders, Shipments & SKU Inventory",
+  "Kiểm duyệt & Chất lượng": "Trust & Moderation",
+  "Kiểm duyệt viên": "Moderator",
+  "Duyệt tin C2C · Đấu giá · Tạp chí": "C2C Review · Auctions · Journal",
+  "Duyệt tin C2C, Đấu giá & Tạp chí": "C2C Review, Auctions & Journal",
+  "Hoạt động ổn định": "Systems Operational",
+  "Phân khu vận hành nội bộ": "Internal operations workspaces",
+  "Phân khu được cấp quyền": "Authorized Workspaces",
+  "Chỉ xem": "Read-Only",
+  "Trung tâm Chính sách": "Policy Center",
+  "Thanh điều hướng quản trị": "Admin navigation sidebar",
+  "Menu điều hướng quản trị": "Admin navigation drawer",
+  "Đóng thanh điều hướng": "Close navigation drawer",
+  "Mở menu điều hướng quản trị": "Open admin navigation menu",
+  "Đồng bộ": "Synced",
+  "Làm mới dữ liệu": "Refresh data",
+  "Chọn ngôn ngữ Tiếng Việt hoặc Tiếng Anh":
+    "Switch language between Vietnamese and English",
+  "Chuyển sang giao diện Sáng": "Switch to Light Mode",
+  "Chuyển sang giao diện Đêm sao Tối": "Switch to Starry Night Dark Mode",
+  "Chế độ Sáng (Hoàng hôn Hologram)": "Light Mode (Sunset Hologram)",
+  "Chế độ Tối (Đêm sao Tím Xanh)": "Dark Mode (Starry Violet-Blue)",
+
+  // Executive Staff Sign-In & Access Denied Gates
+  "Vui lòng nhập địa chỉ email nhân sự hợp lệ.":
+    "Please enter a valid staff email address.",
+  "Mật khẩu nhân sự cần tối thiểu 8 ký tự.":
+    "Staff password must be at least 8 characters.",
+  "Không thể đăng nhập vào cổng vận hành.":
+    "Unable to sign in to the operations portal.",
+  "Cổng Điều hành Vận hành Hype2Hand": "Hype2Hand Operations Command Center",
+  "Đăng nhập bằng tài khoản phân quyền RBAC để quản trị đơn hàng 3 kênh, tồn kho Blindbox, kiểm duyệt tin đăng 12 bước và nhật ký kiểm toán.":
+    "Sign in with an RBAC-authorized account to manage 3-channel orders, Blindbox stock, 12-step listing moderation, and audit logs.",
+  "Email nhân sự": "Staff Email",
+  "Nhập mật khẩu truy cập": "Enter access password",
+  "Đang xác thực quyền…": "Verifying access…",
+  "Đăng nhập cổng vận hành": "Sign In to Operations Portal",
+  "Truy cập nhanh 3 vai trò RBAC": "Quick Access · 3 RBAC Roles",
+  "Điền nhanh tài khoản đánh giá": "One-Click Demo Role Fill",
+  "Chọn một vai trò bên dưới để tự động điền thông tin đăng nhập và trải nghiệm giao diện vận hành phân tách quyền hạn thực tế.":
+    "Pick a role below to auto-fill credentials and explore each tailored, permission-scoped operations dashboard.",
+  "Giới hạn truy cập RBAC": "RBAC Access Restricted",
+  "Không đủ quyền vận hành nội bộ": "Insufficient Internal Operations Access",
+  "Đăng xuất để đổi tài khoản": "Sign Out & Switch Account",
+
+  // Admin Labels (Statuses, Payment, Moderation, Auction, Roles, Carriers, Quick Reasons)
+  "Chưa thanh toán": "Unpaid",
+  "Đã hoàn tiền": "Refunded",
+  "Thất bại": "Failed",
+  "COD tiền mặt": "Cash on Delivery",
+  "Chuyển khoản": "Bank Transfer",
+  "Ví H²H": "H²H Wallet",
+  "Chờ kiểm duyệt": "Pending Review",
+  "Đã duyệt mở bán": "Approved & Live",
+  "Yêu cầu bổ sung": "Changes Requested",
+  "Đã từ chối": "Rejected",
+  "Chờ duyệt": "Pending",
+  "Đã duyệt": "Approved",
+  "Đã lên lịch": "Scheduled",
+  "Đang mở phòng": "Room Open",
+  "Đang đấu giá": "Live Auction",
+  "Đang trả giá": "Live Bidding",
+  "Chờ lên sàn": "Queued",
+  "Chờ cọc lô hàng": "Awaiting Lot Deposit",
+  "Đã chốt phiên": "Sold",
+  "Đã hoàn tất": "Completed",
+  "Đã kết thúc": "Ended",
+  "Có người thắng": "Winner Confirmed",
+  "Không có lượt giá": "No Bids",
+  "Đã tất toán": "Settled",
+  "Chờ đặt cọc": "Awaiting Deposit",
+  "Người bán C2C": "C2C Seller",
+  "Người mua": "Buyer",
+  "Thành viên": "Member",
+  "Nhân sự nội bộ": "Internal Staff",
+  "Kiểm duyệt tin C2C": "C2C Listing Review",
+  "Điều chỉnh tồn kho SKU": "SKU Stock Adjustment",
+  "Tạo vận đơn Blindbox": "Blindbox Shipment Created",
+  "Giải phóng giữ chỗ quá hạn": "Release Expired Reservations",
+  "Kiểm toán chính sách RBAC": "RBAC Policy Audit",
+  "Cập nhật phân quyền": "Role Permissions Updated",
+  "Tất toán phiên đấu giá": "Auction Session Settled",
+  "Giao Hàng Nhanh (GHN)": "Giao Hang Nhanh (GHN)",
+  "24h nội thành": "24h metro",
+  "Giao Hàng Tiết Kiệm (GHTK)": "Giao Hang Tiet Kiem (GHTK)",
+  "Liên tỉnh": "Inter-provincial",
+  "Toàn quốc": "Nationwide",
+  "Nhanh 24–48h": "Express 24–48h",
+  "Đạt chuẩn 12 bước": "Meets 12-Step Standard",
+  "Đạt chuẩn kiểm định 12 bước, ảnh chi tiết rõ nét và khai báo tình trạng đầy đủ.":
+    "Passes 12-step verification with clear macro photos and complete condition disclosure.",
+  "Thiếu ảnh cận cảnh tem/nhãn": "Missing Tag/Label Macro Photos",
+  "Vui lòng bổ sung ảnh cận cảnh tem thương hiệu, đường may và nhãn size thực tế.":
+    "Please add close-up photos of the brand tag, stitching, and actual size label.",
+  "Chưa rõ khuyết điểm": "Unclear Flaw Disclosure",
+  "Cần khai báo chi tiết hơn các vết xước/khuyết điểm nhỏ để minh bạch cho người mua.":
+    "Please disclose minor scuffs or flaws in greater detail for buyer transparency.",
+  "Không đúng phân hạng Cond": "Incorrect Cond Grade",
+  "Ảnh thực tế chưa khớp với phân hạng tình trạng đã chọn, cần điều chỉnh lại Cond.":
+    "Actual photos do not match the selected condition grade; please adjust the Cond score.",
+  "Không đạt chính sách H²H": "Does Not Meet H²H Policy",
+  "Sản phẩm không đáp ứng tiêu chuẩn chất lượng hoặc danh mục kiểm định của Hype2Hand.":
+    "Item does not meet Hype2Hand quality standards or eligible inspection categories.",
+
+  // Admin Charts & Gauges
+  "Sàn đồ cũ C2C": "C2C Marketplace",
+  "Sàn 2Hand C2C": "2Hand C2C Marketplace",
+  "Cơ cấu GMV & Đơn hàng theo 3 kênh": "3-Channel GMV & Order Share",
+  "So sánh tỷ trọng doanh thu giữa Blindbox B2C, Sàn đồ cũ C2C và Đấu giá C2C":
+    "Revenue mix across B2C Blindbox, C2C Marketplace, and C2C Auctions",
+  "Biểu đồ tròn phân bổ GMV theo kênh": "Donut chart of GMV distribution by channel",
+  "Tổng GMV": "Total GMV",
+  "Phân bổ Danh mục Sàn đồ cũ (10 nhóm hàng)":
+    "Marketplace Category Distribution (10 Categories)",
+  "Số lượng sản phẩm đang mở bán và đơn giá trung bình theo từng danh mục":
+    "Active listings and average asking price by category",
+  "Chưa có dữ liệu phân bổ danh mục.": "No category distribution data available.",
+  "Hạng S": "Grade S",
+  "Hạng A": "Grade A",
+  "Hạng B": "Grade B",
+  "Cond 9.5/10 · Như mới": "Cond 9.5/10 · Near-Mint",
+  "Cond 9/10 · Rất tốt": "Cond 9/10 · Excellent",
+  "Cond 8–8.5/10 · Chuẩn đẹp": "Cond 8–8.5/10 · Very Good",
+  "Upcycled · Chế tác lại": "Upcycled · Artisan Rework",
+  "Phân hạng Chất lượng Kiểm định (Cond)": "Inspection Condition Grade Mix (Cond)",
+  "Tỷ trọng sản phẩm đạt chuẩn Hạng S, Hạng A, Hạng B và Tái chế sáng tạo":
+    "Share of items graded Grade S, Grade A, Grade B, and Upcycled",
+  "Thanh tỷ trọng phân hạng chất lượng sản phẩm":
+    "Stacked quality grade distribution bar",
+  "Mức tồn kho SKU Blindbox theo ngưỡng cảnh báo":
+    "Blindbox SKU Stock Levels & Alert Threshold",
+  "Đánh dấu ngưỡng bổ sung hàng (≤ 5 hộp) để đảm bảo SLA giao vận 24 giờ":
+    "Tracks reorder threshold (≤ 5 boxes) to protect 24-hour dispatch SLA",
+  "Kho ổn định": "Stock Healthy",
+  "Khẩn cấp": "Critical",
+  "Sắp hết": "Low Stock",
+  "Ổn định": "Healthy",
+  "Chưa có dữ liệu SKU Blindbox.": "No Blindbox SKU data available.",
+  "Trạng thái xử lý đơn hàng toàn hệ thống": "Platform-Wide Order Status Breakdown",
+
+  // Overview Panels (ADMIN, SHOP_OPERATOR, MODERATOR)
+  "Chưa có dữ liệu tổng quan. Nhấn Làm mới để đồng bộ lại từ máy chủ.":
+    "No overview data loaded yet. Click Refresh to sync from the server.",
+  "Toàn cảnh Điều hành Đa kênh Hype2Hand":
+    "Hype2Hand Multi-Channel Executive Overview",
+  "Theo dõi đồng bộ GMV 3 kênh, năng lực kho Blindbox, hàng đợi kiểm duyệt 12 bước và nhật ký kiểm toán RBAC theo thời gian thực.":
+    "Real-time visibility across 3-channel GMV, Blindbox stock capacity, 12-step moderation queue, and RBAC audit trails.",
+  "Chỉ số điều hành cốt lõi": "Core executive metrics",
+  "Tổng GMV 3 kênh": "Combined 3-Channel GMV",
+  "Tổng đơn hàng toàn sàn": "Total Platform Orders",
+  "Tồn kho Blindbox khả dụng": "Available Blindbox Stock",
+  "Đủ định mức": "Above Threshold",
+  "Phòng Đấu giá & Lô hàng": "Auction Rooms & Lots",
+  "Tài khoản RBAC & Kiểm toán": "RBAC Accounts & Audit",
+  "Tương tác Tạp chí H²H & Cộng đồng": "H²H Journal & Community Pulse",
+  "Bài viết": "Articles",
+  "Lượt xem": "Views",
+  "Lượt thích": "Likes",
+  "Phạm vi: Đơn hàng · Tạo vận đơn · Tồn kho SKU · Lịch phiên":
+    "Scope: Orders · Shipment Dispatch · SKU Inventory · Auction Schedule",
+  "Trung tâm Vận hành Kho & Điều phối Giao vận":
+    "Warehouse & Fulfillment Operations Hub",
+  "Ưu tiên xuất kho các đơn Blindbox đã xác nhận trong khung SLA 24 giờ, bổ sung kịp thời các SKU dưới ngưỡng cảnh báo và theo dõi lịch phiên đấu giá để đóng gói.":
+    "Prioritize confirmed Blindbox dispatches within the 24-hour SLA, replenish low-stock SKUs, and track auction schedules for packing prep.",
+  "Bổ sung tồn kho SKU": "Restock SKU Inventory",
+  "Chỉ số vận hành kho và giao vận": "Warehouse and fulfillment metrics",
+  "Đơn sẵn sàng giao": "Ready to Dispatch",
+  "Ưu tiên xuất kho": "Dispatch Priority",
+  "Đã thanh toán / COD": "Paid / Confirmed COD",
+  "Tổng đơn 2 kênh": "Total B2C + C2C Orders",
+  "Tổng tồn kho Blindbox": "Total Blindbox Units",
+  "Cảnh báo SKU sắp hết": "Low-Stock SKU Alerts",
+  "Cần nhập thêm": "Restock Needed",
+  "An toàn": "Safe Level",
+  "Ngưỡng cảnh báo ≤ 5 hộp": "Alert threshold ≤ 5 boxes",
+  "Tiến độ xử lý SLA 24h": "24h SLA Fulfillment Rate",
+  "Đơn đã xác nhận / xuất vận": "Confirmed / dispatched orders",
+  "Tỷ trọng Đơn hàng & GMV theo kênh giao vận":
+    "Order Volume & GMV by Fulfillment Channel",
+  "Theo dõi khối lượng xử lý giữa Blindbox B2C, Sàn đồ cũ C2C và Đấu giá":
+    "Workload mix across B2C Blindbox, C2C Marketplace, and Auctions",
+  "Phân bổ tồn hàng 10 danh mục Sàn đồ cũ":
+    "10-Category Marketplace Stock Breakdown",
+  "Hỗ trợ lên kế hoạch đóng gói và chuẩn bị vật tư giao nhận":
+    "Supports packing forecasts and shipping supply planning",
+  "Phạm vi: Kiểm duyệt C2C 12 bước · Giám sát Đấu giá · Tạp chí H²H":
+    "Scope: 12-Step C2C Moderation · Auction Compliance · H²H Journal",
+  "Trung tâm Kiểm duyệt Tin đăng & Chuẩn Chất lượng Sàn":
+    "Trust, Inspection & Content Moderation Hub",
+  "Bảo vệ niềm tin người mua thông qua quy trình kiểm định 12 bước, minh bạch khai báo khuyết điểm và kiểm soát tuân thủ tại 5 phòng đấu giá C2C.":
+    "Protect buyer trust with 12-step verification, upfront flaw disclosure, and compliance oversight across 5 C2C auction rooms.",
+  "Xem Đấu giá & Tạp chí": "View Auctions & Journal",
+  "Chỉ số kiểm duyệt và chất lượng": "Moderation and quality metrics",
+  "Tin C2C chờ duyệt": "Pending C2C Listings",
+  "Cần thẩm định": "Review Required",
+  "Ghi nhận kèm AuditEvent": "Logged with AuditEvent",
+  "Đạt chuẩn kiểm định 12 bước": "Meets 12-step inspection standard",
+  "Từ chối & Yêu cầu sửa": "Rejected & Changes Requested",
+  "Điểm Cond trung bình sàn": "Platform Avg Cond Score",
+  "Chuẩn kiểm định": "Inspection Standard",
+  "Tính trên toàn bộ sản phẩm mở bán": "Across all active catalog listings",
+  "Đánh giá người mua": "Verified Buyer Rating",
+  "Phản hồi thực tế sau giao nhận": "Post-delivery verified reviews",
+  "Tương tác Tạp chí H²H": "H²H Journal Engagement",
+  "Theo dõi mức độ quan tâm và bình luận cộng đồng trên các bài hướng dẫn kiểm định":
+    "Track reader views and community discussions across inspection guides",
+  "Xem chi tiết phiên & tạp chí": "Open Auctions & Journal",
+
+  // Orders & Fulfillment Panel
+  "Tất cả trạng thái": "All Statuses",
+  "Không còn đơn chờ tạo vận đơn": "No orders awaiting dispatch",
+  "Kênh đơn hàng": "Order channels",
+  "Bàn Tạo vận đơn Giao vận Blindbox": "Blindbox Shipment Dispatch Workbench",
+  "Chọn đơn đã thanh toán hoặc COD đã xác nhận, gán hãng vận chuyển và sinh mã vận đơn tức thì.":
+    "Select a paid or confirmed COD order, assign a carrier, and generate a tracking code instantly.",
+  "Đơn hàng sẵn sàng giao": "Ready-to-Ship Order",
+  "Chọn đơn hàng sẵn sàng tạo vận đơn": "Select order ready for shipment dispatch",
+  "Chọn đơn vị vận chuyển": "Select shipping carrier",
+  "Mã vận đơn đối tác": "Carrier Tracking Code",
+  "Tự động sinh mã vận đơn": "Auto-generate tracking code",
+  "Tạo mã": "Generate",
+  "Tìm mã đơn, khách hàng hoặc mã SKU…": "Search order #, customer, or SKU…",
+  "Tìm đơn hàng Blindbox": "Search Blindbox orders",
+  "Lọc trạng thái đơn Blindbox": "Filter Blindbox order status",
+  "Mã đơn & Thời gian": "Order # & Timestamp",
+  "Khách hàng": "Customer",
+  "Sản phẩm / SKU": "Items / SKU",
+  "Vận đơn": "Shipment",
+  "Chọn tạo vận đơn": "Select to Dispatch",
+  "Không tìm thấy đơn hàng Blindbox nào khớp bộ lọc hiện tại.":
+    "No Blindbox orders match the current filter.",
+  "Tìm mã đơn C2C, tên sản phẩm hoặc người mua…":
+    "Search C2C order #, item title, or buyer…",
+  "Tìm đơn hàng Sàn đồ cũ C2C": "Search C2C Marketplace orders",
+  "Lọc trạng thái đơn Sàn đồ cũ": "Filter Marketplace order status",
+  "Mã đơn C2C": "C2C Order #",
+  "Món đồ kiểm định": "Verified Item",
+  "Phương thức & TT": "Method & Payment",
+  "Không tìm thấy đơn hàng Sàn đồ cũ nào phù hợp.":
+    "No Marketplace orders match the current filter.",
+
+  // Moderation Panel
+  "1–3 · Tem nhãn & Mã serial": "1–3 · Brand Tags & Serial Numbers",
+  "4–6 · Đường may, khóa & form dáng": "4–6 · Stitching, Hardware & Structure",
+  "7–9 · Đối chiếu ảnh khuyết điểm thật": "7–9 · Upfront Macro Flaw Verification",
+  "10–12 · Xếp hạng Cond & Giá đề xuất": "10–12 · Cond Grading & Pricing Check",
+  "Đạt chuẩn kiểm định 12 bước và hình ảnh rõ nét":
+    "Passes 12-step verification with clear inspection photos",
+  "Cần bổ sung ảnh cận cảnh tem nhãn và mô tả khuyết điểm":
+    "Requires close-up tag photos and clearer flaw disclosure",
+  "Không đáp ứng tiêu chuẩn chất lượng đăng bán Hype2Hand":
+    "Does not meet Hype2Hand listing quality standards",
+  "Quy chuẩn Kiểm định C2C 12 bước Hype2Hand":
+    "Hype2Hand 12-Step C2C Verification Standard",
+  "Mọi quyết định tự động lưu AuditEvent": "Every decision auto-logs to AuditEvent",
+  "Lọc trạng thái kiểm duyệt": "Filter moderation status",
+  "Tìm tên tin đăng, người bán, danh mục…":
+    "Search listing title, seller, or category…",
+  "Tìm tin đăng cần kiểm duyệt": "Search listings to moderate",
+  "Ghi chú kiểm duyệt & mẫu lý do nhanh (ghi nhận trực tiếp vào nhật ký kiểm toán)":
+    "Moderation note & quick-reason templates (recorded directly in the audit trail)",
+  "Xóa ghi chú": "Clear note",
+  "Nhập lý do duyệt / yêu cầu sửa / từ chối (tối thiểu 3 ký tự)…":
+    "Enter approval, change request, or rejection reason (min 3 characters)…",
+  "Không có tin đăng nào trong mục này": "No listings in this queue",
+  "Chuyển sang bộ lọc khác để xem lịch sử tin đã duyệt hoặc đã từ chối.":
+    "Switch filter tabs to inspect previously approved or rejected listings.",
+  "Giá đề xuất": "Asking Price",
+  "Khuyết điểm người bán khai báo:": "Seller-Disclosed Defects:",
+  "Kết quả thẩm định gần nhất": "Latest Review Decision",
+  "Duyệt mở bán": "Approve Listing",
+
+  // Inventory Panel
+  "Nhập bổ sung định mức kho định kỳ": "Scheduled warehouse stock replenishment",
+  "Chọn mã SKU Blindbox cần điều chỉnh": "Select Blindbox SKU to adjust",
+  "Điều chỉnh tồn kho Blindbox": "Blindbox inventory adjustment",
+  "Tổng hợp tồn kho Blindbox": "Blindbox inventory summary",
+  "SKU Blindbox đang mở": "Active Blindbox SKUs",
+  "Định mức cảnh báo ≤ 5 hộp": "Low-stock alert at ≤ 5 boxes",
+  "Tổng tồn trên kho": "Total Units On Hand",
+  "Khả dụng bán ngay": "Available to Sell",
+  "Sẵn sàng xuất": "Ready to Ship",
+  "SKU cảnh báo sắp hết": "Low-Stock SKUs",
+  "Cần bổ sung ngay": "Restock Now",
+  "Điều chỉnh nhanh từng SKU hoặc đặt số tồn thực tế sau kiểm kê — mọi thao tác đều lưu nhật ký kiểm toán.":
+    "Quickly increment/decrement stock or set exact audited counts — every change logs to the audit trail.",
+  "Phiên bản tiêu chuẩn": "Standard Edition",
+  "Đặt mức": "Set Stock",
+  "Phiếu Điều chỉnh Tồn kho kèm Lý do Kiểm toán":
+    "Audited Stock Adjustment Form",
+  "Mã SKU Blindbox": "Blindbox SKU",
+  "Chọn mã SKU điều chỉnh tồn kho": "Select SKU for stock adjustment",
+  "+12 hoặc -3": "+12 or -3",
+  "Lý do ghi nhận kiểm toán": "Audit Trail Reason",
+  "Ghi nhận kho": "Apply Adjustment",
+  "Cơ cấu 10 danh mục Sàn đồ cũ": "10-Category Marketplace Breakdown",
+  "Tổng hợp số lượng món hàng mở bán và đơn giá trung bình toàn sàn":
+    "Active secondhand listing counts and average prices across all categories",
+
+  // Auction Ops & Editorial Journal Panel
+  "Chế độ chỉ xem dành cho Vận hành Kho — theo dõi lịch phiên và lô sắp chốt để chuẩn bị vật tư đóng gói sau phiên.":
+    "Read-only Warehouse view — monitor session schedules and closing lots to stage post-auction packaging.",
+  "Chế độ Giám sát tuân thủ dành cho Kiểm duyệt viên — theo dõi tình trạng 5 phòng đấu giá, 20 lô hàng và tương tác Tạp chí H²H.":
+    "Moderator compliance view — oversee all 5 auction rooms, 20 lots, and H²H Editorial Journal engagement.",
+  "Trung tâm giám sát trực tiếp 5 phòng đấu giá C2C, 20 lô hàng hoạt động, cọc tham gia và lượt trả giá theo thời gian thực.":
+    "Live oversight of all 5 C2C auction rooms, 20 active lots, room deposits, and real-time bidding activity.",
+  "Chỉ xem · Phối hợp kho": "Read-Only · Warehouse Prep",
+  "Chỉ số phiên đấu giá": "Auction operations metrics",
+  "Phòng đấu giá": "Auction Rooms",
+  "Phòng đang mở / Tổng phòng": "Live / Total rooms",
+  "Lô hàng trên sàn": "Active Auction Lots",
+  "Định danh theo từng phiên": "Indexed per session",
+  "Tổng lượt trả giá": "Total Bids Placed",
+  "Ghi nhận chống gian lận": "Anti-shill verified",
+  "Đơn & GMV Đấu giá": "Auction Orders & GMV",
+  "Bảo vệ bằng Escrow 48h": "Protected by 48h Escrow",
+  "Xem tất cả 5 phòng": "Show All 5 Rooms",
+  "Số lô": "Lots",
+  "Lượt giá": "Bids",
+  "Cọc phòng": "Entry Deposit",
+  "Theo dõi giá khởi điểm, giá hiện tại, lượt trả giá và yêu cầu đặt cọc từng lô":
+    "Track opening bids, leading prices, bid counts, and deposit rules per lot",
+  "Tìm tên lô, người bán…": "Search lot title or seller…",
+  "Tìm lô đấu giá": "Search auction lots",
+  "Lọc theo phòng đấu giá": "Filter by auction room",
+  "Lô hàng & Phòng": "Lot & Room",
+  "Người bán & Cond": "Seller & Cond",
+  "Cọc lô / Bước giá": "Deposit / Step",
+  "10% chốt": "10% hammer",
+  "Không có lô hàng đấu giá nào phù hợp bộ lọc.":
+    "No auction lots match the current filter.",
+  "Theo dõi lượt xem, lượt thích và thảo luận của cộng đồng trên các bài biên tập":
+    "Monitor views, likes, and community discussions on editorial articles",
+
+  // Governance & RBAC Audit Panel
+  "Tất cả vai trò": "All Roles",
+  "Nhân sự nội bộ (RBAC)": "Internal Staff (RBAC)",
+  "Quản trị Điều hành (ADMIN)": "Executive Control (ADMIN)",
+  "Vận hành Kho (SHOP_OPERATOR)": "Warehouse Ops (SHOP_OPERATOR)",
+  "Kiểm duyệt viên (MODERATOR)": "Moderator (MODERATOR)",
+  "Thành viên phổ thông": "Standard Members",
+  "Tất cả hành động kiểm toán": "All Audit Actions",
+  "Tổng hợp phân quyền và kiểm toán": "RBAC and audit governance summary",
+  "Tổng tài khoản hệ thống": "Total Platform Accounts",
+  "Nhân sự RBAC nội bộ": "Internal RBAC Staff",
+  "3 nhóm quyền": "3 Role Tiers",
+  "Nhật ký kiểm toán bất biến": "Immutable Audit Events",
+  "Chỉ ghi thêm": "Append-Only",
+  "Lưu đầy đủ tác nhân & lý do": "Captures actor, diff & reason",
+  "Tuân thủ Luật 91/2025/QH15": "Law 91/2025/QH15 Compliance",
+  "Cô lập API": "Strict API Isolation",
+  "Chặn 403 chéo vai trò": "Cross-role 403 enforced",
+  "Chế độ xem Quản trị nhân sự và kiểm toán": "RBAC and audit log view switcher",
+  "Hiển thị đầy đủ": "Full View",
+  "Theo dõi vai trò nhân sự, trạng thái tài khoản, số dư Ví H²H và vé đấu giá":
+    "Inspect staff roles, account status, H²H Wallet balances, and session passes",
+  "Tìm tên hoặc email…": "Search name or email…",
+  "Tìm người dùng trong danh bạ RBAC": "Search RBAC user directory",
+  "Lọc người dùng theo vai trò RBAC": "Filter users by RBAC role",
+  "Vai trò RBAC": "RBAC Roles",
+  "Ví H²H & Escrow": "H²H Wallet & Escrow",
+  "Vé phiên": "Passes",
+  "Ngày tham gia": "Joined",
+  "Đang hoạt động": "Active",
+  "Không tìm thấy tài khoản nào khớp bộ lọc RBAC.":
+    "No accounts match the selected RBAC filter.",
+  "Truy vết theo thời gian thực mọi thao tác duyệt tin, điều chỉnh tồn kho và tạo vận đơn":
+    "Real-time trace of every moderation decision, stock adjustment, and shipment dispatch",
+  "Lọc nhật ký theo mã hành động": "Filter audit trail by action code",
+  "Chưa có bản ghi kiểm toán nào khớp bộ lọc.":
+    "No audit entries match the selected filter.",
+
+  // Backend Constants & Seeded Operations Demo Data (Listings, Reviews & Audit Events)
+  "Khách hàng H²H": "H²H Customer",
+  "Hệ thống H²H": "H²H System",
+  "Mới 10/10": "Brand New 10/10",
+  "Sneaker Cổ Điển (Size EU 38–40)": "Classic Sneakers (Size EU 38–40)",
+
+  "Áo Khoác Denim Selvedge Thập Niên 90 · Lô Kiểm Định #01":
+    "90s Selvedge Denim Jacket · Inspection Lot #01",
+  "Áo khoác denim selvedge 14oz thập niên 90, form boxy cổ điển, đã giặt enzyme và hấp hơi nước 120°C.":
+    "1990s 14oz selvedge denim jacket in classic boxy fit, enzyme-washed and 120°C steam-sanitized.",
+  "Phai bạc tự nhiên nhẹ ở gấu tay; cúc đồng nguyên bản đầy đủ, không sờn rách.":
+    "Light natural fade along cuffs; all original brass buttons intact with zero tears.",
+  "Áo khoác denim size L, tag kiểm định mùi & đường may":
+    "Size L denim jacket, odor & stitching inspection tag",
+  "Ký gửi từ nhà sưu tầm workwear TP.HCM, đủ 6 góc ảnh thật.":
+    "Consigned by a Ho Chi Minh City workwear collector with all 6 studio angles.",
+
+  "Máy Ảnh Film Olympus Trip 35 · Lô Kiểm Định #02":
+    "Olympus Trip 35 Film Camera · Inspection Lot #02",
+  "Máy ảnh film 35mm Olympus Trip 35 ống kính D.Zuiko 40mm f/2.8, cơ tốc hoạt động mượt không cần pin.":
+    "Olympus Trip 35 35mm film camera with D.Zuiko 40mm f/2.8 lens; battery-free mechanical shutter operates smoothly.",
+  "Vòng đo sáng selenium còn nhạy cờ đỏ; trầy dăm nhẹ mặt đáy body, thấu kính sạch không mốc rễ.":
+    "Selenium light meter triggers red flag reliably; light hairline scuffs on baseplate, crystal-clear lens with zero fungus.",
+  "Thân máy Olympus Trip 35, nắp lens kim loại zin, dây đeo cổ tay da":
+    "Olympus Trip 35 body, original metal lens cap, leather wrist strap",
+  "Bảo dưỡng lau kính tại xưởng retro quận 3, kèm ảnh test cuộn film gần nhất.":
+    "Optics serviced at District 3 retro workshop with recent film roll test frames.",
+
+  "Túi Messenger Patchwork Denim 1/1 · Lô Kiểm Định #03":
+    "1/1 Patchwork Denim Messenger Bag · Inspection Lot #03",
+  "Túi đeo chéo thủ công độc bản 1/1 tái chế từ quần jean cũ và lớp lót canvas dư xưởng, vừa laptop 14 inch.":
+    "One-of-a-kind 1/1 handcrafted crossbody bag reworked from salvaged denim and deadstock canvas lining; fits a 14-inch laptop.",
+  "Ghép thủ công từ 3 mảnh denim wash khác sắc độ; khóa đồng YKK cũ hoạt động trơn.":
+    "Hand-pieced from 3 contrasting denim washes; reclaimed brass YKK zipper runs smoothly.",
+  "Túi messenger 1/1, dây đeo bản rộng tháo rời, phiếu nguồn gốc vật liệu tái chế":
+    "1/1 messenger bag, detachable wide strap, upcycled material provenance card",
+  "Sản xuất thủ công tại xưởng Denim Rework Studio, đã khử khuẩn UV-C nội thất túi.":
+    "Hand-sewn at Denim Rework Studio with full interior UV-C sanitization.",
+
+  "Đồng Hồ Casio Databank Vintage 1994 · Lô Kiểm Định #04":
+    "1994 Vintage Casio Databank Watch · Inspection Lot #04",
+  "Đồng hồ điện tử Casio Databank phím bấm cổ điển năm 1994, vỏ nhựa mạ bạc nguyên bản đã vệ sinh siêu âm.":
+    "Classic 1994 keypad Casio Databank digital watch in original silver-tone resin case, ultrasonically cleaned.",
+  "Mặt nhựa có vết xước mảnh góc 2 giờ; phím bấm và đèn nền hoạt động đủ, đã thay pin mới.":
+    "Fine hairline scratch on acrylic crystal at 2 o'clock; all buttons and backlight work properly with fresh battery.",
+  "Đồng hồ Casio Databank, hộp giấy kraft bảo vệ, phiếu kiểm tra gioăng":
+    "Casio Databank watch, protective kraft box, gasket inspection slip",
+  "Sưu tầm từ lô phụ kiện điện tử Nhật cũ, chưa kiểm định chống nước sâu.":
+    "Sourced from a vintage Japanese electronics lot; deep water resistance untested.",
+
+  "Áo Hoodie Streetwear Không Rõ Nguồn · Hồ Sơ #R01":
+    "Unverified Streetwear Hoodie · Case #R01",
+  "Áo hoodie streetwear màu xám wash cũ, người bán khai báo đã qua sử dụng nhiều lần.":
+    "Washed heather-grey streetwear hoodie; seller reports heavy prior wear.",
+  "Chưa chụp cận cảnh nhãn cổ và đường may nách.":
+    "Missing close-up photos of neck label and underarm seams.",
+  "Chỉ gồm áo hoodie, không kèm tag hay túi bảo quản":
+    "Hoodie only; no tags or garment storage bag included",
+  "Chưa bổ sung thông tin nguồn gốc kiểm định.":
+    "Provenance verification details not yet supplied.",
+  "Thiếu ảnh cận cảnh tem nhãn và lỗi bề mặt theo chuẩn 12 bước H²H":
+    "Missing close-up tag and surface-flaw photos required by H²H 12-step standard",
+
+  "Tai Nghe Retro Chưa Test Kênh Âm · Hồ Sơ #R02":
+    "Untested Retro On-Ear Headphones · Case #R02",
+  "Tai nghe chụp tai cổ điển jack 3.5mm ngoại hình nguyên bản nhưng chưa xác nhận chất lượng âm thanh.":
+    "Classic 3.5mm wired headphones with original exterior, audio output unverified.",
+  "Mút tai nghe đã bong, chưa kiểm tra cân bằng hai kênh L/R.":
+    "Foam earpads degraded; left/right channel balance not yet tested.",
+  "Tai nghe chụp tai, không kèm mút thay thế":
+    "On-ear headphones only, replacement earpads not included",
+  "Ký gửi lẻ chưa qua kiểm định chức năng.":
+    "Individual consignment pending functional audio diagnostics.",
+  "Chưa đạt kiểm định chức năng âm thanh trước khi niêm yết":
+    "Failed pre-listing functional audio verification",
+
+  // Seeded AuditEvent Reasons
+  "Đối soát phân quyền 3 vai trò ADMIN / SHOP_OPERATOR / MODERATOR và mức thuế C2C 1.5% theo NĐ 117/2025":
+    "Audited 3-role RBAC matrix (ADMIN / SHOP_OPERATOR / MODERATOR) and 1.5% C2C tax rate under Decree 117/2025",
+  "Tạo vận đơn GHN-H2H-260401 và bàn giao hãng vận chuyển GHN cho đơn H2H-BB-2026-0006":
+    "Created shipment GHN-H2H-260401 and handed order H2H-BB-2026-0006 over to carrier GHN",
+  "Xuất kho kiểm kê 2 hộp Blindbox Sưu tầm Độc bản (kích hoạt cảnh báo tồn thấp <= 5)":
+    "Dispatched 2 One-of-a-Kind Collectibles Blindboxes during stock audit (triggered low-stock alert <= 5)",
+  "Đạt chuẩn kiểm định 12 bước: đủ ảnh cận cảnh, phân hạng Cond chính xác và minh bạch khuyết điểm":
+    "Passed 12-step inspection: macro photos complete, accurate Cond grade, and transparent flaw disclosure",
+  "Nhập bổ sung 4 hộp Blindbox Streetwear & Vintage sau chu trình khử khuẩn UV-C":
+    "Restocked 4 Streetwear & Vintage Blindboxes following UV-C sanitization cycle",
+  "Rà soát định kỳ giữ chỗ tồn kho hết hạn — toàn bộ tồn kho đã khớp sổ cái":
+    "Scheduled expired reservation sweep — all inventory balances reconciled with ledger",
+
   // Seeded Staff & Community Display Names (losslessly restored on EN -> VI)
   "Quản trị H²H": "H²H Admin",
   "Vận hành H²H": "H²H Operations",
@@ -1738,6 +2266,53 @@ const EXACT_MAP: Record<string, string> = {
   "Nhóm sưu tầm": "Collector Tier",
   "● Đang đấu giá": "● Live Auction",
   "● Sắp mở phiên": "● Opening Soon",
+
+  // Operations Console Split JSX Text Node Fragments
+  "đơn": "orders",
+  "đơn hàng": "orders",
+  "đơn sẵn sàng": "orders ready",
+  "% tỷ trọng": "% share",
+  "% Hạng S & A": "% Grade S & A",
+  "Trên kho:": "On hand:",
+  "Đang giữ:": "Reserved:",
+  "Tổng": "Total",
+  "TB": "Avg",
+  "Gốc": "Start",
+  "Trước": "Previous",
+  "Sau": "Next",
+  "Trước:": "Before:",
+  "Sau:": "After:",
+  "Trạng thái:": "Status:",
+  "Gửi lúc:": "Submitted:",
+  "Phụ kiện:": "Included:",
+  "sản phẩm khác": "more items",
+  "lượt giá": "bids",
+  "Lô nổi bật #": "Featured Lot #",
+  "Tạo vận đơn (": "Create Shipment (",
+  "Duyệt tin (": "Review Queue (",
+  "Nhật ký (": "Audit Log (",
+  "Xử lý vận đơn (": "Dispatch Orders (",
+  "Mở hàng đợi (": "Open Queue (",
+  "chờ duyệt)": "pending)",
+  "Nội dung Tạp chí H²H đang xuất bản (": "Published H²H Journal Articles (",
+  "Giám sát Nội dung & Tương tác Tạp chí H²H (": "H²H Journal Content & Engagement Monitor (",
+  "bài)": "articles)",
+  "5 Phòng Đấu giá C2C (": "5 C2C Auction Rooms (",
+  "phòng)": "rooms)",
+  "Danh sách Lô hàng Đấu giá (": "Auction Lots Directory (",
+  "Danh bạ Tài khoản & Phân quyền RBAC (": "Account & RBAC Permissions Directory (",
+  "Nhật ký Kiểm toán Bất biến (": "Immutable Audit Trail (",
+  "bản ghi)": "entries)",
+  "Thẻ Tồn kho SKU Blindbox (": "Blindbox SKU Stock Cards (",
+  "mã đang quản lý)": "managed SKUs)",
+  "Thuế NĐ 117/2025 (1,5% C2C):": "Decree 117/2025 Tax (1.5% C2C):",
+  "độc giả đăng ký bản tin · Điểm Cond trung bình toàn sàn":
+    "newsletter subscribers · Platform avg Cond score",
+  "Đã điền sẵn thông tin vai trò": "Pre-filled credentials for role",
+  ". Nhấn Đăng nhập cổng vận hành để truy cập.":
+    ". Click Sign In to Operations Portal to continue.",
+  ") hiện chỉ có vai trò người dùng phổ thông và chưa được cấp quyền ADMIN, SHOP_OPERATOR hoặc MODERATOR.":
+    ") currently holds a standard member role and has not been granted ADMIN, SHOP_OPERATOR, or MODERATOR permissions.",
 };
 
 // Pre-computed lowercase index for instant case-insensitive & ALL-CAPS lookups
@@ -1775,6 +2350,10 @@ const REGEX_RULES: Array<[RegExp, (...args: string[]) => string]> = [
   [
     /^Phòng đấu giá\s+(?:demo\s+)?(\d+)\s*·\s*(.+)$/i,
     (_m, num, sub) => `Auction Room ${num} · ${translateViToEn(sub)}`,
+  ],
+  [
+    /^Phòng đấu giá\s+(?:demo\s+)?(\d+)$/i,
+    (_m, num) => `Auction Room ${num}`,
   ],
   // Wallet ledger dynamic descriptions
   [
@@ -1868,6 +2447,10 @@ const REGEX_RULES: Array<[RegExp, (...args: string[]) => string]> = [
   [
     /^Xem ảnh\s+(\d+)$/i,
     (_m, n) => `View photo ${n}`,
+  ],
+  [
+    /^Chọn đơn sẵn sàng\s*\((\d+)\)$/i,
+    (_m, n) => `Select ready order (${n})`,
   ],
   [
     /^Chọn\s+(.+)$/i,
@@ -2018,12 +2601,115 @@ const REGEX_RULES: Array<[RegExp, (...args: string[]) => string]> = [
     (_m, code) => `Request failed (${code})`,
   ],
   [
+    /^Đã tạo vận đơn\s+(.+?)\s+\((.+?)\)\s+thành công\.$/i,
+    (_m, trk, carrier) => `Created shipment ${trk} (${carrier}) successfully.`,
+  ],
+  [
     /^Đã tạo vận đơn\s+(.+?)\s+\((.+?)\)\.$/i,
     (_m, trk, st) => `Created shipment ${trk} (${st}).`,
   ],
   [
+    /^Tạo vận đơn\s+(.+?)\s+qua\s+(.+?)\s+cho đơn\s+(.+)$/i,
+    (_m, trk, carrier, orderNo) => `Created shipment ${trk} via ${carrier} for order ${orderNo}`,
+  ],
+  [
+    /^Đã rà soát và giải phóng\s+(\d+)\s+giữ chỗ quá hạn thành công\.$/i,
+    (_m, n) => `Scanned and released ${n} expired reservation${n === "1" ? "" : "s"} successfully.`,
+  ],
+  [
+    /^Giải phóng giữ chỗ hết hạn:\s*(\d+)\s+sản phẩm được hoàn về kho$/i,
+    (_m, n) => `Expired reservation sweep: ${n} unit${n === "1" ? "" : "s"} returned to stock`,
+  ],
+  [
     /^Đã cập nhật tồn kho:\s*trên kho\s+(\d+),\s*khả dụng\s+(\d+)\.$/i,
     (_m, onHand, avail) => `Stock updated: ${onHand} on hand, ${avail} available.`,
+  ],
+
+  // Operations Console Dynamic KPIs, Charts, Stock Controls & Audit Templates
+  [
+    /^(\d+)\s+Admin\s*·\s*(\d+)\s+Kho\s*·\s*(\d+)\s+Duyệt$/i,
+    (_m, a, s, m) => `${a} Admin · ${s} Ops · ${m} Mod`,
+  ],
+  [/^(\d+)\s+đơn hàng$/i, (_m, n) => `${n} order${n === "1" ? "" : "s"}`],
+  [/^(\d+)\s+đơn chờ giao$/i, (_m, n) => `${n} ready to ship`],
+  [/^(\d+)\s+đơn Sàn cũ$/i, (_m, n) => `${n} Marketplace orders`],
+  [/^(\d+)\s+đơn chốt$/i, (_m, n) => `${n} closed orders`],
+  [/^(\d+)\s*\/\s*(\d+)\s+đơn$/i, (_m, a, b) => `${a}/${b} orders`],
+  [/^(\d+)\s+đơn$/i, (_m, n) => `${n} order${n === "1" ? "" : "s"}`],
+  [/^(\d+)\s+Sàn cũ$/i, (_m, n) => `${n} Marketplace`],
+  [/^(\d+)\s+đã duyệt$/i, (_m, n) => `${n} approved`],
+  [/^(\d+)\s+từ chối$/i, (_m, n) => `${n} rejected`],
+  [/^(\d+)\s+đang bán$/i, (_m, n) => `${n} active`],
+  [/^(\d+)\s+đang hiển thị$/i, (_m, n) => `${n} live`],
+  [/^(\d+)\s+chờ người bán bổ sung$/i, (_m, n) => `${n} awaiting seller updates`],
+  [/^(\d+)\s+SKU sắp hết$/i, (_m, n) => `${n} low-stock SKU${n === "1" ? "" : "s"}`],
+  [/^(\d+)\s+SKU cần nhập$/i, (_m, n) => `${n} SKU${n === "1" ? "" : "s"} to restock`],
+  [/^Giữ chỗ\s+(\d+)$/i, (_m, n) => `Reserved ${n}`],
+  [/^Đang giữ chỗ:\s*(\d+)$/i, (_m, n) => `Reserved: ${n}`],
+  [/^Trên kho\s+(\d+)$/i, (_m, n) => `On hand ${n}`],
+  [/^Giữ\s+(\d+)$/i, (_m, n) => `Reserved ${n}`],
+  [/^(\d+)\s*\/\s*(\d+)\s+mở$/i, (_m, a, b) => `${a}/${b} live`],
+  [/^(\d+)\s+lô hoạt động$/i, (_m, n) => `${n} active lots`],
+  [/^(\d+)\s+lượt trả giá ghi nhận$/i, (_m, n) => `${n} verified bids recorded`],
+  [/^(\d+)\s+nhật ký$/i, (_m, n) => `${n} audit logs`],
+  [
+    /^Đánh giá TB\s+([0-9.]+)\s*★\s*\((\d+)\)$/i,
+    (_m, rating, count) => `Avg rating ${rating}★ (${count})`,
+  ],
+  [/^(\d+)\s+đánh giá$/i, (_m, n) => `${n} reviews`],
+  [/^(\d+)\s+bài viết$/i, (_m, n) => `${n} articles`],
+  [/^(\d+)\s+thích$/i, (_m, n) => `${n} likes`],
+  [/^(\d+)\s+thảo luận$/i, (_m, n) => `${n} comments`],
+  [/^(\d+)\s+lượt xem$/i, (_m, n) => `${n} views`],
+  [/^(\d+)\s+theo dõi$/i, (_m, n) => `${n} subscribers`],
+  [/^Tất cả\s+(\d+)\s+phòng đấu giá$/i, (_m, n) => `All ${n} auction rooms`],
+  [/^(\d+)\s+đã lên lịch$/i, (_m, n) => `${n} scheduled`],
+  [/^(\d+)\s+đã chốt$/i, (_m, n) => `${n} sold`],
+  [/^(\d+)\s+người tham gia$/i, (_m, n) => `${n} participants`],
+  [/^(\d+)\s+thành viên phổ thông$/i, (_m, n) => `${n} standard members`],
+  [/^Danh bạ RBAC\s*\((\d+)\)$/i, (_m, n) => `RBAC Directory (${n})`],
+  [/^Nhật ký Kiểm toán\s*\((\d+)\)$/i, (_m, n) => `Audit Log (${n})`],
+  [/^Giảm\s+(\d+)\s+hộp\s+(.+)$/i, (_m, n, code) => `Decrease ${code} by ${n}`],
+  [/^Thêm\s+(\d+)\s+hộp\s+(.+)$/i, (_m, n, code) => `Restock ${code} by +${n}`],
+  [/^Đặt tồn\s*\(hiện\s+(\d+)\)$/i, (_m, n) => `Set stock (now ${n})`],
+  [/^Đặt tồn kho chính xác cho\s+(.+)$/i, (_m, code) => `Set exact stock count for ${code}`],
+  [
+    /^Nhập nhanh\s*\+(\d+)\s+hộp\s*\((.+?)\)$/i,
+    (_m, n, code) => `Quick restock +${n} ${n === "1" ? "box" : "boxes"} (${code})`,
+  ],
+  [
+    /^Xuất kiểm kê\s*(-?\d+)\s+hộp\s*\((.+?)\)$/i,
+    (_m, n, code) =>
+      `Audit stock deduction ${n} ${Math.abs(Number(n)) === 1 ? "box" : "boxes"} (${code})`,
+  ],
+  [
+    /^Đặt tồn chính xác\s+(\d+)\s+hộp sau kiểm kê\s*\((.+?)\)$/i,
+    (_m, n, code) =>
+      `Set audited stock count to ${n} ${n === "1" ? "box" : "boxes"} (${code})`,
+  ],
+  [
+    /^(.+?)\s*\((Size .+?)\)$/i,
+    (_m, title, size) => `${translateViToEn(title)} (${size})`,
+  ],
+  [
+    /^(.+?):\s*(\d+)\s+(items|sản phẩm)$/i,
+    (_m, label, n) => `${translateViToEn(label)}: ${n} items`,
+  ],
+  [
+    /^(.+?):\s*(\d+)\s+(available|khả dụng)$/i,
+    (_m, label, n) => `${translateViToEn(label)}: ${n} available`,
+  ],
+  [
+    /^(.+?):\s*(\d+)$/i,
+    (_m, label, n) => `${translateViToEn(label)}: ${n}`,
+  ],
+  [
+    /^\(([^()]+)\)$/,
+    (_m, inner) => `(${translateViToEn(inner)})`,
+  ],
+  [
+    /^—\s*(.+)$/,
+    (_m, inner) => `— ${translateViToEn(inner)}`,
   ],
 ];
 
