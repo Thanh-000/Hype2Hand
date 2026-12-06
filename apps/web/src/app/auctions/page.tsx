@@ -650,7 +650,7 @@ function AuctionsContent() {
                 </article>
 
                 {/* RIGHT — Smart Progressive-Disclosure Bidding & Entry Console */}
-                <aside className="flex flex-col rounded-2xl border border-paper/18 bg-[#171B2A]/94 p-5 text-paper shadow-xl backdrop-blur-xl sm:p-6">
+                <aside className="h2h-obsidian flex flex-col rounded-2xl border border-paper/18 bg-[#171B2A]/94 p-5 text-paper shadow-xl backdrop-blur-xl sm:p-6">
                   {/* Top Price & Context-Aware Status/Clock Header (ZERO alarming fake 00:00!) */}
                   <div className="border-b border-paper/14 pb-5">
                     <div className="flex flex-wrap items-start justify-between gap-4">

@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { ChevronRight, Package } from "lucide-react";
+import { useLocale } from "@/lib/i18n";
 
 export function BrandMark({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
   const cls = size === "lg" ? "size-14" : size === "sm" ? "size-8" : "size-10";
@@ -26,6 +27,7 @@ export function BrandMark({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
 }
 
 export function BrandLockup({ inverted = false }: { inverted?: boolean }) {
+  const { t } = useLocale();
   return (
     <span className="inline-flex items-center gap-2.5 text-left">
       <BrandMark size="md" />
@@ -42,7 +44,7 @@ export function BrandLockup({ inverted = false }: { inverted?: boolean }) {
             inverted ? "text-paper/75" : "text-muted"
           }`}
         >
-          Đồ cũ kiểm định & đấu giá
+          {t("Đồ cũ kiểm định & đấu giá", "Verified Thrift & Auctions")}
         </span>
       </span>
     </span>

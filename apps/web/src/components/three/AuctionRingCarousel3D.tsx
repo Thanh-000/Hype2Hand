@@ -324,7 +324,7 @@ export function AuctionRingCarousel3D({
   return (
     <section
       aria-label="Vòng xoay 3D chọn phòng đấu giá"
-      className="relative overflow-hidden rounded-3xl border border-paper/35 bg-[#1B1E2B] px-4 pt-5 pb-6 text-paper shadow-[0_28px_70px_-22px_rgba(32,36,52,0.52)] ring-1 ring-inset ring-paper/15 sm:px-8 sm:pt-6 sm:pb-7"
+      className="h2h-obsidian relative overflow-hidden rounded-3xl border border-paper/35 bg-[#1B1E2B] px-4 pt-5 pb-6 text-paper shadow-[0_28px_70px_-22px_rgba(32,36,52,0.52)] ring-1 ring-inset ring-paper/15 sm:px-8 sm:pt-6 sm:pb-7"
     >
       {/* iOS/visionOS-grade downsampled GPU-cached frosted product backdrop (sub-millisecond cross-fade, zero blur stalls!) */}
       <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
@@ -414,8 +414,8 @@ export function AuctionRingCarousel3D({
                 className={`absolute inset-0 flex flex-col overflow-hidden rounded-[20px] border shadow-[0_22px_44px_-14px_rgba(10,12,22,0.52)] will-change-[transform,opacity] ${
                   isLightCard
                     ? isFront
-                      ? "border-amber-200/90 bg-[#FAF9F6]/96 text-ink ring-2 ring-amber-200/75"
-                      : "border-paper/45 bg-[#FAF9F6]/92 text-ink"
+                      ? "h2h-ring-light-card border-amber-200/90 bg-[#FAF9F6]/96 text-ink ring-2 ring-amber-200/75"
+                      : "h2h-ring-light-card border-paper/45 bg-[#FAF9F6]/92 text-ink"
                     : isFront
                     ? "border-live/85 bg-[#171B29]/95 text-paper ring-2 ring-live/70"
                     : "border-paper/20 bg-[#171B29]/90 text-paper"

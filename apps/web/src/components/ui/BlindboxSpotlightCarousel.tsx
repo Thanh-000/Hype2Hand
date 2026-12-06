@@ -243,7 +243,7 @@ export function BlindboxSpotlightCarousel({
 
                 {/* Center Spotlight Editorial Content */}
                 {isCenter ? (
-                  <div className="absolute inset-0 flex flex-col justify-between p-5 text-paper">
+                  <div className="h2h-photo-overlay absolute inset-0 flex flex-col justify-between p-5 text-paper">
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1 rounded-full border border-paper/25 bg-ink/65 px-2.5 py-1 font-mono text-[11px] font-semibold text-amber-200 backdrop-blur-sm">
                         <Gift size={12} aria-hidden="true" /> +01 Free Pass
@@ -297,7 +297,7 @@ export function BlindboxSpotlightCarousel({
                   </div>
                 ) : (
                   /* Flanking compressed card minimalist bottom label */
-                  <div className="absolute inset-x-0 bottom-0 p-3 text-paper">
+                  <div className="h2h-photo-overlay absolute inset-x-0 bottom-0 p-3 text-paper">
                     <p className="truncate font-display text-[13px] font-semibold leading-tight text-paper">
                       {box.name}
                     </p>

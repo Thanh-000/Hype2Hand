@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { AuthProvider } from "@/lib/auth";
 import { CartProvider } from "@/lib/cart";
+import { LocaleProvider } from "@/lib/i18n";
+import { ThemeProvider } from "@/lib/theme";
 import { StoreShell } from "@/components/SiteChrome";
 import "./styles.css";
 
@@ -38,16 +40,20 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="vi">
+    <html lang="vi" suppressHydrationWarning>
       <body>
         <a href="#main-content" className="skip-link">
           Chuyển đến nội dung chính
         </a>
-        <AuthProvider>
-          <CartProvider>
-            <StoreShell>{children}</StoreShell>
-          </CartProvider>
-        </AuthProvider>
+        <ThemeProvider>
+          <LocaleProvider>
+            <AuthProvider>
+              <CartProvider>
+                <StoreShell>{children}</StoreShell>
+              </CartProvider>
+            </AuthProvider>
+          </LocaleProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

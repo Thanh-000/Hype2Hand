@@ -456,7 +456,7 @@ export function PoliciesCenter() {
           </div>
 
           {/* Interactive Transparent Escrow & Tax 1.5% Simulator */}
-          <div className="flex flex-col justify-between rounded-2xl border border-paper/18 bg-[#181C2B] p-5 text-paper shadow-lg sm:p-6">
+          <div className="h2h-obsidian flex flex-col justify-between rounded-2xl border border-paper/18 bg-[#181C2B] p-5 text-paper shadow-lg sm:p-6">
             <div>
               <div className="flex items-center justify-between gap-2">
                 <p className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-amber-200 uppercase">
@@ -787,7 +787,7 @@ export function PoliciesCenter() {
       <section
         id="security"
         aria-labelledby="security-heading"
-        className="rounded-3xl border border-paper/20 bg-[#171B2A] p-6 text-paper shadow-xl sm:p-8"
+        className="h2h-obsidian rounded-3xl border border-paper/20 bg-[#171B2A] p-6 text-paper shadow-xl sm:p-8"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>

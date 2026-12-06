@@ -133,7 +133,7 @@ export function HomeView({ journal }: { journal: ReactNode }) {
             />
             <Link
               href="/auctions"
-              className="group h2h-card flex items-center justify-between gap-3 rounded-xl bg-ink px-4 py-3.5 text-paper shadow-md hover:bg-ink/95"
+              className="group h2h-obsidian h2h-card flex items-center justify-between gap-3 rounded-xl bg-ink px-4 py-3.5 text-paper shadow-md hover:bg-ink/95"
             >
               <div className="min-w-0">
                 <p className="font-mono text-[13px] font-medium text-live">

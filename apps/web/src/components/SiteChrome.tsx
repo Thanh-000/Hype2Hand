@@ -8,14 +8,17 @@ import {
   BookOpen,
   Box,
   Gavel,
+  Globe,
   Home,
   LogOut,
   Menu,
   Minus,
+  MoonStar,
   Plus,
   Search,
   ShieldCheck,
   ShoppingBag,
+  Sun,
   Trash2,
   UserRound,
   Wallet,
@@ -24,15 +27,19 @@ import {
 import { getWallet } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useCart } from "@/lib/cart";
+import { useLocale } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme";
 import { FREE_SHIPPING_THRESHOLD, formatMoney } from "@/lib/format";
 import { BrandLockup, SmartPhoto } from "@/components/BrandMark";
+import { BilingualRuntime } from "@/components/BilingualRuntime";
+import { StarfieldNight } from "@/components/StarfieldNight";
 
 const NAV_ITEMS = [
-  { href: "/blindbox", label: "Blindbox" },
-  { href: "/auctions", label: "Đấu giá" },
-  { href: "/marketplace", label: "Sàn đồ cũ" },
-  { href: "/journal", label: "Tạp chí" },
-  { href: "/policies", label: "An toàn & Chính sách" },
+  { href: "/blindbox", vi: "Blindbox", en: "Blindbox" },
+  { href: "/auctions", vi: "Đấu giá", en: "Auctions" },
+  { href: "/marketplace", vi: "Sàn đồ cũ", en: "Marketplace" },
+  { href: "/journal", vi: "Tạp chí", en: "Journal" },
+  { href: "/policies", vi: "An toàn & Chính sách", en: "Trust & Safety" },
 ];
 
 export function StoreShell({ children }: { children: ReactNode }) {
@@ -43,6 +50,8 @@ export function StoreShell({ children }: { children: ReactNode }) {
     return (
       <div className="relative min-h-dvh text-ink">
         <div className="h2h-holo-backdrop opacity-75" aria-hidden="true" />
+        <StarfieldNight />
+        <BilingualRuntime />
         <div id="main-content" tabIndex={-1} className="relative z-10">
           {children}
         </div>
@@ -53,6 +62,8 @@ export function StoreShell({ children }: { children: ReactNode }) {
   return (
     <div className="relative flex min-h-dvh flex-col text-ink">
       <div className="h2h-holo-backdrop" aria-hidden="true" />
+      <StarfieldNight />
+      <BilingualRuntime />
       <div className="relative z-10 flex min-h-dvh flex-col">
         <SiteHeader />
         <main id="main-content" tabIndex={-1} className="flex-1 pb-20 md:pb-0">
@@ -71,6 +82,8 @@ function SiteHeader() {
   const router = useRouter();
   const { token, user, openAuth, logout } = useAuth();
   const { totalCount, openDrawer } = useCart();
+  const { locale, setLocale, t } = useLocale();
+  const { theme, toggleTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchText, setSearchText] = useState("");
@@ -127,7 +140,7 @@ function SiteHeader() {
           <BrandLockup />
         </Link>
 
-        <nav aria-label="Điều hướng chính" className="hidden items-center gap-1 lg:flex">
+        <nav aria-label={t("Điều hướng chính", "Primary navigation")} className="hidden items-center gap-1 lg:flex">
           {NAV_ITEMS.map((item) => {
             const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
@@ -139,21 +152,83 @@ function SiteHeader() {
                   active ? "text-rust" : "text-ink hover:text-rust"
                 }`}
               >
-                {item.label}
+                {t(item.vi, item.en)}
               </Link>
             );
           })}
         </nav>
 
         <div className="flex items-center gap-1.5">
+          {/* VI / EN Bilingual Segmented Switcher */}
+          <div
+            role="group"
+            data-no-translate="true"
+            aria-label={t("Chọn ngôn ngữ Tiếng Việt hoặc Tiếng Anh", "Switch language between Vietnamese and English")}
+            className="hidden h-10 items-center rounded-full border border-ink/15 bg-surface/85 p-0.5 text-xs font-semibold shadow-xs backdrop-blur-md sm:inline-flex"
+          >
+            <button
+              type="button"
+              onClick={() => setLocale("vi")}
+              aria-pressed={locale === "vi"}
+              className={`h2h-btn inline-flex h-8 items-center rounded-full px-2.5 font-mono text-[11px] font-bold tracking-wide ${
+                locale === "vi"
+                  ? "bg-ink text-paper shadow-xs"
+                  : "text-muted hover:text-ink"
+              }`}
+            >
+              VI
+            </button>
+            <button
+              type="button"
+              onClick={() => setLocale("en")}
+              aria-pressed={locale === "en"}
+              className={`h2h-btn inline-flex h-8 items-center rounded-full px-2.5 font-mono text-[11px] font-bold tracking-wide ${
+                locale === "en"
+                  ? "bg-ink text-paper shadow-xs"
+                  : "text-muted hover:text-ink"
+              }`}
+            >
+              EN
+            </button>
+          </div>
+
+          {/* Light / Starry Night Dark Mode Toggle */}
           <button
             type="button"
-            aria-label={searchOpen ? "Đóng tìm kiếm" : "Tìm sản phẩm"}
+            data-no-translate="true"
+            onClick={toggleTheme}
+            aria-pressed={theme === "dark"}
+            aria-label={
+              theme === "dark"
+                ? t("Chuyển sang giao diện Sáng", "Switch to Light Mode")
+                : t("Chuyển sang giao diện Đêm sao Tối", "Switch to Starry Night Dark Mode")
+            }
+            title={
+              theme === "dark"
+                ? t("Chế độ Sáng (Hoàng hôn Hologram)", "Light Mode (Sunset Hologram)")
+                : t("Chế độ Tối (Đêm sao Tím Xanh)", "Dark Mode (Starry Violet-Blue)")
+            }
+            className={`h2h-btn relative grid size-10 place-items-center rounded-full border shadow-xs backdrop-blur-md ${
+              theme === "dark"
+                ? "border-indigo-300/35 bg-indigo-500/20 text-sky-200 hover:border-sky-300/60 hover:bg-indigo-500/30"
+                : "border-ink/15 bg-surface/85 text-ink hover:border-rust/45 hover:bg-sand"
+            }`}
+          >
+            {theme === "dark" ? (
+              <Sun size={17} aria-hidden="true" className="text-amber-300" />
+            ) : (
+              <MoonStar size={17} aria-hidden="true" className="text-indigo-600" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            aria-label={searchOpen ? t("Đóng tìm kiếm", "Close search") : t("Tìm sản phẩm", "Search items")}
             aria-expanded={searchOpen}
             onClick={() => setSearchOpen((prev) => !prev)}
-            className="h2h-btn grid size-11 place-items-center rounded-lg border border-transparent text-ink hover:border-ink/15 hover:bg-sand"
+            className="h2h-btn grid size-10 place-items-center rounded-lg border border-transparent text-ink hover:border-ink/15 hover:bg-sand"
           >
-            <Search size={19} aria-hidden="true" />
+            <Search size={18} aria-hidden="true" />
           </button>
 
           {token && walletBalance !== null && (
@@ -279,9 +354,44 @@ function SiteHeader() {
 
       {menuOpen && (
         <nav
-          aria-label="Menu di động"
+          aria-label={t("Menu di động", "Mobile menu")}
           className="border-t border-ink/12 bg-paper px-4 py-4 lg:hidden"
         >
+          {/* Mobile Language & Theme Controls */}
+          <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-ink/12 bg-surface/80 px-3 py-2.5">
+            <div className="inline-flex items-center gap-2 text-sm font-medium text-ink">
+              <Globe size={16} aria-hidden="true" className="text-rust" />
+              <span>{t("Ngôn ngữ", "Language")}</span>
+            </div>
+            <div
+              role="group"
+              data-no-translate="true"
+              aria-label={t("Chọn ngôn ngữ", "Select language")}
+              className="inline-flex items-center rounded-full border border-ink/15 bg-paper p-0.5"
+            >
+              <button
+                type="button"
+                onClick={() => setLocale("vi")}
+                aria-pressed={locale === "vi"}
+                className={`rounded-full px-3 py-1 font-mono text-xs font-bold ${
+                  locale === "vi" ? "bg-ink text-paper" : "text-muted"
+                }`}
+              >
+                VI
+              </button>
+              <button
+                type="button"
+                onClick={() => setLocale("en")}
+                aria-pressed={locale === "en"}
+                className={`rounded-full px-3 py-1 font-mono text-xs font-bold ${
+                  locale === "en" ? "bg-ink text-paper" : "text-muted"
+                }`}
+              >
+                EN
+              </button>
+            </div>
+          </div>
+
           <div className="space-y-1">
             {NAV_ITEMS.map((item) => {
               const active = pathname === item.href;
@@ -295,7 +405,7 @@ function SiteHeader() {
                     active ? "bg-sand text-rust" : "text-ink hover:bg-sand"
                   }`}
                 >
-                  {item.label}
+                  {t(item.vi, item.en)}
                 </Link>
               );
             })}
@@ -308,7 +418,7 @@ function SiteHeader() {
                 }}
                 className="mt-2 inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-rust px-4 text-base font-medium text-paper"
               >
-                Đăng nhập tài khoản
+                {t("Đăng nhập tài khoản", "Sign in to account")}
               </button>
             )}
           </div>
@@ -505,7 +615,7 @@ function CartDrawer() {
 
 function SiteFooter() {
   return (
-    <footer className="mt-16 border-t border-ink/12 bg-ink text-paper">
+    <footer className="h2h-obsidian mt-16 border-t border-ink/12 bg-ink text-paper">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
           <div>

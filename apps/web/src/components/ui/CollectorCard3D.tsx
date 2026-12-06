@@ -210,7 +210,7 @@ export function CollectorCard3D({ defaultTier = "secret" }: { defaultTier?: Card
             <div
               className={`h2h-flip-face rounded-[22px] bg-gradient-to-br p-[4px] shadow-[0_24px_48px_-16px_rgba(45,49,66,0.42)] ${current.frameGradient}`}
             >
-              <div className="relative h-full w-full overflow-hidden rounded-[18px] bg-[#1B1E2B]">
+              <div className="h2h-photo-overlay relative h-full w-full overflow-hidden rounded-[18px] bg-[#1B1E2B]">
                 {/* Full-bleed Chibi HypeFox Artwork */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
