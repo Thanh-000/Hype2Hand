@@ -1,15 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
-  Gauge,
   Gavel,
   Layers,
-  Pause,
-  Play,
   ShieldCheck,
   Sparkles,
   Ticket,
@@ -52,13 +49,8 @@ const ROOM_CURATION_META = [
   },
 ];
 
-// Base auto-spin speed (14 deg/s previously) -> default 1.25x faster = 17.5 deg/s
-const BASE_SPIN_DEG_PER_SEC = 14;
-const SPEED_PRESETS = [
-  { label: "1×", mult: 1.0 },
-  { label: "1.25×", mult: 1.25 },
-  { label: "1.75×", mult: 1.75 },
-] as const;
+// Fixed auto-spin speed: 1.5x relative to original 14 deg/s = 21 deg/s (non-configurable by user)
+const AUTO_SPIN_DEG_PER_SEC = 14 * 1.5;
 
 interface RingSlot {
   slotIndex: number;
@@ -68,13 +60,11 @@ interface RingSlot {
 }
 
 /**
- * Gallery-Grade 3D Cylindrical Auction Ring Carousel:
- * - Dynamic frosted-glass backdrop driven by the centered room's hero product photo
- *   (cross-fading smoothly as the 3D cylinder rotates).
- * - Continuous 10-slot 360° cylinder (36° per slot) with luxury editorial showcase cards.
- * - Auto-spins by default at 1.25x faster speed while preserving full user control:
- *   drag-to-spin with momentum, hover-to-pause on cards, arrow/tab navigation,
- *   and speed/pause controls.
+ * Silky 60fps 3D Cylindrical Auction Ring Carousel:
+ * - Pre-blurred GPU-composited frosted-glass product backdrop (zero per-frame blur repaints).
+ * - Pure transform + opacity GPU animation loop (zero per-frame filter/backdrop-filter stalls).
+ * - Fixed 1.5x smooth continuous auto-spin with eased velocity transitions on hover/drag/select.
+ * - Full user interaction: drag to steer, click arrows/tabs/flanking cards to focus, click CTA to enter.
  */
 export function AuctionRingCarousel3D({
   rooms,
@@ -105,127 +95,136 @@ export function AuctionRingCarousel3D({
     rooms.findIndex((r) => r.room_id === initialRoomId)
   );
   const [activeSlot, setActiveSlot] = useState(initialRoomIdx);
-  const [autoSpin, setAutoSpin] = useState(true);
-  const [speedMult, setSpeedMult] = useState<number>(1.25);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const ringRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   const angleRef = useRef(-initialRoomIdx * stepDeg);
-  const targetAngleRef = useRef(-initialRoomIdx * stepDeg);
+  const manualTargetRef = useRef<number | null>(null);
+  const spinRateRef = useRef(-AUTO_SPIN_DEG_PER_SEC);
   const draggingRef = useRef(false);
   const dragMovedRef = useRef(false);
   const hoverPausedRef = useRef(false);
-  const pauseRemainingRef = useRef(0);
+  const holdRemainingRef = useRef(0);
   const lastXRef = useRef(0);
-  const velocityRef = useRef(0);
-
-  const autoSpinRef = useRef(autoSpin);
-  autoSpinRef.current = autoSpin;
-  const speedMultRef = useRef(speedMult);
-  speedMultRef.current = speedMult;
+  const flickVelRef = useRef(0);
+  const radiusRef = useRef(440);
   const activeSlotRef = useRef(activeSlot);
   activeSlotRef.current = activeSlot;
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) setAutoSpin(false);
+    const stageEl = stageRef.current;
+
+    const recomputeRadius = () => {
+      const w = stageEl?.clientWidth ?? 1120;
+      const cardW = w < 560 ? 226 : w < 900 ? 244 : 262;
+      const gap = w < 560 ? 16 : 22;
+      radiusRef.current = Math.round((cardW + gap) / (2 * Math.tan(Math.PI / slotCount)));
+    };
+    recomputeRadius();
+
+    const ro = stageEl ? new ResizeObserver(recomputeRadius) : null;
+    if (stageEl && ro) ro.observe(stageEl);
 
     let rafId = 0;
     let lastTime = performance.now();
 
-    const getGeometry = () => {
-      const w = stageRef.current?.clientWidth ?? 1120;
-      const cardW = w < 560 ? 226 : w < 900 ? 244 : 262;
-      const gap = w < 560 ? 16 : 22;
-      const computedR = (cardW + gap) / (2 * Math.tan(Math.PI / slotCount));
-      return { radius: Math.round(computedR), cardW };
-    };
-
     const tick = (now: number) => {
       rafId = window.requestAnimationFrame(tick);
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      const dt = Math.min(Math.max((now - lastTime) / 1000, 0.001), 0.04);
       lastTime = now;
 
-      if (pauseRemainingRef.current > 0) {
-        pauseRemainingRef.current = Math.max(0, pauseRemainingRef.current - dt);
+      if (holdRemainingRef.current > 0) {
+        holdRemainingRef.current = Math.max(0, holdRemainingRef.current - dt);
       }
 
-      if (!draggingRef.current) {
-        if (Math.abs(velocityRef.current) > 0.04) {
-          targetAngleRef.current += velocityRef.current;
-          velocityRef.current *= Math.pow(0.06, dt);
-          if (Math.abs(velocityRef.current) <= 0.04) {
-            velocityRef.current = 0;
-            const snappedSlot = Math.round(-targetAngleRef.current / stepDeg);
-            targetAngleRef.current = -snappedSlot * stepDeg;
-            pauseRemainingRef.current = 2.2;
-          }
-        } else if (
-          autoSpinRef.current &&
-          !reduced &&
-          !hoverPausedRef.current &&
-          pauseRemainingRef.current <= 0
-        ) {
-          targetAngleRef.current -= dt * BASE_SPIN_DEG_PER_SEC * speedMultRef.current;
+      if (draggingRef.current) {
+        // Direct 1:1 pointer control while dragging
+        spinRateRef.current = 0;
+      } else if (manualTargetRef.current !== null) {
+        // Smooth critically damped ease toward user-selected room (arrow / tab / side card)
+        const diff = manualTargetRef.current - angleRef.current;
+        if (Math.abs(diff) < 0.08) {
+          angleRef.current = manualTargetRef.current;
+          manualTargetRef.current = null;
+          spinRateRef.current = 0;
+          holdRemainingRef.current = 2.0;
+        } else {
+          angleRef.current += diff * (1 - Math.exp(-dt * 9.5));
         }
+      } else if (Math.abs(flickVelRef.current) > 0.6) {
+        // Coast smoothly from drag flick directly back into continuous auto-spin (no abrupt stop!)
+        angleRef.current += flickVelRef.current * dt;
+        const targetFlow = reduced || hoverPausedRef.current ? 0 : -AUTO_SPIN_DEG_PER_SEC;
+        flickVelRef.current += (targetFlow - flickVelRef.current) * (1 - Math.exp(-dt * 4.2));
+        if (Math.abs(flickVelRef.current - targetFlow) < 1.2) {
+          spinRateRef.current = flickVelRef.current;
+          flickVelRef.current = 0;
+        }
+      } else {
+        // Silky continuous 1.5x auto-spin with smooth velocity easing on hover/resume
+        const desiredRate =
+          reduced || hoverPausedRef.current || holdRemainingRef.current > 0
+            ? 0
+            : -AUTO_SPIN_DEG_PER_SEC;
+        const easeFactor = 1 - Math.exp(-dt * (desiredRate === 0 ? 7.5 : 3.2));
+        spinRateRef.current += (desiredRate - spinRateRef.current) * easeFactor;
+        angleRef.current += spinRateRef.current * dt;
       }
 
-      const damp = reduced ? 1 : 1 - Math.exp(-dt * 11);
-      angleRef.current += (targetAngleRef.current - angleRef.current) * damp;
-
-      const { radius } = getGeometry();
+      const radius = radiusRef.current;
+      const curAngle = angleRef.current;
       if (ringRef.current) {
-        ringRef.current.style.transform = `translateZ(-${radius}px) rotateX(-3.5deg) rotateY(${angleRef.current.toFixed(2)}deg)`;
+        ringRef.current.style.transform = `translate3d(0,0,-${radius}px) rotateX(-3.5deg) rotateY(${curAngle.toFixed(3)}deg)`;
       }
 
       let bestSlot = 0;
       let bestCos = -2;
       for (let i = 0; i < slotCount; i++) {
-        const cardAngleDeg = i * stepDeg + angleRef.current;
+        const cardAngleDeg = i * stepDeg + curAngle;
         const rad = (cardAngleDeg * Math.PI) / 180;
         const cosVal = Math.cos(rad);
         if (cosVal > bestCos) {
           bestCos = cosVal;
           bestSlot = i;
         }
+
         const el = cardRefs.current[i];
         if (!el) continue;
 
         const depth = (cosVal + 1) * 0.5;
         const opacity =
           cosVal > 0.15
-            ? 0.76 + ((cosVal - 0.15) / 0.85) * 0.24
+            ? 0.78 + ((cosVal - 0.15) / 0.85) * 0.22
             : cosVal > -0.25
-            ? 0.36 + ((cosVal + 0.25) / 0.4) * 0.4
+            ? 0.36 + ((cosVal + 0.25) / 0.4) * 0.42
             : 0.14 + ((cosVal + 1) / 0.75) * 0.22;
 
         const scale = 0.9 + depth * 0.1;
-        el.style.transform = `rotateY(${(i * stepDeg).toFixed(2)}deg) translateZ(${radius}px) scale(${scale.toFixed(3)})`;
+        el.style.transform = `rotateY(${(i * stepDeg).toFixed(2)}deg) translate3d(0,0,${radius}px) scale(${scale.toFixed(4)})`;
         el.style.opacity = opacity.toFixed(3);
         el.style.zIndex = String(Math.round(depth * 50));
         el.style.pointerEvents = cosVal > 0.12 ? "auto" : "none";
-        el.style.filter =
-          cosVal > 0.72
-            ? "none"
-            : cosVal > 0
-            ? `brightness(${(0.84 + cosVal * 0.2).toFixed(2)})`
-            : "brightness(0.66) blur(0.8px)";
       }
 
       if (bestSlot !== activeSlotRef.current) {
         activeSlotRef.current = bestSlot;
-        setActiveSlot(bestSlot);
+        startTransition(() => setActiveSlot(bestSlot));
       }
     };
 
     rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      ro?.disconnect();
+    };
   }, [slotCount, stepDeg]);
 
   const snapToSlot = (slotIdx: number) => {
-    const currentNorm = -targetAngleRef.current / stepDeg;
+    const baseAngle = manualTargetRef.current ?? angleRef.current;
+    const currentNorm = -baseAngle / stepDeg;
     const baseCycle = Math.floor(currentNorm / slotCount) * slotCount;
     const candidates = [
       baseCycle + slotIdx - slotCount,
@@ -241,13 +240,13 @@ export function AuctionRingCarousel3D({
         best = c;
       }
     }
-    velocityRef.current = 0;
-    targetAngleRef.current = -best * stepDeg;
-    pauseRemainingRef.current = 3.2;
+    flickVelRef.current = 0;
+    manualTargetRef.current = -best * stepDeg;
   };
 
   const snapToRoomIndex = (roomIdx: number) => {
-    const currentNorm = -targetAngleRef.current / stepDeg;
+    const baseAngle = manualTargetRef.current ?? angleRef.current;
+    const currentNorm = -baseAngle / stepDeg;
     const matchingSlots = slots
       .filter((s) => s.roomIndex === roomIdx)
       .map((s) => s.slotIndex);
@@ -264,24 +263,24 @@ export function AuctionRingCarousel3D({
         }
       }
     }
-    velocityRef.current = 0;
-    targetAngleRef.current = -best * stepDeg;
-    pauseRemainingRef.current = 3.2;
+    flickVelRef.current = 0;
+    manualTargetRef.current = -best * stepDeg;
   };
 
   const stepBy = (delta: number) => {
-    velocityRef.current = 0;
-    const currentSlot = Math.round(-targetAngleRef.current / stepDeg);
-    targetAngleRef.current = -(currentSlot + delta) * stepDeg;
-    pauseRemainingRef.current = 3.2;
+    const baseAngle = manualTargetRef.current ?? angleRef.current;
+    const currentSlot = Math.round(-baseAngle / stepDeg);
+    flickVelRef.current = 0;
+    manualTargetRef.current = -(currentSlot + delta) * stepDeg;
   };
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest("button")) return;
     draggingRef.current = true;
     dragMovedRef.current = false;
+    manualTargetRef.current = null;
     lastXRef.current = e.clientX;
-    velocityRef.current = 0;
+    flickVelRef.current = 0;
     e.currentTarget.setPointerCapture(e.pointerId);
   };
 
@@ -290,8 +289,8 @@ export function AuctionRingCarousel3D({
     const dx = e.clientX - lastXRef.current;
     if (Math.abs(dx) > 3) dragMovedRef.current = true;
     lastXRef.current = e.clientX;
-    targetAngleRef.current += dx * 0.3;
-    velocityRef.current = dx * 0.24;
+    angleRef.current += dx * 0.28;
+    flickVelRef.current = dx * 12;
   };
 
   const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -300,10 +299,9 @@ export function AuctionRingCarousel3D({
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
-    if (Math.abs(velocityRef.current) <= 0.12) {
-      const snappedSlot = Math.round(-targetAngleRef.current / stepDeg);
-      targetAngleRef.current = -snappedSlot * stepDeg;
-      pauseRemainingRef.current = 2.4;
+    if (Math.abs(flickVelRef.current) <= 4) {
+      flickVelRef.current = 0;
+      holdRemainingRef.current = 1.6;
     }
   };
 
@@ -320,9 +318,6 @@ export function AuctionRingCarousel3D({
       stepBy(-1);
     } else if (e.key === "Enter" && activeRoom) {
       onEnterRoom(activeRoom.room_id);
-    } else if (e.key === " ") {
-      e.preventDefault();
-      setAutoSpin((prev) => !prev);
     }
   };
 
@@ -331,100 +326,45 @@ export function AuctionRingCarousel3D({
       aria-label="Vòng xoay 3D chọn phòng đấu giá"
       className="relative overflow-hidden rounded-3xl border border-paper/35 bg-[#1B1E2B] px-4 pt-5 pb-6 text-paper shadow-[0_28px_70px_-22px_rgba(32,36,52,0.52)] ring-1 ring-inset ring-paper/15 sm:px-8 sm:pt-6 sm:pb-7"
     >
-      {/* Dynamic Frosted-Glass Product Backdrop (cross-fades per centered room!) */}
+      {/* iOS/visionOS-grade downsampled GPU-cached frosted product backdrop (sub-millisecond cross-fade, zero blur stalls!) */}
       <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
-        {ROOM_CURATION_META.map((meta, idx) => {
-          const isActive = idx === activeRoomIndex % ROOM_CURATION_META.length;
-          return (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              key={meta.image}
-              src={meta.image}
-              alt=""
-              className={`absolute inset-0 h-full w-full scale-115 object-cover blur-[22px] saturate-[1.42] brightness-[0.78] transition-opacity duration-700 ease-out ${
-                isActive ? "opacity-100" : "opacity-0"
-              }`}
-              draggable={false}
-            />
-          );
-        })}
-        {/* Frosted optical glass frost + specular sheen + refined vignette */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_82%_72%_at_50%_42%,rgba(255,255,255,0.14)_0%,rgba(20,23,36,0.48)_100%)] backdrop-blur-xl" />
-        <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#121521]/70 to-transparent" />
-        {/* Soft reflective floor glow directly under the 3D cylinder */}
-        <div className="absolute bottom-20 left-1/2 h-16 w-[65%] -translate-x-1/2 rounded-full bg-paper/12 blur-2xl" />
+        <div
+          className="absolute top-1/2 left-1/2 h-[220px] w-[360px]"
+          style={{ transform: "translate3d(-50%,-50%,0) scale(4.2)" }}
+        >
+          {ROOM_CURATION_META.map((meta, idx) => {
+            const isActive = idx === activeRoomIndex % ROOM_CURATION_META.length;
+            return (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={meta.image}
+                src={meta.image}
+                alt=""
+                className={`absolute inset-0 h-full w-full object-cover blur-[8px] saturate-[1.4] brightness-[0.78] transition-opacity duration-1000 ease-in-out will-change-[opacity] ${
+                  isActive ? "opacity-100" : "opacity-[0.005]"
+                }`}
+                draggable={false}
+              />
+            );
+          })}
+        </div>
+        {/* Frosted optical glass veil (pure GPU gradient — zero nested backdrop-blur repaints) */}
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_82%_72%_at_50%_42%,rgba(255,255,255,0.14)_0%,rgba(20,23,36,0.52)_100%)]" />
+        <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#121521]/72 to-transparent" />
       </div>
 
-      {/* Top Glass Studio Bar */}
+      {/* Minimalist Top Glass Header Strip (no speed controls) */}
       <div className="relative z-20 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-paper/25 bg-paper/12 px-3 py-1 font-mono text-[12px] font-medium text-paper backdrop-blur-md">
-            <Sparkles size={13} aria-hidden="true" className="text-amber-200" />
-            {activeMeta.theme} · Kéo để điều chỉnh
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-paper/25 bg-ink/45 px-3.5 py-1.5 font-mono text-[12px] font-medium text-paper backdrop-blur-sm">
+          <Sparkles size={13} aria-hidden="true" className="text-amber-200" />
+          {activeMeta.theme} · Kéo ngang để chọn phòng
+        </span>
+
+        {passes > 0 && (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-verified/92 px-3 py-1 font-mono text-[12px] font-semibold text-paper shadow-sm">
+            <Ticket size={13} aria-hidden="true" /> {passes} Free Pass sẵn sàng
           </span>
-          {passes > 0 && (
-            <span className="hidden items-center gap-1 rounded-full bg-verified/90 px-3 py-1 font-mono text-[12px] font-semibold text-paper shadow-sm sm:inline-flex">
-              <Ticket size={13} aria-hidden="true" /> {passes} Free Pass sẵn sàng
-            </span>
-          )}
-        </div>
-
-        {/* Auto-Spin + Speed Controls */}
-        <div className="flex items-center gap-1.5 rounded-full border border-paper/22 bg-ink/45 p-1 backdrop-blur-md">
-          <button
-            type="button"
-            onClick={() => {
-              pauseRemainingRef.current = 0;
-              setAutoSpin((prev) => !prev);
-            }}
-            aria-pressed={autoSpin}
-            className={`h2h-btn inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold ${
-              autoSpin
-                ? "bg-paper text-ink shadow-xs"
-                : "text-paper/85 hover:bg-paper/15"
-            }`}
-          >
-            {autoSpin ? (
-              <>
-                <Pause size={12} aria-hidden="true" /> Đang xoay
-              </>
-            ) : (
-              <>
-                <Play size={12} aria-hidden="true" /> Tự xoay
-              </>
-            )}
-          </button>
-
-          <div
-            className="hidden items-center gap-0.5 pl-1 pr-1 sm:flex"
-            role="group"
-            aria-label="Tốc độ xoay vòng phòng đấu giá"
-          >
-            <Gauge size={12} aria-hidden="true" className="mr-1 text-paper/65" />
-            {SPEED_PRESETS.map((preset) => {
-              const selected = speedMult === preset.mult;
-              return (
-                <button
-                  key={preset.label}
-                  type="button"
-                  onClick={() => {
-                    setSpeedMult(preset.mult);
-                    setAutoSpin(true);
-                    pauseRemainingRef.current = 0;
-                  }}
-                  aria-pressed={selected}
-                  className={`min-h-7 rounded-full px-2 font-mono text-[11px] font-semibold transition-colors ${
-                    selected
-                      ? "bg-live text-ink"
-                      : "text-paper/75 hover:bg-paper/15 hover:text-paper"
-                  }`}
-                >
-                  {preset.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        )}
       </div>
 
       {/* 3D Cylindrical Showcase Stage */}
@@ -432,7 +372,7 @@ export function AuctionRingCarousel3D({
         ref={stageRef}
         role="region"
         tabIndex={0}
-        aria-label="Kéo ngang hoặc dùng phím mũi tên trái phải để xoay vòng chọn phòng đấu giá, nhấn Enter để vào phòng, Space để tạm dừng xoay tự động"
+        aria-label="Kéo ngang hoặc dùng phím mũi tên trái phải để điều chỉnh vòng chọn phòng đấu giá, nhấn Enter để vào phòng"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -443,7 +383,7 @@ export function AuctionRingCarousel3D({
       >
         <div
           ref={ringRef}
-          className="relative h-[300px] w-[226px] sm:h-[330px] sm:w-[262px]"
+          className="relative h-[300px] w-[226px] will-change-transform sm:h-[330px] sm:w-[262px]"
           style={{ transformStyle: "preserve-3d" }}
         >
           {slots.map((slot) => {
@@ -471,16 +411,16 @@ export function AuctionRingCarousel3D({
                     snapToSlot(slotIndex);
                   }
                 }}
-                className={`absolute inset-0 flex flex-col overflow-hidden rounded-[20px] border shadow-[0_24px_48px_-14px_rgba(10,12,22,0.55)] backdrop-blur-md transition-colors duration-200 ${
+                className={`absolute inset-0 flex flex-col overflow-hidden rounded-[20px] border shadow-[0_22px_44px_-14px_rgba(10,12,22,0.52)] will-change-[transform,opacity] ${
                   isLightCard
                     ? isFront
-                      ? "border-paper/90 bg-paper/92 text-ink ring-2 ring-amber-200/75"
-                      : "border-paper/45 bg-paper/86 text-ink"
+                      ? "border-amber-200/90 bg-[#FAF9F6]/96 text-ink ring-2 ring-amber-200/75"
+                      : "border-paper/45 bg-[#FAF9F6]/92 text-ink"
                     : isFront
-                    ? "border-paper/40 bg-[#171B29]/90 text-paper ring-2 ring-live/70"
-                    : "border-paper/20 bg-[#171B29]/82 text-paper"
+                    ? "border-live/85 bg-[#171B29]/95 text-paper ring-2 ring-live/70"
+                    : "border-paper/20 bg-[#171B29]/90 text-paper"
                 }`}
-                style={{ backfaceVisibility: "visible" }}
+                style={{ backfaceVisibility: "visible", contain: "layout style paint" }}
               >
                 {/* Full-Bleed Editorial Hero Photo Top Half */}
                 <div className="relative h-[132px] w-full shrink-0 overflow-hidden bg-ink/20 sm:h-[148px]">
@@ -493,12 +433,11 @@ export function AuctionRingCarousel3D({
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-black/20" />
 
-                  {/* Floating Frosted Glass Room Pill + Status Pill */}
                   <div className="absolute top-2.5 right-2.5 left-2.5 flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center rounded-full border border-paper/30 bg-ink/72 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-paper backdrop-blur-md">
+                    <span className="inline-flex items-center rounded-full border border-paper/30 bg-ink/78 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-paper">
                       PHÒNG {String(roomIndex + 1).padStart(2, "0")}
                     </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-paper/25 bg-ink/65 px-2.5 py-0.5 text-[11px] font-semibold text-paper backdrop-blur-md">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-paper/25 bg-ink/72 px-2.5 py-0.5 text-[11px] font-semibold text-paper">
                       <span
                         className={`size-1.5 rounded-full ${isLive ? "bg-live" : "bg-emerald-400"}`}
                         aria-hidden="true"
@@ -507,8 +446,7 @@ export function AuctionRingCarousel3D({
                     </span>
                   </div>
 
-                  {/* Subtle lot count overlay bottom-left */}
-                  <span className="absolute bottom-2 left-2.5 inline-flex items-center gap-1 rounded-md bg-black/55 px-2 py-0.5 font-mono text-[11px] font-medium text-paper/95 backdrop-blur-xs">
+                  <span className="absolute bottom-2 left-2.5 inline-flex items-center gap-1 rounded-md bg-black/60 px-2 py-0.5 font-mono text-[11px] font-medium text-paper/95">
                     <Layers size={11} aria-hidden="true" /> {room.lot_count ?? 4} lô ·{" "}
                     {room.countdown_seconds}s
                   </span>
@@ -554,7 +492,7 @@ export function AuctionRingCarousel3D({
                           e.stopPropagation();
                           onEnterRoom(room.room_id);
                         }}
-                        className="h2h-btn inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-rust px-3 text-[13px] font-semibold text-paper shadow-md hover:bg-rust-hover"
+                        className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-rust px-3 text-[13px] font-semibold text-paper shadow-md hover:bg-rust-hover"
                       >
                         <Gavel size={14} aria-hidden="true" />
                         Vào phòng đấu giá <ArrowRight size={14} aria-hidden="true" />
@@ -590,7 +528,7 @@ export function AuctionRingCarousel3D({
             type="button"
             onClick={() => stepBy(-1)}
             aria-label="Xoay sang phòng trước"
-            className="h2h-btn grid size-10 place-items-center rounded-full border border-paper/25 bg-paper/12 text-paper backdrop-blur-md hover:bg-paper/25"
+            className="h2h-btn grid size-10 place-items-center rounded-full border border-paper/25 bg-paper/12 text-paper hover:bg-paper/25"
           >
             <ChevronLeft size={18} aria-hidden="true" />
           </button>
@@ -609,7 +547,7 @@ export function AuctionRingCarousel3D({
                   role="tab"
                   aria-selected={active}
                   onClick={() => snapToRoomIndex(i)}
-                  className={`h2h-btn min-h-9 rounded-full px-3 font-mono text-[12px] font-semibold backdrop-blur-md ${
+                  className={`min-h-9 rounded-full px-3 font-mono text-[12px] font-semibold transition-colors duration-150 ${
                     active
                       ? "bg-paper text-ink shadow-sm"
                       : "border border-paper/22 bg-paper/10 text-paper/85 hover:bg-paper/22"
@@ -625,7 +563,7 @@ export function AuctionRingCarousel3D({
             type="button"
             onClick={() => stepBy(1)}
             aria-label="Xoay sang phòng tiếp theo"
-            className="h2h-btn grid size-10 place-items-center rounded-full border border-paper/25 bg-paper/12 text-paper backdrop-blur-md hover:bg-paper/25"
+            className="h2h-btn grid size-10 place-items-center rounded-full border border-paper/25 bg-paper/12 text-paper hover:bg-paper/25"
           >
             <ChevronRight size={18} aria-hidden="true" />
           </button>
