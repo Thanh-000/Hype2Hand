@@ -24,6 +24,9 @@ import {
   Wallet,
 } from "lucide-react";
 import { FREE_SHIPPING_THRESHOLD, STANDARD_SHIPPING_FEE, formatMoney } from "@/lib/format";
+import { SmartPhoto } from "@/components/BrandMark";
+import { TrustShield3DViewer } from "@/components/three/TrustShield3DLoader";
+import { TiltSurface } from "@/components/ui/TiltSurface";
 
 const ANCHOR_TABS = [
   { id: "escrow", label: "Escrow 48h & Phí" },
@@ -70,6 +73,8 @@ const ESCROW_STEPS = [
     step: "01",
     title: "Xác nhận đơn & niêm phong",
     holder: "Hệ thống Hype2Hand",
+    image: "/images/packaging-3d.jpg",
+    imageLabel: "Niêm phong hộp Kraft & tem QR định danh",
     buyerBenefit: "Xem đủ ảnh lỗi thực tế, điểm Cond và phí vận chuyển (miễn phí từ 500.001₫).",
     sellerAction: "Đóng gói bằng hộp Kraft tái chế, giữ nguyên tem QR niêm phong trước khi giao vận chuyển.",
     summary:
@@ -79,6 +84,8 @@ const ESCROW_STEPS = [
     step: "02",
     title: "Khóa tiền trong kho Escrow",
     holder: "Tài khoản bảo chứng Escrow",
+    image: "/images/journal-3.png",
+    imageLabel: "Bảo chứng dòng tiền & đấu giá minh bạch",
     buyerBenefit: "Người bán chưa thể rút tiền khi hàng còn đang vận chuyển — loại bỏ rủi ro ôm tiền.",
     sellerAction: "Được đảm bảo người mua đã thanh toán/đặt cọc hợp lệ trước khi gửi món đồ giá trị cao.",
     summary:
@@ -88,6 +95,8 @@ const ESCROW_STEPS = [
     step: "03",
     title: "48 giờ kiểm tra & đối chiếu QR",
     holder: "Người mua kiểm nghiệm thực tế",
+    image: "/images/journal-1.png",
+    imageLabel: "Đối chiếu tình trạng & số đo thực tế trong 48h",
     buyerBenefit: "Quét tem QR Passport đối chiếu hồ sơ 12 bước; có 48 giờ bấm khiếu nại ngay nếu sai mô tả.",
     sellerAction: "Hồ sơ kiểm định gốc & ảnh chụp trước đóng gói bảo vệ người bán trước khiếu nại sai sự thật.",
     summary:
@@ -97,6 +106,8 @@ const ESCROW_STEPS = [
     step: "04",
     title: "Giải ngân & khấu trừ thuế 1,5%",
     holder: "Tự động chuyển Ví Người bán",
+    image: "/images/blindbox-unbox-glow.png",
+    imageLabel: "Hoàn tất giải ngân & chứng từ thuế NĐ 117/2025",
     buyerBenefit: "Nhận chứng từ giao dịch minh bạch và mở quyền đánh giá xác thực (Verified Buyer Review).",
     sellerAction: "Nhận tự động 98,5% tiền hàng về Ví H²H kèm chứng từ khấu trừ thuế theo NĐ 117/2025/NĐ-CP.",
     summary:
@@ -151,6 +162,9 @@ const COND_GRADES: Record<
     badge: string;
     label: string;
     score: string;
+    percent: number;
+    specimenImage: string;
+    specimenCaption: string;
     headline: string;
     wear: string;
     suitability: string;
@@ -162,6 +176,9 @@ const COND_GRADES: Record<
     badge: "Grade S",
     label: "Cond 9.5/10",
     score: "95%",
+    percent: 95,
+    specimenImage: "/images/collection-blindbox.png",
+    specimenCaption: "Mẫu trưng bày 3D chuẩn Grade S · Bề mặt như mới",
     headline: "Gần như mới · Sưu tầm trưng bày",
     wear: "Không vết rách, không ố, bề mặt sắc nét; có thể chỉ thiếu hộp gốc hoặc có dấu lưu trữ cực nhỏ dưới kính lúp.",
     suitability: "Phù hợp làm quà tặng, đồ sưu tầm hiếm và các phiên đấu giá C2C giá trị cao.",
@@ -172,6 +189,9 @@ const COND_GRADES: Record<
     badge: "Grade A",
     label: "Cond 9.0/10",
     score: "90%",
+    percent: 90,
+    specimenImage: "/images/journal-4.png",
+    specimenCaption: "Mẫu máy ảnh 3D chuẩn Grade A · Giữ gìn rất đẹp",
     headline: "Rất đẹp · Đã dùng giữ gìn",
     wear: "Dấu sử dụng rất nhẹ và đồng đều (phai wash tự nhiên hoặc xước hairline khó thấy ở khoảng cách 50cm).",
     suitability: "Lựa chọn cân bằng nhất giữa ngoại hình xuất sắc và mức giá tiết kiệm 40–65% so với hàng mới.",
@@ -182,6 +202,9 @@ const COND_GRADES: Record<
     badge: "Grade B",
     label: "Cond 8.0–8.5/10",
     score: "82%",
+    percent: 82,
+    specimenImage: "/images/auction-handheld.png",
+    specimenCaption: "Mẫu máy game Retro 3D chuẩn Grade B · Đậm patina",
     headline: "Đậm chất Vintage · Hoạt động hoàn hảo",
     wear: "Có patina cổ điển rõ nét theo năm tháng (mòn gờ nhẹ, sờn viền denim), kết cấu & công năng hoạt động 100%.",
     suitability: "Dành cho người chuộng thẩm mỹ retro đích thực, giá dễ tiếp cận và bền bỉ sử dụng hằng ngày.",
@@ -192,6 +215,9 @@ const COND_GRADES: Record<
     badge: "Upcycled",
     label: "Tái chế · 9/10",
     score: "Độc bản",
+    percent: 100,
+    specimenImage: "/images/auction-hero-lot.png",
+    specimenCaption: "Mẫu gốm di sản 3D chuẩn Upcycled · Chế tác độc bản",
     headline: "Chế tác tái sinh thủ công · Duy nhất 1 bản",
     wear: "Phục chế hoặc tái tạo từ vật liệu denim, da, bạc, gốm cũ bởi nghệ nhân; mỗi món có họa tiết không trùng lặp.",
     suitability: "Người sưu tầm cá tính, ưu tiên thời trang tuần hoàn và giá trị thủ công độc bản.",
@@ -219,7 +245,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Hype2Hand bảo vệ dữ liệu cá nhân theo Luật 91/2025/QH15 ra sao?",
-    a: "Chúng tôi chỉ thu thập dữ liệu tối thiểu cho vận chuyển, thanh toán và nghĩa vụ thuế; mã hóa toàn bộ truyền tải bằng HTTPS/TLS và băm mật khẩu bằng PBKDF2-SHA256 kèm salt ngẫu nhiên. Bạn có toàn quyền xem, chỉnh sửa, rút đồng ý tiếp thị hoặc yêu cầu xóa dữ liệu bất kỳ lúc nào.",
+    a: "Chúng tôi chỉ thu thập thông tin tối thiểu cho vận chuyển, thanh toán và nghĩa vụ thuế; mã hóa toàn bộ truyền tải bằng HTTPS/TLS và băm mật khẩu bằng PBKDF2-SHA256 kèm salt ngẫu nhiên. Bạn có toàn quyền xem, chỉnh sửa, rút đồng ý tiếp thị hoặc yêu cầu xóa dữ liệu bất kỳ lúc nào.",
   },
   {
     q: "Tại sao chỉ người đã mua mới được viết đánh giá trên Sàn đồ cũ?",
@@ -230,7 +256,7 @@ const FAQ_ITEMS = [
 const QUICK_PRICES = [350_000, 650_000, 1_200_000, 2_500_000];
 
 export function PoliciesCenter() {
-  const [activeStepIdx, setActiveStepIdx] = useState(2); // Highlight Escrow 48h by default!
+  const [activeStepIdx, setActiveStepIdx] = useState(2);
   const [simPrice, setSimPrice] = useState(650_000);
   const [activeCond, setActiveCond] = useState<CondKey>("s");
   const [faqQuery, setFaqQuery] = useState("");
@@ -252,57 +278,59 @@ export function PoliciesCenter() {
 
   return (
     <div className="space-y-10">
-      {/* 1. Editorial Trust Masthead + Quick Section Jump Bar */}
-      <header className="rounded-3xl border border-paper/80 bg-surface/82 p-6 shadow-[0_20px_50px_-24px_rgba(45,49,66,0.24)] backdrop-blur-md sm:p-8">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 pb-4 text-xs font-medium tracking-wider text-muted uppercase">
-          <span className="inline-flex items-center gap-1.5 font-mono text-rust">
-            <ShieldCheck size={14} aria-hidden="true" />
-            HYPE2HAND TRUST & SAFETY CENTER
-          </span>
-          <span className="font-mono">NĐ 117/2025/NĐ-CP · LUẬT 91/2025/QH15</span>
-        </div>
-
-        <div className="mt-5 grid gap-6 lg:grid-cols-[1.25fr_0.75fr] lg:items-end">
+      {/* 1. HERO 2-COLUMN SPLIT — Editorial Trust Masthead + LIVE 360° THREE.JS 3D ESCROW SHIELD */}
+      <header className="rounded-3xl border border-paper/85 bg-surface/80 p-6 shadow-[0_24px_60px_-26px_rgba(45,49,66,0.28)] backdrop-blur-md sm:p-8">
+        <div className="grid gap-8 lg:grid-cols-[1.08fr_0.92fr] lg:items-center">
           <div>
-            <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl lg:text-[2.75rem] lg:leading-[1.12]">
-              An toàn giao dịch, kiểm định 12 bước & chính sách minh bạch.
+            <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-rust/20 bg-rust/8 px-3.5 py-1 font-mono text-[11px] font-semibold tracking-wide text-rust uppercase">
+              <ShieldCheck size={13} aria-hidden="true" />
+              HYPE2HAND TRUST & SAFETY · NĐ 117/2025 · LUẬT 91/2025
+            </div>
+
+            <h1 className="mt-4 font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl lg:text-[2.85rem] lg:leading-[1.1]">
+              An toàn giao dịch, kiểm định 12 bước & bảo chứng 3D minh bạch.
             </h1>
-            <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted">
-              Mọi giao dịch Blindbox B2C, Sàn đồ cũ và Phòng đấu giá C2C tại Hype2Hand đều vận hành theo một chuẩn bảo vệ thống nhất: giữ tiền Escrow 48 giờ, công khai lỗi thực tế và hoàn tiền 100% khi sai cam kết.
+            <p className="mt-3.5 text-base leading-relaxed text-muted">
+              Mọi đơn hàng Blindbox B2C, Sàn đồ cũ và Phòng đấu giá C2C đều vận hành dưới cùng một lá chắn bảo vệ: khóa tiền Escrow 48 giờ, công khai lỗi thực tế và hoàn 100% khi sai cam kết.
             </p>
+
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link
+                href="/marketplace"
+                className="h2h-btn inline-flex min-h-11 items-center gap-2 rounded-xl bg-rust px-5 text-sm font-semibold text-paper shadow-sm hover:bg-rust-hover"
+              >
+                Khám phá sàn đồ cũ <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+              <Link
+                href="/auctions"
+                className="h2h-btn inline-flex min-h-11 items-center gap-2 rounded-xl border border-ink/18 bg-paper/90 px-4 text-sm font-semibold text-ink hover:bg-surface"
+              >
+                <Gavel size={15} aria-hidden="true" className="text-rust" /> Vào phòng đấu giá
+              </Link>
+            </div>
+
+            {/* Quick Anchor Navigation */}
+            <nav
+              aria-label="Mục lục chính sách an toàn"
+              className="mt-6 flex flex-wrap gap-2 border-t border-ink/10 pt-5"
+            >
+              {ANCHOR_TABS.map((tab) => (
+                <a
+                  key={tab.id}
+                  href={`#${tab.id}`}
+                  className="h2h-btn inline-flex min-h-9 items-center rounded-full border border-ink/12 bg-paper/85 px-3.5 text-[12px] font-semibold text-ink hover:border-rust/45 hover:bg-surface hover:text-rust"
+                >
+                  {tab.label}
+                </a>
+              ))}
+            </nav>
           </div>
 
-          <div className="flex flex-wrap gap-2.5 lg:justify-end">
-            <Link
-              href="/marketplace"
-              className="h2h-btn inline-flex min-h-11 items-center gap-2 rounded-xl bg-rust px-5 text-sm font-semibold text-paper shadow-sm hover:bg-rust-hover"
-            >
-              Khám phá sàn đồ cũ <ArrowRight size={15} aria-hidden="true" />
-            </Link>
-            <Link
-              href="/auctions"
-              className="h2h-btn inline-flex min-h-11 items-center gap-2 rounded-xl border border-ink/18 bg-paper/90 px-4 text-sm font-semibold text-ink hover:bg-surface"
-            >
-              <Gavel size={15} aria-hidden="true" className="text-rust" /> Vào phòng đấu giá
-            </Link>
+          {/* LIVE INTERACTIVE 3D WEBGL ESCROW SHIELD & GYROSCOPE VAULT */}
+          <div>
+            <TrustShield3DViewer />
           </div>
         </div>
-
-        {/* Sticky-friendly Quick Anchor Pills */}
-        <nav
-          aria-label="Mục lục chính sách an toàn"
-          className="h2h-no-scrollbar mt-6 flex items-center gap-2 overflow-x-auto border-t border-ink/10 pt-4"
-        >
-          {ANCHOR_TABS.map((tab) => (
-            <a
-              key={tab.id}
-              href={`#${tab.id}`}
-              className="h2h-btn inline-flex min-h-9 shrink-0 items-center rounded-full border border-ink/12 bg-paper/85 px-3.5 text-[13px] font-medium whitespace-nowrap text-ink hover:border-rust/45 hover:bg-surface hover:text-rust"
-            >
-              {tab.label}
-            </a>
-          ))}
-        </nav>
       </header>
 
       {/* 2. 4 Instant Trust Proof KPI Cards */}
@@ -324,28 +352,30 @@ export function PoliciesCenter() {
         ))}
       </section>
 
-      {/* 3. Interactive Escrow 48h Journey + Live Fee & Tax Simulator */}
+      {/* 3. Interactive Escrow 48h Journey (with live-swapping 3D Visuals) + Live Fee & Tax Simulator */}
       <section
         id="escrow"
         aria-labelledby="escrow-heading"
         className="rounded-3xl border border-paper/80 bg-surface/85 p-6 shadow-sm backdrop-blur-md sm:p-8"
       >
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="max-w-2xl">
-            <p className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold tracking-wide text-rust uppercase">
-              <Wallet size={14} aria-hidden="true" /> Cơ chế bảo chứng dòng tiền
-            </p>
-            <h2 id="escrow-heading" className="mt-1.5 font-display text-2xl font-bold text-ink sm:text-3xl">
-              Quy trình thanh toán & Escrow 48 giờ tương tác
-            </h2>
-            <p className="mt-1.5 text-sm text-muted sm:text-base">
-              Bấm chọn từng bước để xem chính xác ai đang giữ tiền và quyền lợi của cả người mua lẫn người bán.
-            </p>
-          </div>
+        <div className="max-w-2xl">
+          <p className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold tracking-wide text-rust uppercase">
+            <Wallet size={14} aria-hidden="true" /> Cơ chế bảo chứng dòng tiền
+          </p>
+          <h2 id="escrow-heading" className="mt-1.5 font-display text-2xl font-bold text-ink sm:text-3xl">
+            Quy trình thanh toán & Escrow 48 giờ tương tác
+          </h2>
+          <p className="mt-1.5 text-sm text-muted sm:text-base">
+            Bấm chọn từng bước để xem trực quan 3D ai đang giữ tiền cùng quyền lợi của người mua & người bán.
+          </p>
         </div>
 
         {/* Clickable 4-Step Interactive Stepper */}
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" role="tablist" aria-label="Các bước thanh toán Escrow">
+        <div
+          className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+          role="tablist"
+          aria-label="Các bước thanh toán Escrow"
+        >
           {ESCROW_STEPS.map((item, idx) => {
             const active = idx === activeStepIdx;
             return (
@@ -382,84 +412,100 @@ export function PoliciesCenter() {
           })}
         </div>
 
-        {/* Active Step Detail Panel + Interactive Fee/Tax Calculator */}
+        {/* Active Step 3D Visual Card + Details + Interactive Fee/Tax Calculator */}
         <div className="mt-5 grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
-          <div className="flex flex-col justify-between rounded-2xl border border-ink/10 bg-paper/90 p-5 sm:p-6">
-            <div>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-xs font-bold text-rust">
+          <div className="flex flex-col overflow-hidden rounded-2xl border border-ink/10 bg-paper/90">
+            {/* Live-swapping 3D Studio Visual per Escrow Step */}
+            <div className="relative h-48 w-full overflow-hidden bg-ink/10 sm:h-52">
+              <SmartPhoto
+                src={activeStep.image}
+                alt={activeStep.imageLabel}
+                ratio="h-full w-full"
+                sizes="(max-width: 1024px) 100vw, 55vw"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/75 via-ink/15 to-transparent" />
+              <div className="absolute right-4 bottom-3.5 left-4 flex flex-wrap items-center justify-between gap-2 text-paper">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-ink/80 px-3 py-1 font-mono text-[11px] font-bold text-amber-200 backdrop-blur-md">
                   BƯỚC {activeStep.step} / 04 · {activeStep.holder.toUpperCase()}
                 </span>
+                <span className="text-xs font-medium text-paper/90">{activeStep.imageLabel}</span>
               </div>
-              <h3 className="mt-2 font-display text-xl font-bold text-ink">{activeStep.title}</h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-muted">{activeStep.summary}</p>
             </div>
 
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-verified/25 bg-verified-soft/75 p-4">
-                <p className="inline-flex items-center gap-1.5 text-xs font-bold text-verified-ink uppercase">
-                  <UserCheck size={14} aria-hidden="true" /> Quyền lợi người mua
-                </p>
-                <p className="mt-1.5 text-sm leading-relaxed text-ink">{activeStep.buyerBenefit}</p>
+            <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+              <div>
+                <h3 className="font-display text-xl font-bold text-ink">{activeStep.title}</h3>
+                <p className="mt-2 text-[15px] leading-relaxed text-muted">{activeStep.summary}</p>
               </div>
-              <div className="rounded-xl border border-ink/12 bg-surface p-4">
-                <p className="inline-flex items-center gap-1.5 text-xs font-bold text-rust uppercase">
-                  <PackageCheck size={14} aria-hidden="true" /> Bảo vệ người bán
-                </p>
-                <p className="mt-1.5 text-sm leading-relaxed text-ink">{activeStep.sellerAction}</p>
+
+              <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                <div className="rounded-xl border border-verified/25 bg-verified-soft/75 p-4">
+                  <p className="inline-flex items-center gap-1.5 text-xs font-bold text-verified-ink uppercase">
+                    <UserCheck size={14} aria-hidden="true" /> Quyền lợi người mua
+                  </p>
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink">{activeStep.buyerBenefit}</p>
+                </div>
+                <div className="rounded-xl border border-ink/12 bg-surface p-4">
+                  <p className="inline-flex items-center gap-1.5 text-xs font-bold text-rust uppercase">
+                    <PackageCheck size={14} aria-hidden="true" /> Bảo vệ người bán
+                  </p>
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink">{activeStep.sellerAction}</p>
+                </div>
               </div>
             </div>
           </div>
 
           {/* Interactive Transparent Escrow & Tax 1.5% Simulator */}
-          <div className="rounded-2xl border border-paper/18 bg-[#181C2B] p-5 text-paper shadow-lg sm:p-6">
-            <div className="flex items-center justify-between gap-2">
-              <p className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-amber-200 uppercase">
-                <Calculator size={14} aria-hidden="true" /> Tính thử phí & thuế C2C
-              </p>
-              <span className="rounded-full bg-paper/10 px-2.5 py-0.5 font-mono text-[11px] text-paper/80">
-                NĐ 117/2025
-              </span>
-            </div>
-
-            <div className="mt-4">
-              <div className="flex items-baseline justify-between gap-2">
-                <label htmlFor="escrow-sim-range" className="text-xs text-paper/75">
-                  Giá trị món hàng giả định
-                </label>
-                <span className="font-mono text-xl font-bold text-amber-300 tabular-nums">
-                  {formatMoney(simPrice)}
+          <div className="flex flex-col justify-between rounded-2xl border border-paper/18 bg-[#181C2B] p-5 text-paper shadow-lg sm:p-6">
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <p className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-amber-200 uppercase">
+                  <Calculator size={14} aria-hidden="true" /> Tính thử phí & thuế C2C
+                </p>
+                <span className="rounded-full bg-paper/10 px-2.5 py-0.5 font-mono text-[11px] text-paper/80">
+                  NĐ 117/2025
                 </span>
               </div>
-              <input
-                id="escrow-sim-range"
-                type="range"
-                min={150_000}
-                max={3_000_000}
-                step={50_000}
-                value={simPrice}
-                onChange={(e) => setSimPrice(Number(e.target.value))}
-                className="mt-2.5 w-full accent-[#FF784F]"
-              />
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {QUICK_PRICES.map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => setSimPrice(preset)}
-                    className={`rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold transition-colors ${
-                      simPrice === preset
-                        ? "bg-live text-ink"
-                        : "bg-paper/10 text-paper/80 hover:bg-paper/20"
-                    }`}
-                  >
-                    {formatMoney(preset)}
-                  </button>
-                ))}
+
+              <div className="mt-5">
+                <div className="flex items-baseline justify-between gap-2">
+                  <label htmlFor="escrow-sim-range" className="text-xs text-paper/75">
+                    Giá trị món hàng giả định
+                  </label>
+                  <span className="font-mono text-2xl font-bold text-amber-300 tabular-nums">
+                    {formatMoney(simPrice)}
+                  </span>
+                </div>
+                <input
+                  id="escrow-sim-range"
+                  type="range"
+                  min={150_000}
+                  max={3_000_000}
+                  step={50_000}
+                  value={simPrice}
+                  onChange={(e) => setSimPrice(Number(e.target.value))}
+                  className="mt-3 w-full accent-[#FF784F]"
+                />
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {QUICK_PRICES.map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setSimPrice(preset)}
+                      className={`rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold transition-colors ${
+                        simPrice === preset
+                          ? "bg-live text-ink"
+                          : "bg-paper/10 text-paper/80 hover:bg-paper/20"
+                      }`}
+                    >
+                      {formatMoney(preset)}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
-            <dl className="mt-5 space-y-2.5 border-t border-paper/14 pt-4 text-sm">
+            <dl className="mt-6 space-y-3 border-t border-paper/14 pt-5 text-sm">
               <div className="flex justify-between gap-2">
                 <dt className="text-paper/72">Phí vận chuyển</dt>
                 <dd className="font-mono font-semibold tabular-nums">
@@ -476,13 +522,13 @@ export function PoliciesCenter() {
                   {formatMoney(buyerTotal)}
                 </dd>
               </div>
-              <div className="flex justify-between gap-2 border-t border-paper/10 pt-2.5">
+              <div className="flex justify-between gap-2 border-t border-paper/10 pt-3">
                 <dt className="text-paper/72">Khấu trừ thuế người bán (1,5%)</dt>
                 <dd className="font-mono text-amber-200 tabular-nums">
                   −{formatMoney(taxWithholding)}
                 </dd>
               </div>
-              <div className="flex justify-between gap-2">
+              <div className="flex justify-between gap-2 rounded-xl bg-emerald-400/10 p-3">
                 <dt className="font-medium text-emerald-300">Thực nhận Ví Người bán (sau 48h)</dt>
                 <dd className="font-mono text-base font-bold text-emerald-300 tabular-nums">
                   {formatMoney(sellerNet)}
@@ -493,7 +539,7 @@ export function PoliciesCenter() {
         </div>
       </section>
 
-      {/* 4. 12-Step HypeVerified Physical Inspection & Interactive Cond Grading */}
+      {/* 4. 12-Step Physical Inspection (with 3D Packaging + HypeFox Inspector Visuals) & 3D Cond Explorer */}
       <section
         id="inspection"
         aria-labelledby="inspection-heading"
@@ -509,6 +555,39 @@ export function PoliciesCenter() {
           <p className="mt-1.5 text-sm text-muted">
             Mọi món đồ cũ trước khi vào hộp Blindbox hoặc lên sàn kiểm định đều vượt qua 4 giai đoạn bắt buộc.
           </p>
+
+          {/* 2-Card 3D Studio Visual Showcase Strip */}
+          <div className="mt-5 grid gap-3.5 sm:grid-cols-2">
+            <TiltSurface maxTilt={5} className="rounded-2xl">
+              <div className="relative overflow-hidden rounded-2xl border border-ink/10 shadow-md">
+                <SmartPhoto
+                  src="/images/packaging-3d.jpg"
+                  alt="Hộp Kraft Hype2Hand Checked and Sanitized 3D"
+                  ratio="aspect-[16/10]"
+                  sizes="(max-width: 768px) 100vw, 28vw"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/75 via-transparent to-transparent" />
+                <span className="absolute right-3 bottom-2.5 left-3 text-xs font-semibold text-paper">
+                  Đóng gói Kraft tái chế · Tem Checked & Sanitized
+                </span>
+              </div>
+            </TiltSurface>
+
+            <TiltSurface maxTilt={5} className="rounded-2xl">
+              <div className="relative overflow-hidden rounded-2xl border border-ink/10 shadow-md">
+                <SmartPhoto
+                  src="/images/mascot/card-normal.jpg"
+                  alt="Linh vật HypeFox kiểm định kính lúp 12 bước"
+                  ratio="aspect-[16/10]"
+                  sizes="(max-width: 768px) 100vw, 28vw"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/78 via-transparent to-transparent" />
+                <span className="absolute right-3 bottom-2.5 left-3 text-xs font-semibold text-paper">
+                  Cáo Kiểm Định H²H · Kính lúp 12 bước & QR Passport
+                </span>
+              </div>
+            </TiltSurface>
+          </div>
 
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             {INSPECTION_PHASES.map((group) => (
@@ -535,7 +614,7 @@ export function PoliciesCenter() {
           </div>
         </div>
 
-        {/* Interactive Cond Scale Explorer */}
+        {/* Interactive Cond Scale Explorer with Live-Swapping 3D Specimen Visual */}
         <div
           id="cond"
           className="flex flex-col rounded-3xl border border-paper/80 bg-surface/85 p-6 shadow-sm backdrop-blur-md sm:p-8"
@@ -544,10 +623,10 @@ export function PoliciesCenter() {
             <Sparkles size={14} aria-hidden="true" /> Chuẩn minh bạch tình trạng
           </p>
           <h2 className="mt-1.5 font-display text-2xl font-bold text-ink">
-            Tra cứu thang điểm Cond
+            Tra cứu thang điểm Cond 3D
           </h2>
           <p className="mt-1.5 text-sm text-muted">
-            Chọn từng hạng điểm để biết mức độ hao mòn thực tế và cam kết bảo vệ tương ứng.
+            Chọn từng hạng điểm để xem mẫu đối chiếu 3D và tiêu chuẩn hao mòn tương ứng.
           </p>
 
           <div
@@ -578,85 +657,133 @@ export function PoliciesCenter() {
             })}
           </div>
 
-          <div className="mt-5 flex flex-1 flex-col justify-between rounded-2xl border border-ink/10 bg-paper/90 p-5">
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <span className={`rounded-full border px-3 py-1 font-mono text-xs font-bold ${condInfo.tone}`}>
+          <div className="mt-4 flex flex-1 flex-col justify-between overflow-hidden rounded-2xl border border-ink/10 bg-paper/90">
+            {/* Live-swapping 3D Studio Specimen Photo */}
+            <TiltSurface maxTilt={4.5} className="w-full">
+              <div className="relative aspect-[16/10] w-full overflow-hidden bg-sand">
+                <SmartPhoto
+                  src={condInfo.specimenImage}
+                  alt={condInfo.specimenCaption}
+                  ratio="aspect-[16/10]"
+                  sizes="(max-width: 1024px) 100vw, 35vw"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/70 via-transparent to-transparent" />
+                <span className="absolute top-3 left-3 rounded-full bg-ink/82 px-3 py-1 font-mono text-xs font-bold text-amber-200 backdrop-blur-sm">
                   {condInfo.badge} · {condInfo.label}
                 </span>
-                <span className="font-mono text-lg font-bold text-ink">{condInfo.score}</span>
+                <span className="absolute right-3 bottom-2.5 left-3 text-xs font-medium text-paper/92">
+                  {condInfo.specimenCaption}
+                </span>
               </div>
-              <h3 className="mt-3 font-display text-lg font-bold text-ink">{condInfo.headline}</h3>
+            </TiltSurface>
 
-              <dl className="mt-4 space-y-3 text-sm">
-                <div>
-                  <dt className="font-semibold text-ink">Mức độ hao mòn cho phép</dt>
-                  <dd className="mt-0.5 leading-relaxed text-muted">{condInfo.wear}</dd>
+            <div className="flex flex-1 flex-col justify-between p-5">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-display text-lg font-bold text-ink">{condInfo.headline}</h3>
+                  <span className="font-mono text-sm font-bold text-rust">{condInfo.score}</span>
                 </div>
-                <div>
-                  <dt className="font-semibold text-ink">Phù hợp với</dt>
-                  <dd className="mt-0.5 leading-relaxed text-muted">{condInfo.suitability}</dd>
-                </div>
-              </dl>
-            </div>
 
-            <div className="mt-4 flex items-start gap-2 rounded-xl bg-verified-soft/80 p-3 text-[13px] font-medium text-verified-ink">
-              <ShieldCheck size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
-              <span>{condInfo.guarantee}</span>
+                {/* Visual Condition Integrity Progress Bar */}
+                <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-ink/10">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-rust to-verified transition-all duration-500"
+                    style={{ width: `${condInfo.percent}%` }}
+                  />
+                </div>
+
+                <dl className="mt-4 space-y-2.5 text-sm">
+                  <div>
+                    <dt className="font-semibold text-ink">Mức độ hao mòn cho phép</dt>
+                    <dd className="mt-0.5 leading-relaxed text-muted">{condInfo.wear}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold text-ink">Phù hợp với</dt>
+                    <dd className="mt-0.5 leading-relaxed text-muted">{condInfo.suitability}</dd>
+                  </div>
+                </dl>
+              </div>
+
+              <div className="mt-4 flex items-start gap-2 rounded-xl bg-verified-soft/80 p-3 text-[13px] font-medium text-verified-ink">
+                <ShieldCheck size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+                <span>{condInfo.guarantee}</span>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 5. Refund & Dispute Matrix + Technical Security & Privacy (Law 91/2025/QH15) */}
+      {/* 5. Refund & Dispute Matrix with 3D Unboxing Protection Visual */}
       <section
         id="refund"
         aria-labelledby="refund-heading"
         className="rounded-3xl border border-paper/80 bg-surface/85 p-6 shadow-sm backdrop-blur-md sm:p-8"
       >
-        <div className="max-w-2xl">
-          <p className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold tracking-wide text-rust uppercase">
-            <RotateCcw size={14} aria-hidden="true" /> Chính sách đổi trả & hoàn tiền
-          </p>
-          <h2 id="refund-heading" className="mt-1.5 font-display text-2xl font-bold text-ink">
-            Khung thời hạn bảo vệ & SLA xử lý tranh chấp
-          </h2>
-        </div>
+        <div className="grid gap-6 lg:grid-cols-[0.82fr_1.18fr] lg:items-center">
+          <TiltSurface maxTilt={5} className="rounded-2xl">
+            <div className="relative overflow-hidden rounded-2xl border border-ink/12 shadow-lg">
+              <SmartPhoto
+                src="/images/blindbox-unbox-glow.png"
+                alt="Minh họa 3D mở hộp Blindbox được bảo vệ hoàn tiền 7 ngày"
+                ratio="aspect-[4/3]"
+                sizes="(max-width: 1024px) 100vw, 36vw"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/20 to-transparent" />
+              <div className="absolute right-4 bottom-4 left-4 text-paper">
+                <span className="inline-flex items-center gap-1 rounded-full bg-live px-2.5 py-0.5 font-mono text-[11px] font-bold text-ink">
+                  100% MONEY-BACK GUARANTEE
+                </span>
+                <p className="mt-1.5 font-display text-lg font-bold">
+                  Quay clip mở kiện · Hoàn tiền thẳng về Ví H²H
+                </p>
+              </div>
+            </div>
+          </TiltSurface>
 
-        <div className="mt-5 grid gap-4 md:grid-cols-3">
-          <article className="rounded-2xl border border-ink/10 bg-paper/90 p-5">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-rust/12 px-3 py-1 font-mono text-xs font-bold text-rust">
-              <Clock size={12} aria-hidden="true" /> 48 GIỜ · C2C & ĐẤU GIÁ
-            </span>
-            <h3 className="mt-3 font-display text-lg font-bold text-ink">Sai mô tả hoặc nghi giả</h3>
-            <p className="mt-2 text-sm leading-relaxed text-muted">
-              Mở khiếu nại trực tiếp kèm video mở kiện nguyên tem QR trong 48 giờ từ lúc giao thành công. Tiền Escrow bị đóng băng cho đến khi có kết luận.
+          <div>
+            <p className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold tracking-wide text-rust uppercase">
+              <RotateCcw size={14} aria-hidden="true" /> Chính sách đổi trả & hoàn tiền
             </p>
-          </article>
+            <h2 id="refund-heading" className="mt-1.5 font-display text-2xl font-bold text-ink">
+              Khung thời hạn bảo vệ & SLA xử lý tranh chấp
+            </h2>
 
-          <article className="rounded-2xl border border-ink/10 bg-paper/90 p-5">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-verified-soft px-3 py-1 font-mono text-xs font-bold text-verified-ink">
-              <Clock size={12} aria-hidden="true" /> 7 NGÀY · BLINDBOX B2C
-            </span>
-            <h3 className="mt-3 font-display text-lg font-bold text-ink">Hoàn 100% lỗi ẩn</h3>
-            <p className="mt-2 text-sm leading-relaxed text-muted">
-              Nếu sản phẩm trong Blindbox có vết rách, ố bẩn hoặc hỏng chức năng chưa được ghi nhận trước khi đóng hộp, Hype2Hand hoàn 100% về Ví H²H hoặc tài khoản gốc.
-            </p>
-          </article>
+            <div className="mt-5 grid gap-3.5 sm:grid-cols-3">
+              <article className="rounded-2xl border border-ink/10 bg-paper/90 p-4">
+                <span className="inline-flex items-center gap-1 rounded-full bg-rust/12 px-2.5 py-1 font-mono text-[11px] font-bold text-rust">
+                  <Clock size={11} aria-hidden="true" /> 48 GIỜ · C2C
+                </span>
+                <h3 className="mt-2.5 font-display text-base font-bold text-ink">Sai mô tả / nghi giả</h3>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
+                  Mở khiếu nại kèm video nguyên tem QR trong 48h từ lúc nhận hàng. Tiền Escrow đóng băng ngay lập tức.
+                </p>
+              </article>
 
-          <article className="rounded-2xl border border-ink/10 bg-paper/90 p-5">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-ink/10 px-3 py-1 font-mono text-xs font-bold text-ink">
-              <ShieldAlert size={12} aria-hidden="true" /> PHẢN HỒI ≤ 24 GIỜ
-            </span>
-            <h3 className="mt-3 font-display text-lg font-bold text-ink">Đối chiếu bằng chứng gốc</h3>
-            <p className="mt-2 text-sm leading-relaxed text-muted">
-              Đội ngũ vận hành đối chiếu ảnh kiểm định 12 bước lưu kho với video mở kiện để giải quyết công bằng cho cả người mua lẫn người bán trong vòng 24 giờ.
-            </p>
-          </article>
+              <article className="rounded-2xl border border-ink/10 bg-paper/90 p-4">
+                <span className="inline-flex items-center gap-1 rounded-full bg-verified-soft px-2.5 py-1 font-mono text-[11px] font-bold text-verified-ink">
+                  <Clock size={11} aria-hidden="true" /> 7 NGÀY · B2C
+                </span>
+                <h3 className="mt-2.5 font-display text-base font-bold text-ink">Hoàn 100% lỗi ẩn</h3>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
+                  Áp dụng với Blindbox nếu phát hiện vết rách, ố bẩn hoặc lỗi kỹ thuật chưa ghi nhận trước khi đóng hộp.
+                </p>
+              </article>
+
+              <article className="rounded-2xl border border-ink/10 bg-paper/90 p-4">
+                <span className="inline-flex items-center gap-1 rounded-full bg-ink/10 px-2.5 py-1 font-mono text-[11px] font-bold text-ink">
+                  <ShieldAlert size={11} aria-hidden="true" /> SLA ≤ 24 GIỜ
+                </span>
+                <h3 className="mt-2.5 font-display text-base font-bold text-ink">Đối chiếu ảnh kho</h3>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
+                  Vận hành đối chiếu hồ sơ kiểm định 12 bước với clip mở kiện để chốt hoàn tiền minh bạch trong 24 giờ.
+                </p>
+              </article>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* 6. Smoked Obsidian Technical Security & Privacy Architecture */}
+      {/* 6. Smoked Obsidian Technical Security & Privacy Architecture + 3D Prism Vault Artwork */}
       <section
         id="security"
         aria-labelledby="security-heading"
@@ -676,55 +803,78 @@ export function PoliciesCenter() {
           </span>
         </div>
 
-        <div className="mt-6 grid gap-5 lg:grid-cols-2">
-          <div className="rounded-2xl border border-paper/15 bg-paper/6 p-5">
-            <h3 className="font-display text-lg font-bold text-paper">
-              An toàn tài khoản & chống gian lận
-            </h3>
-            <ul className="mt-3.5 space-y-2.5 text-sm leading-relaxed text-paper/85">
-              <li className="flex items-start gap-2.5">
-                <CheckCircle2 size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-emerald-300" />
-                <span>
-                  Mã hóa toàn bộ đường truyền <strong>HTTPS/TLS</strong>, băm mật khẩu <strong>PBKDF2-SHA256</strong> kèm salt ngẫu nhiên và phiên token giới hạn thời gian.
+        <div className="mt-6 grid gap-5 lg:grid-cols-[0.72fr_1.28fr]">
+          {/* 3D Holographic Prism Archivist Card */}
+          <TiltSurface maxTilt={6} className="rounded-2xl">
+            <div className="relative h-full min-h-[260px] overflow-hidden rounded-2xl border border-paper/25 shadow-2xl">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/mascot/card-ultra.jpg"
+                alt="Linh vật HypeFox Lưu Trữ Bảo Mật trong vòng lăng kính 3D"
+                className="h-full w-full object-cover"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#121524]/92 via-transparent to-transparent" />
+              <div className="absolute right-4 bottom-4 left-4">
+                <span className="inline-flex items-center gap-1 rounded-full bg-paper/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-amber-200 backdrop-blur-md">
+                  PBKDF2-SHA256 · TLS 1.3
                 </span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <CheckCircle2 size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-emerald-300" />
-                <span>
-                  Khóa giao dịch ví ở mức dòng dữ liệu (<strong>row-level locking</strong>), chống ghi đúp bằng khóa idempotency và tự động chặn người bán tự đấu giá món hàng của chính mình.
-                </span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <CheckCircle2 size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-emerald-300" />
-                <span>
-                  Phân quyền tối thiểu theo vai trò (<code>ADMIN</code>, <code>SHOP_OPERATOR</code>, <code>MODERATOR</code>) kèm nhật ký kiểm toán mọi thao tác duyệt tin và xuất nhập kho.
-                </span>
-              </li>
-            </ul>
-          </div>
+                <p className="mt-1 font-display text-base font-bold text-paper">
+                  Kho lưu trữ mã hóa & Nhật ký kiểm toán
+                </p>
+              </div>
+            </div>
+          </TiltSurface>
 
-          <div className="rounded-2xl border border-paper/15 bg-paper/6 p-5">
-            <h3 className="font-display text-lg font-bold text-paper">
-              Quyền kiểm soát dữ liệu cá nhân của bạn
-            </h3>
-            <p className="mt-2.5 text-sm leading-relaxed text-paper/82">
-              Hype2Hand chỉ thu thập thông tin tối thiểu để giao nhận, thanh toán và tuân thủ pháp luật thuế. Chúng tôi <strong>không bán dữ liệu khách hàng cho bên thứ ba</strong>.
-            </p>
-            <div className="mt-4 grid grid-cols-2 gap-2.5 text-xs">
-              {[
-                "Quyền xem & trích xuất hồ sơ",
-                "Quyền chỉnh sửa thông tin",
-                "Quyền rút đồng ý tiếp thị",
-                "Quyền yêu cầu xóa dữ liệu",
-              ].map((right) => (
-                <div
-                  key={right}
-                  className="flex items-center gap-2 rounded-xl border border-paper/12 bg-paper/6 px-3 py-2.5 font-medium text-paper/92"
-                >
-                  <ShieldCheck size={14} aria-hidden="true" className="shrink-0 text-amber-300" />
-                  <span>{right}</span>
-                </div>
-              ))}
+          <div className="grid gap-5">
+            <div className="rounded-2xl border border-paper/15 bg-paper/6 p-5">
+              <h3 className="font-display text-lg font-bold text-paper">
+                An toàn tài khoản & chống gian lận
+              </h3>
+              <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-paper/85">
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-emerald-300" />
+                  <span>
+                    Mã hóa toàn bộ đường truyền <strong>HTTPS/TLS</strong>, băm mật khẩu <strong>PBKDF2-SHA256</strong> kèm salt ngẫu nhiên và phiên token giới hạn thời gian.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-emerald-300" />
+                  <span>
+                    Khóa giao dịch ví ở mức dòng dữ liệu (<strong>row-level locking</strong>), chống ghi đúp bằng khóa idempotency và tự động chặn người bán tự đấu giá món hàng của chính mình.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-emerald-300" />
+                  <span>
+                    Phân quyền tối thiểu theo vai trò (<code>ADMIN</code>, <code>SHOP_OPERATOR</code>, <code>MODERATOR</code>) kèm nhật ký kiểm toán mọi thao tác duyệt tin và xuất nhập kho.
+                  </span>
+                </li>
+              </ul>
+            </div>
+
+            <div className="rounded-2xl border border-paper/15 bg-paper/6 p-5">
+              <h3 className="font-display text-lg font-bold text-paper">
+                Quyền kiểm soát dữ liệu cá nhân (Luật 91/2025/QH15)
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-paper/82">
+                Hype2Hand chỉ thu thập dữ liệu tối thiểu cho vận chuyển, thanh toán và nghĩa vụ thuế — cam kết <strong>không bán dữ liệu khách hàng cho bên thứ ba</strong>.
+              </p>
+              <div className="mt-3.5 grid grid-cols-2 gap-2 text-xs">
+                {[
+                  "Quyền xem & trích xuất hồ sơ",
+                  "Quyền chỉnh sửa thông tin",
+                  "Quyền rút đồng ý tiếp thị",
+                  "Quyền yêu cầu xóa dữ liệu",
+                ].map((right) => (
+                  <div
+                    key={right}
+                    className="flex items-center gap-2 rounded-xl border border-paper/12 bg-paper/6 px-3 py-2 font-medium text-paper/92"
+                  >
+                    <ShieldCheck size={14} aria-hidden="true" className="shrink-0 text-amber-300" />
+                    <span>{right}</span>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
