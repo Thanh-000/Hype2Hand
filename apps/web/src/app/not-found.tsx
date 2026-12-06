@@ -1,24 +1,20 @@
-import Link from "next/link"
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 
-/**
- * Custom not-found page for the frontend.
- * This renders when `notFound()` is called from any page in the (frontend) route group.
- *
- * Customize this component to match your app's design and provide helpful navigation.
- */
 export default function NotFound() {
   return (
-    <main className="mx-auto flex min-h-[50vh] max-w-2xl flex-col items-center justify-center px-8 py-16 text-center">
-      <h1 className="text-3xl font-semibold tracking-tight">Page Not Found</h1>
-      <p className="mt-4 text-zinc-600">
-        The page you&apos;re looking for doesn&apos;t exist or has been moved.
+    <div className="mx-auto max-w-xl px-4 py-20 text-center">
+      <p className="font-mono text-sm font-medium text-rust">404</p>
+      <h1 className="mt-2 text-3xl font-semibold text-ink">Không tìm thấy trang bạn yêu cầu</h1>
+      <p className="mt-3 text-base text-muted">
+        Đường dẫn có thể đã thay đổi hoặc sản phẩm đã kết thúc giao dịch.
       </p>
       <Link
-        className="mt-6 font-medium text-blue-600 underline-offset-4 hover:underline"
         href="/"
+        className="h2h-btn mt-6 inline-flex min-h-12 items-center gap-2 rounded-lg bg-rust px-6 text-base font-medium text-paper hover:bg-rust-hover"
       >
-        &larr; Back to Home
+        <ArrowLeft size={17} aria-hidden="true" /> Quay về trang chủ
       </Link>
-    </main>
-  )
+    </div>
+  );
 }

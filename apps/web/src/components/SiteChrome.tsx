@@ -1,0 +1,606 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  ArrowRight,
+  BookOpen,
+  Box,
+  Gavel,
+  Home,
+  LogOut,
+  Menu,
+  Minus,
+  Plus,
+  Search,
+  ShieldCheck,
+  ShoppingBag,
+  Trash2,
+  UserRound,
+  Wallet,
+  X,
+} from "lucide-react";
+import { getWallet } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { useCart } from "@/lib/cart";
+import { FREE_SHIPPING_THRESHOLD, formatMoney } from "@/lib/format";
+import { BrandLockup, SmartPhoto } from "@/components/BrandMark";
+
+const NAV_ITEMS = [
+  { href: "/blindbox", label: "Blindbox" },
+  { href: "/auctions", label: "Đấu giá" },
+  { href: "/marketplace", label: "Sàn đồ cũ" },
+  { href: "/journal", label: "Tạp chí" },
+  { href: "/policies", label: "An toàn & Chính sách" },
+];
+
+export function StoreShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const isAdminRoute = pathname.startsWith("/admin");
+
+  if (isAdminRoute) {
+    return (
+      <div className="min-h-dvh bg-paper text-ink">
+        <div id="main-content" tabIndex={-1}>
+          {children}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-dvh flex-col bg-paper text-ink">
+      <SiteHeader />
+      <main id="main-content" tabIndex={-1} className="flex-1 pb-20 md:pb-0">
+        {children}
+      </main>
+      <SiteFooter />
+      <MobileBottomNav />
+      <CartDrawer />
+    </div>
+  );
+}
+
+function SiteHeader() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { token, user, openAuth, logout } = useAuth();
+  const { totalCount, openDrawer } = useCart();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchText, setSearchText] = useState("");
+  const [walletBalance, setWalletBalance] = useState<number | null>(null);
+  const [passes, setPasses] = useState(0);
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+
+  const isStaff = Boolean(
+    user?.roles.some((role) => ["ADMIN", "SHOP_OPERATOR", "MODERATOR"].includes(role))
+  );
+
+  useEffect(() => {
+    if (!token) {
+      setWalletBalance(null);
+      setPasses(0);
+      return;
+    }
+    let active = true;
+    getWallet(token)
+      .then((w) => {
+        if (active) {
+          setWalletBalance(w.balance_minor);
+          setPasses(w.session_passes);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [token, pathname]);
+
+  useEffect(() => {
+    const closeOutside = (event: PointerEvent) => {
+      if (detailsRef.current?.open && !detailsRef.current.contains(event.target as Node)) {
+        detailsRef.current.removeAttribute("open");
+      }
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, []);
+
+  const submitSearch = (event: React.FormEvent) => {
+    event.preventDefault();
+    const q = searchText.trim();
+    setSearchOpen(false);
+    setMenuOpen(false);
+    router.push(q ? `/marketplace?q=${encodeURIComponent(q)}` : "/marketplace");
+  };
+
+  return (
+    <header className="sticky top-0 z-30 border-b border-ink/12 bg-paper/95 backdrop-blur-xs">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <Link href="/" className="inline-flex min-h-11 items-center rounded-md">
+          <BrandLockup />
+        </Link>
+
+        <nav aria-label="Điều hướng chính" className="hidden items-center gap-1 lg:flex">
+          {NAV_ITEMS.map((item) => {
+            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={`relative inline-flex min-h-11 items-center rounded-md px-3 text-[15px] font-medium transition-colors ${
+                  active
+                    ? "text-rust after:absolute after:right-3 after:bottom-1.5 after:left-3 after:h-0.5 after:bg-rust"
+                    : "text-ink hover:text-rust"
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            aria-label={searchOpen ? "Đóng tìm kiếm" : "Tìm sản phẩm"}
+            aria-expanded={searchOpen}
+            onClick={() => setSearchOpen((prev) => !prev)}
+            className="h2h-btn grid size-11 place-items-center rounded-lg border border-transparent text-ink hover:border-ink/15 hover:bg-sand"
+          >
+            <Search size={19} aria-hidden="true" />
+          </button>
+
+          {token && walletBalance !== null && (
+            <Link
+              href="/account"
+              className="hidden min-h-11 items-center gap-2 rounded-lg border border-ink/12 bg-sand px-3 text-sm font-medium text-ink transition-colors hover:border-rust/40 sm:inline-flex"
+            >
+              <Wallet size={16} aria-hidden="true" className="text-rust" />
+              <span className="font-mono tabular-nums">{formatMoney(walletBalance)}</span>
+              {passes > 0 && (
+                <span className="rounded-full bg-verified-soft px-2 py-0.5 text-[13px] font-medium text-verified-ink">
+                  {passes} vé
+                </span>
+              )}
+            </Link>
+          )}
+
+          <button
+            type="button"
+            aria-label={`Mở giỏ hàng, hiện có ${totalCount} sản phẩm`}
+            onClick={openDrawer}
+            className="h2h-btn relative inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-3 text-sm font-medium text-ink hover:border-rust/50"
+          >
+            <ShoppingBag size={18} aria-hidden="true" />
+            <span className="font-mono tabular-nums">{totalCount}</span>
+          </button>
+
+          {token ? (
+            <details ref={detailsRef} className="relative">
+              <summary
+                aria-label="Menu tài khoản"
+                className="grid size-11 list-none place-items-center rounded-lg border border-ink/15 bg-surface text-ink hover:border-rust/50 [&::-webkit-details-marker]:hidden"
+              >
+                <UserRound size={18} aria-hidden="true" />
+              </summary>
+              <div className="absolute right-0 z-40 mt-2 w-64 rounded-xl border border-ink/15 bg-surface p-2 text-sm shadow-xl">
+                <div className="border-b border-ink/10 px-3 py-2.5">
+                  <p className="font-medium text-ink">{user?.display_name ?? "Tài khoản H²H"}</p>
+                  <p className="mt-0.5 break-all text-[13px] text-muted">
+                    {user?.email || user?.roles.join(", ")}
+                  </p>
+                </div>
+                <div className="mt-1 space-y-0.5">
+                  <Link
+                    href="/account"
+                    onClick={() => detailsRef.current?.removeAttribute("open")}
+                    className="flex min-h-11 items-center gap-2 rounded-lg px-3 font-medium text-ink hover:bg-sand"
+                  >
+                    <Wallet size={16} aria-hidden="true" /> Ví & Đơn hàng
+                  </Link>
+                  {isStaff && (
+                    <Link
+                      href="/admin"
+                      onClick={() => detailsRef.current?.removeAttribute("open")}
+                      className="flex min-h-11 items-center gap-2 rounded-lg px-3 font-medium text-rust hover:bg-sand"
+                    >
+                      <ShieldCheck size={16} aria-hidden="true" /> Bảng quản trị
+                    </Link>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      detailsRef.current?.removeAttribute("open");
+                      void logout();
+                    }}
+                    className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left font-medium text-danger hover:bg-danger-soft"
+                  >
+                    <LogOut size={16} aria-hidden="true" /> Đăng xuất
+                  </button>
+                </div>
+              </div>
+            </details>
+          ) : (
+            <button
+              type="button"
+              onClick={() => openAuth("login")}
+              className="h2h-btn hidden min-h-11 items-center justify-center rounded-lg bg-rust px-4 text-sm font-medium text-paper hover:bg-rust-hover sm:inline-flex"
+            >
+              Đăng nhập
+            </button>
+          )}
+
+          <button
+            type="button"
+            aria-label={menuOpen ? "Đóng menu" : "Mở menu điều hướng"}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((prev) => !prev)}
+            className="h2h-btn grid size-11 place-items-center rounded-lg border border-ink/15 text-ink lg:hidden"
+          >
+            {menuOpen ? <X size={19} aria-hidden="true" /> : <Menu size={19} aria-hidden="true" />}
+          </button>
+        </div>
+      </div>
+
+      {searchOpen && (
+        <div className="border-t border-ink/10 bg-sand/70 px-4 py-3 sm:px-6 lg:px-8">
+          <form
+            onSubmit={submitSearch}
+            className="mx-auto flex max-w-2xl items-center gap-2"
+            role="search"
+          >
+            <label htmlFor="header-search-input" className="sr-only">
+              Tìm sản phẩm đồ cũ hoặc chủ đề
+            </label>
+            <input
+              id="header-search-input"
+              type="search"
+              autoFocus
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              placeholder="Tìm áo khoác vintage, máy ảnh film, đồ sưu tầm…"
+              className="min-h-11 flex-1 rounded-lg border border-ink/20 bg-surface px-4 text-base text-ink"
+            />
+            <button
+              type="submit"
+              className="h2h-btn inline-flex min-h-11 items-center justify-center rounded-lg bg-rust px-5 text-sm font-medium text-paper hover:bg-rust-hover"
+            >
+              Tìm kiếm
+            </button>
+          </form>
+        </div>
+      )}
+
+      {menuOpen && (
+        <nav
+          aria-label="Menu di động"
+          className="border-t border-ink/12 bg-paper px-4 py-4 lg:hidden"
+        >
+          <div className="space-y-1">
+            {NAV_ITEMS.map((item) => {
+              const active = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMenuOpen(false)}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex min-h-12 items-center rounded-lg px-3 text-base font-medium ${
+                    active ? "bg-sand text-rust" : "text-ink hover:bg-sand"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+            {!token && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  openAuth("login");
+                }}
+                className="mt-2 inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-rust px-4 text-base font-medium text-paper"
+              >
+                Đăng nhập tài khoản
+              </button>
+            )}
+          </div>
+        </nav>
+      )}
+    </header>
+  );
+}
+
+function CartDrawer() {
+  const {
+    items,
+    drawerOpen,
+    closeDrawer,
+    updateQuantity,
+    removeItem,
+    subtotal,
+    shippingMinor,
+    grandTotal,
+  } = useCart();
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeDrawer();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [drawerOpen, closeDrawer]);
+
+  if (!drawerOpen) return null;
+
+  const remainingForFreeShip = Math.max(0, FREE_SHIPPING_THRESHOLD + 1 - subtotal);
+
+  return (
+    <div
+      role="presentation"
+      className="fixed inset-0 z-50 flex justify-end bg-ink/50 backdrop-blur-[2px]"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) closeDrawer();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cart-drawer-title"
+        className="flex h-full w-full max-w-md flex-col bg-paper text-ink shadow-2xl"
+      >
+        <div className="flex items-center justify-between border-b border-ink/12 px-5 py-4">
+          <h2 id="cart-drawer-title" className="text-xl font-semibold">
+            Giỏ hàng của bạn
+          </h2>
+          <button
+            type="button"
+            aria-label="Đóng giỏ hàng"
+            onClick={closeDrawer}
+            className="h2h-btn grid size-11 place-items-center rounded-lg border border-ink/15 hover:bg-sand"
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-5 py-4">
+          {items.length === 0 ? (
+            <div className="py-12 text-center">
+              <ShoppingBag className="mx-auto size-10 text-muted" aria-hidden="true" />
+              <p className="mt-4 text-base font-medium text-ink">Giỏ hàng đang trống</p>
+              <p className="mt-1 text-sm text-muted">
+                Chọn hộp Blindbox kiểm định hoặc một món đồ cũ độc bản để bắt đầu.
+              </p>
+              <div className="mt-6 flex flex-col gap-2">
+                <Link
+                  href="/blindbox"
+                  onClick={closeDrawer}
+                  className="h2h-btn inline-flex min-h-11 items-center justify-center rounded-lg bg-rust px-4 text-sm font-medium text-paper hover:bg-rust-hover"
+                >
+                  Khám phá Blindbox
+                </Link>
+                <Link
+                  href="/marketplace"
+                  onClick={closeDrawer}
+                  className="h2h-btn inline-flex min-h-11 items-center justify-center rounded-lg border border-ink/20 px-4 text-sm font-medium text-ink hover:bg-sand"
+                >
+                  Xem sàn đồ cũ
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="rounded-lg bg-sand px-3.5 py-2.5 text-sm text-ink">
+                {shippingMinor === 0 ? (
+                  <span className="font-medium text-verified-ink">
+                    Đơn hàng đã đủ điều kiện miễn phí vận chuyển (trên 500.000₫).
+                  </span>
+                ) : (
+                  <span>
+                    Mua thêm{" "}
+                    <strong className="font-mono tabular-nums">
+                      {formatMoney(remainingForFreeShip)}
+                    </strong>{" "}
+                    để được miễn phí vận chuyển (phí chuẩn 30.000₫).
+                  </span>
+                )}
+              </div>
+
+              <ul className="divide-y divide-ink/10">
+                {items.map((item) => (
+                  <li key={item.key} className="flex gap-3.5 py-4">
+                    <div className="w-20 shrink-0 overflow-hidden rounded-lg border border-ink/10">
+                      <SmartPhoto src={item.image} alt={item.title} ratio="aspect-square" sizes="80px" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[13px] font-medium text-muted">
+                        {item.kind === "blindbox" ? "Blindbox B2C" : "Sàn đồ cũ"}
+                      </p>
+                      <p className="truncate text-base font-medium text-ink">{item.title}</p>
+                      {item.variantLabel && (
+                        <p className="text-sm text-muted">Phân loại: {item.variantLabel}</p>
+                      )}
+                      <p className="mt-1 font-mono text-sm font-semibold text-rust tabular-nums">
+                        {formatMoney(item.priceMinor)}
+                      </p>
+                      <div className="mt-2.5 flex items-center justify-between gap-2">
+                        <div className="inline-flex items-center rounded-lg border border-ink/20 bg-surface">
+                          <button
+                            type="button"
+                            aria-label={`Giảm số lượng ${item.title}`}
+                            onClick={() => updateQuantity(item.key, item.quantity - 1)}
+                            className="grid size-9 place-items-center text-ink hover:bg-sand"
+                          >
+                            <Minus size={14} aria-hidden="true" />
+                          </button>
+                          <span className="min-w-8 text-center font-mono text-sm font-medium tabular-nums">
+                            {item.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label={`Tăng số lượng ${item.title}`}
+                            disabled={item.quantity >= item.maxStock}
+                            onClick={() => updateQuantity(item.key, item.quantity + 1)}
+                            className="grid size-9 place-items-center text-ink hover:bg-sand disabled:opacity-40"
+                          >
+                            <Plus size={14} aria-hidden="true" />
+                          </button>
+                        </div>
+                        <button
+                          type="button"
+                          aria-label={`Xóa ${item.title} khỏi giỏ hàng`}
+                          onClick={() => removeItem(item.key)}
+                          className="grid size-9 place-items-center rounded-lg text-muted hover:bg-danger-soft hover:text-danger"
+                        >
+                          <Trash2 size={16} aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+
+        {items.length > 0 && (
+          <div className="border-t border-ink/12 bg-sand/60 px-5 py-4">
+            <dl className="space-y-1.5 text-sm">
+              <div className="flex justify-between">
+                <dt className="text-muted">Tạm tính</dt>
+                <dd className="font-mono font-medium tabular-nums">{formatMoney(subtotal)}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-muted">Vận chuyển</dt>
+                <dd className="font-mono font-medium tabular-nums">
+                  {shippingMinor === 0 ? "Miễn phí" : formatMoney(shippingMinor)}
+                </dd>
+              </div>
+              <div className="flex justify-between border-t border-ink/12 pt-2 text-base font-semibold">
+                <dt>Tổng thanh toán</dt>
+                <dd className="font-mono text-rust tabular-nums">{formatMoney(grandTotal)}</dd>
+              </div>
+            </dl>
+            <Link
+              href="/checkout"
+              onClick={closeDrawer}
+              className="h2h-btn mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-rust px-5 text-base font-medium text-paper hover:bg-rust-hover"
+            >
+              Tiến hành thanh toán <ArrowRight size={17} aria-hidden="true" />
+            </Link>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function SiteFooter() {
+  return (
+    <footer className="mt-16 border-t border-ink/12 bg-ink text-paper">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+        <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
+          <div>
+            <BrandLockup inverted />
+            <p className="mt-4 max-w-md text-base leading-relaxed text-paper/80">
+              Nền tảng đồ cũ kiểm định kết hợp Blindbox B2C tuyển chọn và sàn đấu giá C2C minh bạch với bảo vệ thanh toán Escrow 48 giờ.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-base font-semibold text-paper">Khám phá</h3>
+            <ul className="mt-3 space-y-2 text-sm text-paper/80">
+              <li>
+                <Link href="/blindbox" className="inline-flex min-h-10 items-center hover:text-paper hover:underline underline-offset-4">
+                  Blindbox đồ cũ tuyển chọn
+                </Link>
+              </li>
+              <li>
+                <Link href="/auctions" className="inline-flex min-h-10 items-center hover:text-paper hover:underline underline-offset-4">
+                  Phòng đấu giá C2C
+                </Link>
+              </li>
+              <li>
+                <Link href="/marketplace" className="inline-flex min-h-10 items-center hover:text-paper hover:underline underline-offset-4">
+                  Sàn đồ cũ trực tiếp
+                </Link>
+              </li>
+              <li>
+                <Link href="/journal" className="inline-flex min-h-10 items-center hover:text-paper hover:underline underline-offset-4">
+                  Tạp chí H²H
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 className="text-base font-semibold text-paper">Hỗ trợ & Chính sách</h3>
+            <ul className="mt-3 space-y-2 text-sm text-paper/80">
+              <li>
+                <Link href="/policies" className="inline-flex min-h-10 items-center hover:text-paper hover:underline underline-offset-4">
+                  Thanh toán, Bảo mật & Escrow 48h
+                </Link>
+              </li>
+              <li>
+                <Link href="/account" className="inline-flex min-h-10 items-center hover:text-paper hover:underline underline-offset-4">
+                  Ví H²H & Đăng bán lại C2C
+                </Link>
+              </li>
+              <li>
+                <Link href="/admin" className="inline-flex min-h-10 items-center hover:text-paper hover:underline underline-offset-4">
+                  Cổng quản trị vận hành
+                </Link>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-paper/15 pt-6 text-sm text-paper/70">
+          <p>© 2026 Hype2Hand · Đống Đa, Hà Nội · Liên hệ hỗ trợ: support@hype2hand.example</p>
+          <p>Tuân thủ Nghị định 117/2025/NĐ-CP và Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15.</p>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+function MobileBottomNav() {
+  const pathname = usePathname();
+  const links = [
+    { href: "/", label: "Trang chủ", Icon: Home },
+    { href: "/blindbox", label: "Blindbox", Icon: Box },
+    { href: "/auctions", label: "Đấu giá", Icon: Gavel },
+    { href: "/marketplace", label: "Đồ cũ", Icon: ShoppingBag },
+    { href: "/journal", label: "Tạp chí", Icon: BookOpen },
+  ];
+
+  return (
+    <nav
+      aria-label="Điều hướng nhanh di động"
+      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-ink/15 bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xs md:hidden"
+    >
+      {links.map(({ href, label, Icon }) => {
+        const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+        return (
+          <Link
+            key={href}
+            href={href}
+            aria-current={active ? "page" : undefined}
+            className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[13px] font-medium ${
+              active ? "text-rust" : "text-ink"
+            }`}
+          >
+            <Icon size={19} aria-hidden="true" />
+            <span>{label}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}

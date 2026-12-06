@@ -1,69 +1,41 @@
-# Hype2Hand
+# Hype2Hand — Personal Redesign & Engineering Hardening Edition
 
-Hype2Hand has two product areas: a B2C Blindbox shop operated by Hype2Hand and a C2C marketplace for second-hand auctions.
+Repository độc lập (tách hoàn toàn khỏi luồng nhóm chính) nâng cấp toàn diện **UI/UX** theo khung chuẩn kết hợp **`Leonxlnx/taste-skill` (`tasteskill 2.5.1`)** và **`nextlevelbuilder/ui-ux-pro-max-skill`**, đồng thời khắc phục triệt để các lỗi **P0/P1** ở cả Backend (FastAPI) và Frontend (Next.js 16 + Tailwind CSS v4).
 
-## Project layout
+## 1. Hệ thống Thiết kế Thống nhất (`design-system/hype2hand/`)
 
-- `apps/web`: Next.js/React frontend, intended for Vercel.
-- `apps/api`: FastAPI backend, intended for Render.
-- `HYPE2HAND_SYSTEM_ARCHITECTURE.md`: system components, module boundaries, and deployment architecture.
-- `HYPE2HAND_USER_FLOWS_FINAL.md`: user-flow diagrams for buyers, shop operations, C2C sellers, and administrators.
-- `HYPE2HAND_DATABASE_ERD.md`: relational data model, constraints, and transaction rules implemented by the initial migration and ORM models.
-- `PROJECT_PROGRESS.md`: current decisions, blockers, and milestones.
-- `tai-lieu/`: local course materials; excluded from Git.
+- **`MASTER.md` / `tokens.json` / `tokens.css`**: Sinh tự động từ `ui-ux-pro-max-skill`.
+- **`UNIFIED_TASTE_PROMAX_SPEC.md`**: Chuẩn hóa kết hợp hai bộ quy tắc:
+  - **Typography chống AI-slop:** Thay `Plus Jakarta Sans` (bị cấm trong Taste-Skill) bằng **`Bricolage Grotesque`** (Display 500–700) + **`Be Vietnam Pro`** (Body nền `16px`, `line-height: 1.6`, không chữ nội dung `< 13px`) + **`JetBrains Mono`** (`tabular-nums`).
+  - **Hệ màu trung tính cổ điển:** Alabaster (`#FAF9F6`), Soft Sand (`#F2F0EB`), Navy Slate (`#2D3142`), Rust Orange (`#BF4520`, kiểm soát diện tích nhấn), Verified Emerald (`#1B7F5C`) — 0% màu tím/lavender AI slop.
+  - **Bố cục chuẩn First Screen & Đa tuyến thực sự:** Bỏ dải thông báo trên header, bỏ nút floating dev con mắt, xóa toàn bộ nhãn bài tập (`PART 3.3`, `LOT_PREVIEW`, `LOT_BIDDING`); tách thành **9 route Next.js App Router độc lập**: `/`, `/blindbox`, `/auctions`, `/marketplace`, `/checkout`, `/account`, `/journal`, `/policies`, `/admin`.
+  - **Khả năng truy cập (WCAG 2.2 AA) & Vi tương tác:** Duy nhất 1 `<h1>` mỗi trang, có `skip-link`, `CartDrawer` với live-region nguyên tử (`role="status" aria-atomic="true"`), Form Checkout có Focusable Error Summary + `aria-describedby` + `onBlur` validation, `AuthDialog` đóng bằng `Esc` + nút hiện/ẩn mật khẩu, vi tương tác `180–220ms` tôn trọng `prefers-reduced-motion`.
 
-## Local development
+## 2. Các lỗi P0/P1 đã khắc phục so với bản gốc
 
-Requirements: Node.js 20.9+ (Node.js 22 LTS recommended) with npm, and Python 3.11+.
+### Backend (`apps/api/app/`)
+- **`storefront/wallet.py`**: Bổ sung khóa dòng `SELECT ... FOR UPDATE` trong `get_or_create_wallet(..., for_update=True)` cho `credit()` và `debit()` (chống race condition / double-spend).
+- **`shopping/router.py`**: Chặn payment bypass đơn `wallet` ở `/confirm`; kiểm tra quá hạn `payment_due_at`; chặn đánh giá toàn khoảng trắng; tối ưu N+1 query (`_product_payloads_bulk`) giảm ~800 câu SQL xuống 5 câu/trang.
+- **`blindbox/router.py`**: Chặn `wallet` ở `/simulate`; kiểm tra quá hạn `payment_due_at`; bổ sung kiểm tra tồn kho ở `PATCH /carts/{id}/items/{sku_id}`.
+- **`auction/router.py`**: Không hoàn nhầm tiền cọc vào phòng cho người thắng lô khi đóng phòng (`_room_advance`); chặn người bán tự đấu giá món hàng của mình (`place_bid`).
+- **`workflows/router.py`**: Chuyển `order.status = "ready_to_ship"` sau khi tạo vận đơn; lưu đúng `before_data` và trạng thái `rejected` khi duyệt tin; khử N+1 query ở `shop_inventory`.
+- **`storefront/router.py` & `identity/auth.py`**: Cập nhật `view_count` nguyên tử ở cấp SQL; bắt `IntegrityError` ở like/subscribe; chặn chuỗi toàn khoảng trắng.
 
-Frontend:
+### Frontend (`apps/web/src/`)
+- **Đồng bộ 100% phí vận chuyển với Backend (`lib/format.ts`):** `30.000₫`, miễn phí cho đơn trên `500.000₫` (khớp `apps/api/app/core/shipping.py`).
+- **Giỏ hàng thật (`lib/cart.tsx`) & `CartDrawer`:** Lưu trữ món bền vững, tăng/giảm số lượng, xóa món và thanh toán đa sản phẩm.
+- **Sàn đấu giá nâng cấp (`app/auctions/page.tsx`):** Chuyển đổi cả 5 phòng đấu giá, khôi phục trạng thái vé sau khi tải lại trang (`getMyAuctionRoomParticipation`), hiển thị đúng bước giá `minimum_increment_minor` từ máy chủ.
+- **Tài khoản thật (`app/account/page.tsx`):** Tải lịch sử đơn hàng (`listBuyerOrders`) và sao kê Ví H²H (`listWalletTransactions`) trực tiếp từ API.
+- **Tạp chí thông minh (`app/journal-cards.tsx`):** Chỉ ghi nhận lượt xem khi người đọc thực sự mở bài viết (không bắn 5 request `POST /view` tự động khi mở trang chủ).
+- **Bảo mật cấu hình (`next.config.ts`):** Thay wildcard `remotePatterns: **` bằng danh sách host HTTPS hợp lệ.
+
+## 3. Chạy cục bộ
 
 ```bash
+# Frontend (Next.js 16)
 cd apps/web
 npm install
-cp .env.example .env.local
 npm run dev
 ```
 
-Open `http://localhost:3000`.
-
-Backend, in a second terminal:
-
-```bash
-cd apps/api
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-cp .env.example .env
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-```
-
-API health check: `http://localhost:8000/health`; interactive API docs: `http://localhost:8000/docs`.
-
-## Demo seed data
-
-Create disposable demo catalog and auction-room records after migrations:
-
-```bash
-cd apps/api
-source .venv/bin/activate
-alembic upgrade head
-python scripts/fetch_product_images.py   # optional: refresh real product photos
-python scripts/seed_demo.py
-```
-
-The seed is idempotent. On an empty database it creates **5 curated Blindbox 2Hand themes (7 SKUs) whose disclosed odds cover different pre-loved product groups**, **200 auction listings/sessions** (each with an inspection image), **5 sequential auction rooms with 4 lots each**, **200 re-commerce products with 600 gallery images and at least one purchase-linked review each**, and **5 editorial journal posts with seeded comments**. Wallet balances and session passes are created on demand per user. It is intended for local or coursework/demo databases; do not run it as an automatic production migration.
-
-`scripts/fetch_product_images.py` downloads three real, query-matched photos for each of the 100 base catalog items into `apps/web/public/images/products/`, then writes `product_image_manifest.json` for the seed. Sources are Pexels (Pexels License) with Wikimedia Commons (CC0 / public domain / CC BY / CC BY-SA) as fallback; attribution is generated in `apps/web/public/images/products/credits.html`. The seed reuses those photos for shopping products, Blindbox cards and auction lots, rotating the gallery between the two catalog editions.
-
-Auction rooms advance through the shared room processor on every room read, so the 5-second callouts and 10–15-second countdowns work even when the background scheduler is off. Set `AUCTION_SCHEDULER_ENABLED=true` on a long-running API process to also advance rooms when nobody is viewing them.
-
-## Deployment targets
-
-- **Public production frontend:** [https://ecommerce-seven-tau-47.vercel.app/](https://ecommerce-seven-tau-47.vercel.app/). The Vercel project uses Root Directory `apps/web`, Next.js framework preset, and the automatic Next.js output directory. The frontend is the Figma Make Hype2Hand storefront, ported to the Next.js App Router and wired to the FastAPI API.
-- **Vercel environment:** browser calls go through the same-origin `/api/:path*` rewrite, so leave `NEXT_PUBLIC_API_BASE_URL` empty. Set `API_PROXY_TARGET` to `https://e-commerce-7l62.onrender.com` for Production so the server-rendered journal fetch and the rewrite reach the API. Keep the project's Deployment Protection on Standard Protection so production is public while preview deployments remain protected.
-- **Render API:** [https://e-commerce-7l62.onrender.com](https://e-commerce-7l62.onrender.com). Create/configure the Python Web Service with Root Directory `apps/api`, Build Command `pip install -r requirements.txt`, and Start Command `uvicorn app.main:app --host 0.0.0.0 --port $PORT`. Set `CORS_ORIGINS` to the Vercel production origin.
-- The Vercel preview URL may redirect to Vercel SSO; that is expected while preview Deployment Protection is enabled. Share the production domain with public users.
-- Keep payment credentials, database URLs, and any other secrets in provider environment variables, never in Git.
-
-This repository includes the implemented PostgreSQL schema, FastAPI auth/RBAC and commerce workflows, and the Figma Make Hype2Hand storefront served by Next.js. The storefront renders live Blindbox, re-commerce, auction and journal data; supports real registration, wallet top-up/withdrawal, wallet or COD checkout, session passes and auction-room entry deposits. Product detail includes purchase-verified star reviews, journal cards support authenticated comments, and a dedicated **An toàn & Chính sách** view covers the Part 3.3 e-payment workflow, security safeguards, information-policy set and return/refund/dispute policy. External card/bank payment rails are not integrated; wallet top-up and bank-transfer confirmation are recorded as verified MVP flows. Shipment tracking, a full support/refund case workflow and a dedicated admin surface remain in progress.
+Mặc định Frontend proxy `/api/:path*` tới `https://e-commerce-7l62.onrender.com` (hoặc cấu hình `API_PROXY_TARGET` trỏ về backend cục bộ của bạn).

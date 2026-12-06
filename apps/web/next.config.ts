@@ -8,8 +8,12 @@ const nextConfig: NextConfig = {
   images: {
     qualities: [75, 85, 90],
     remotePatterns: [
-      { protocol: "https", hostname: "**" },
-      { protocol: "http", hostname: "**" },
+      { protocol: "https", hostname: "images.unsplash.com" },
+      { protocol: "https", hostname: "e-commerce-7l62.onrender.com" },
+      { protocol: "https", hostname: "*.vercel.app" },
+      { protocol: "https", hostname: "*.supabase.co" },
+      { protocol: "https", hostname: "res.cloudinary.com" },
+      { protocol: "https", hostname: "picsum.photos" },
     ],
   },
   async rewrites() {
