@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import os
+import shutil
+import tempfile
 from collections.abc import Generator
 from functools import lru_cache
 from pathlib import Path
@@ -15,8 +17,14 @@ _API_ROOT = Path(__file__).resolve().parents[2]
 def get_database_url() -> str:
     url = os.getenv("DATABASE_URL", "").strip()
     if not url:
-        default_db = (_API_ROOT / "demo.db").resolve().as_posix()
-        return f"sqlite+pysqlite:///{default_db}"
+        default_db = (_API_ROOT / "demo.db").resolve()
+        if os.getenv("VERCEL"):
+            tmp_db = Path(tempfile.gettempdir()) / "h2h_demo.db"
+            tmp_db.parent.mkdir(parents=True, exist_ok=True)
+            if default_db.exists() and not tmp_db.exists():
+                shutil.copy2(default_db, tmp_db)
+            return f"sqlite+pysqlite:///{tmp_db.as_posix()}"
+        return f"sqlite+pysqlite:///{default_db.as_posix()}"
     if url.startswith("postgres://"):
         return url.replace("postgres://", "postgresql+psycopg://", 1)
     if url.startswith("postgresql://"):
