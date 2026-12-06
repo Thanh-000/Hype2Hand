@@ -43,13 +43,14 @@ export function BlindboxSpotlightCarousel({
   const count = boxes.length;
   const externalIndex = activeId ? boxes.findIndex((b) => b.id === activeId) : -1;
   const [internalIndex, setInternalIndex] = useState(externalIndex >= 0 ? externalIndex : 0);
-  const [paused, setPaused] = useState(false);
+  const [holdAuto, setHoldAuto] = useState(false);
+  const [timerResetKey, setTimerResetKey] = useState(0);
 
   const dragStartXRef = useRef<number | null>(null);
   const dragDeltaRef = useRef(0);
   const didDragRef = useRef(false);
 
-  // Sync if parent explicitly changes activeId (e.g., URL param)
+  // Sync only when parent activeId explicitly changes (e.g., URL param)
   useEffect(() => {
     if (externalIndex >= 0) {
       setInternalIndex(externalIndex);
@@ -58,22 +59,22 @@ export function BlindboxSpotlightCarousel({
 
   const activeIndex = count > 0 ? ((internalIndex % count) + count) % count : 0;
 
-  // Smooth automatic shifting every 3.6s (pauses on hover/focus/drag or prefers-reduced-motion)
+  // Continuous automatic shifting every 2.2s (pauses only while dragging or hovering the center CTA button)
   useEffect(() => {
-    if (count <= 1 || paused) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (count <= 1 || holdAuto) return;
 
     const timer = window.setInterval(() => {
       setInternalIndex((prev) => (prev + 1) % count);
-    }, 3600);
+    }, 2200);
 
     return () => window.clearInterval(timer);
-  }, [count, paused]);
+  }, [count, holdAuto, timerResetKey]);
 
   const goTo = (nextIdx: number) => {
     if (count === 0) return;
     const normalized = ((nextIdx % count) + count) % count;
     setInternalIndex(normalized);
+    setTimerResetKey((k) => k + 1);
     if (onSelect && boxes[normalized]) {
       onSelect(boxes[normalized]);
     }
@@ -84,7 +85,7 @@ export function BlindboxSpotlightCarousel({
     dragStartXRef.current = e.clientX;
     dragDeltaRef.current = 0;
     didDragRef.current = false;
-    setPaused(true);
+    setHoldAuto(true);
     e.currentTarget.setPointerCapture(e.pointerId);
   };
 
@@ -106,7 +107,7 @@ export function BlindboxSpotlightCarousel({
     if (Math.abs(delta) > 42) {
       goTo(activeIndex + (delta < 0 ? 1 : -1));
     }
-    setPaused(false);
+    setHoldAuto(false);
   };
 
   if (count === 0) return null;
@@ -120,13 +121,7 @@ export function BlindboxSpotlightCarousel({
   };
 
   return (
-    <div
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocusCapture={() => setPaused(true)}
-      onBlurCapture={() => setPaused(false)}
-      className="relative"
-    >
+    <div className="relative">
       {/* Interactive Spotlight Stage */}
       <div
         role="region"
@@ -206,7 +201,7 @@ export function BlindboxSpotlightCarousel({
                   zIndex,
                   pointerEvents: isHidden ? "none" : "auto",
                   transition:
-                    "transform 580ms cubic-bezier(0.22, 1, 0.36, 1), width 580ms cubic-bezier(0.22, 1, 0.36, 1), height 580ms cubic-bezier(0.22, 1, 0.36, 1), opacity 480ms ease",
+                    "transform 680ms cubic-bezier(0.22, 1, 0.36, 1), width 680ms cubic-bezier(0.22, 1, 0.36, 1), height 680ms cubic-bezier(0.22, 1, 0.36, 1), opacity 520ms ease",
                 }}
                 className={`group absolute top-1/2 left-1/2 max-w-[calc(100vw-44px)] overflow-hidden rounded-[22px] border will-change-transform ${
                   isCenter
@@ -272,7 +267,11 @@ export function BlindboxSpotlightCarousel({
                         {formatMoney(box.price)}
                       </p>
 
-                      <div className="mt-3.5 flex justify-center">
+                      <div
+                        className="mt-3.5 flex justify-center"
+                        onMouseEnter={() => setHoldAuto(true)}
+                        onMouseLeave={() => setHoldAuto(false)}
+                      >
                         {mode === "link" ? (
                           <Link
                             href={`/blindbox?box=${encodeURIComponent(box.id)}`}
