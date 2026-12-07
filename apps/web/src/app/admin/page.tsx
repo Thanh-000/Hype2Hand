@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
 import {
@@ -10,12 +11,44 @@ import {
   resolveStaffRoleProfile,
   type AdminWorkspaceId,
 } from "@/components/admin/AdminShell";
-import { AuctionOpsPanel } from "@/components/admin/AuctionOpsPanel";
-import { GovernancePanel } from "@/components/admin/GovernancePanel";
-import { InventoryPanel } from "@/components/admin/InventoryPanel";
-import { ModerationPanel } from "@/components/admin/ModerationPanel";
-import { OrdersFulfillmentPanel } from "@/components/admin/OrdersFulfillmentPanel";
-import { OverviewPanel } from "@/components/admin/OverviewPanel";
+
+const PanelLoadingFallback = () => (
+  <div className="space-y-4" aria-busy="true">
+    <div className="h2h-skeleton h-32 w-full rounded-2xl" />
+    <div className="h2h-skeleton h-64 w-full rounded-2xl" />
+  </div>
+);
+
+const OverviewPanel = dynamic(
+  () => import("@/components/admin/OverviewPanel").then((m) => m.OverviewPanel),
+  { loading: PanelLoadingFallback }
+);
+const OrdersFulfillmentPanel = dynamic(
+  () =>
+    import("@/components/admin/OrdersFulfillmentPanel").then(
+      (m) => m.OrdersFulfillmentPanel
+    ),
+  { loading: PanelLoadingFallback }
+);
+const ModerationPanel = dynamic(
+  () =>
+    import("@/components/admin/ModerationPanel").then((m) => m.ModerationPanel),
+  { loading: PanelLoadingFallback }
+);
+const InventoryPanel = dynamic(
+  () => import("@/components/admin/InventoryPanel").then((m) => m.InventoryPanel),
+  { loading: PanelLoadingFallback }
+);
+const AuctionOpsPanel = dynamic(
+  () =>
+    import("@/components/admin/AuctionOpsPanel").then((m) => m.AuctionOpsPanel),
+  { loading: PanelLoadingFallback }
+);
+const GovernancePanel = dynamic(
+  () =>
+    import("@/components/admin/GovernancePanel").then((m) => m.GovernancePanel),
+  { loading: PanelLoadingFallback }
+);
 import {
   adjustShopInventory,
   createShopShipment,

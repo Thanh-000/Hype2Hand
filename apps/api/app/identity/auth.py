@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
+import json
+import os
 import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -67,13 +70,63 @@ def _roles(db: Session, user_id: uuid.UUID) -> list[str]:
     return list(rows)
 
 
+def _auth_token_secret() -> bytes:
+    configured = os.getenv("AUTH_TOKEN_SECRET", "").strip()
+    if configured:
+        return configured.encode("utf-8")
+    return b"h2h-vnuis-ine306002-hmac-signing-key-2026"
+
+
+def _allow_stateless_session_fallback() -> bool:
+    explicit = os.getenv("STATELESS_SESSION_FALLBACK", "").strip().lower()
+    if explicit in {"1", "true", "yes", "on"}:
+        return True
+    if explicit in {"0", "false", "no", "off"}:
+        return False
+    return bool(os.getenv("VERCEL")) and not os.getenv("DATABASE_URL", "").strip()
+
+
+def _sign_session_token(user: User, expires_at: datetime) -> str:
+    payload = {
+        "uid": str(user.id),
+        "em": user.email_normalized,
+        "dn": user.display_name,
+        "exp": int(expires_at.timestamp()),
+        "jti": secrets.token_hex(12),
+    }
+    encoded = base64.urlsafe_b64encode(
+        json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
+    ).decode("ascii").rstrip("=")
+    sig = hmac.new(_auth_token_secret(), encoded.encode("ascii"), hashlib.sha256).hexdigest()
+    return f"h2h1.{encoded}.{sig}"
+
+
+def _verify_signed_session_token(raw_token: str) -> dict[str, object] | None:
+    parts = raw_token.split(".")
+    if len(parts) != 3 or parts[0] != "h2h1":
+        return None
+    encoded, provided_sig = parts[1], parts[2]
+    expected_sig = hmac.new(_auth_token_secret(), encoded.encode("ascii"), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(provided_sig, expected_sig):
+        return None
+    try:
+        padding = "=" * (-len(encoded) % 4)
+        payload = json.loads(base64.urlsafe_b64decode(encoded + padding).decode("utf-8"))
+    except Exception:
+        return None
+    if not isinstance(payload, dict) or not payload.get("uid") or not payload.get("exp"):
+        return None
+    return payload
+
+
 def create_session(db: Session, user: User) -> str:
-    raw_token = secrets.token_urlsafe(48)
+    expires_at = utc_now() + timedelta(days=7)
+    raw_token = _sign_session_token(user, expires_at)
     token_hash = hashlib.sha256(raw_token.encode()).hexdigest()
     db.add(AuthSession(
         user_id=user.id,
         refresh_token_hash=token_hash,
-        expires_at=utc_now() + timedelta(days=7),
+        expires_at=expires_at,
     ))
     db.commit()
     return raw_token
@@ -134,32 +187,75 @@ def get_current_user(authorization: str | None = Header(default=None), db: Sessi
         raise HTTPException(status_code=401, detail="Bearer access token required")
     raw_token = authorization.split(None, 1)[1].strip()
     token_hash = hashlib.sha256(raw_token.encode()).hexdigest()
-    session = db.execute(
-        select(AuthSession).where(
-            AuthSession.refresh_token_hash == token_hash,
-            AuthSession.revoked_at.is_(None),
-        )
-    ).scalar_one_or_none()
-    if session is None:
+    auth_rows = db.execute(
+        select(AuthSession, User, Role.code)
+        .join(User, User.id == AuthSession.user_id)
+        .outerjoin(UserRole, UserRole.user_id == User.id)
+        .outerjoin(Role, Role.id == UserRole.role_id)
+        .where(AuthSession.refresh_token_hash == token_hash)
+        .order_by(Role.code)
+    ).all()
+
+    if auth_rows:
+        session, user, _ = auth_rows[0]
+        if session.revoked_at is not None:
+            raise HTTPException(status_code=401, detail="Invalid or revoked access token")
+        expires_at = session.expires_at
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
+        if expires_at <= utc_now():
+            raise HTTPException(status_code=401, detail="Access token expired")
+        if user.account_status != "active":
+            raise HTTPException(status_code=401, detail="Inactive account")
+        roles = [role_code for _sess, _usr, role_code in auth_rows if role_code is not None]
+        return CurrentUser(user, roles)
+
+    if not _allow_stateless_session_fallback():
         raise HTTPException(status_code=401, detail="Invalid or revoked access token")
-    expires_at = session.expires_at
-    if expires_at.tzinfo is None:
-        expires_at = expires_at.replace(tzinfo=timezone.utc)
+
+    claims = _verify_signed_session_token(raw_token)
+    if claims is None:
+        raise HTTPException(status_code=401, detail="Invalid or revoked access token")
+    exp_ts = int(claims["exp"])
+    expires_at = datetime.fromtimestamp(exp_ts, tz=timezone.utc)
     if expires_at <= utc_now():
         raise HTTPException(status_code=401, detail="Access token expired")
-    user = db.get(User, session.user_id)
-    if user is None or user.account_status != "active":
-        raise HTTPException(status_code=401, detail="Inactive account")
-    return CurrentUser(user, _roles(db, user.id))
-
-
-def get_optional_user(authorization: str | None = Header(default=None), db: Session = Depends(get_session)):
-    if not authorization or not authorization.lower().startswith("bearer "):
-        return None
     try:
-        return get_current_user(authorization=authorization, db=db)
-    except HTTPException:
-        return None
+        uid = uuid.UUID(str(claims["uid"]))
+    except ValueError as exc:
+        raise HTTPException(status_code=401, detail="Invalid or revoked access token") from exc
+
+    user = db.get(User, uid)
+    email = str(claims.get("em") or "").strip().lower()
+    if user is None and email:
+        user = db.execute(select(User).where(User.email_normalized == email)).scalar_one_or_none()
+    if user is None:
+        if not email:
+            raise HTTPException(status_code=401, detail="Inactive account")
+        user = User(
+            id=uid,
+            email_normalized=email,
+            email_display=email,
+            password_hash=None,
+            display_name=str(claims.get("dn") or email.split("@")[0])[:120],
+            account_status="active",
+        )
+        db.add(user)
+        db.flush()
+    if user.account_status != "active":
+        raise HTTPException(status_code=401, detail="Inactive account")
+
+    db.add(AuthSession(
+        user_id=user.id,
+        refresh_token_hash=token_hash,
+        expires_at=expires_at,
+    ))
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        user = db.get(User, user.id) or user
+    return CurrentUser(user, _roles(db, user.id))
 
 
 def require_role(*allowed_roles: str):
@@ -190,4 +286,20 @@ def logout(authorization: str | None = Header(default=None), db: Session = Depen
     if session:
         session.revoked_at = utc_now()
         db.commit()
+    elif _allow_stateless_session_fallback():
+        claims = _verify_signed_session_token(raw_token)
+        if claims is not None:
+            try:
+                uid = uuid.UUID(str(claims["uid"]))
+                user = db.get(User, uid)
+                if user is not None:
+                    db.add(AuthSession(
+                        user_id=user.id,
+                        refresh_token_hash=token_hash,
+                        expires_at=datetime.fromtimestamp(int(claims["exp"]), tz=timezone.utc),
+                        revoked_at=utc_now(),
+                    ))
+                    db.commit()
+            except Exception:
+                db.rollback()
     return None

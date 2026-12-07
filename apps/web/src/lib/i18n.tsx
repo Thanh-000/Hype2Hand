@@ -101,9 +101,11 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     syncTitle();
     const rafId = window.requestAnimationFrame(syncTitle);
 
-    // Next.js App Router head reconciliation can overwrite <title> asynchronously after mount/navigation.
-    const headObserver = new MutationObserver(syncTitle);
-    if (document.head) {
+    // Only keep a live <head> observer when EN mode is active (Next.js App Router head
+    // reconciliation writes Vietnamese metadata asynchronously on navigation).
+    let headObserver: MutationObserver | null = null;
+    if (locale === "en" && document.head) {
+      headObserver = new MutationObserver(syncTitle);
       headObserver.observe(document.head, {
         childList: true,
         subtree: true,
@@ -113,7 +115,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
 
     return () => {
       window.cancelAnimationFrame(rafId);
-      headObserver.disconnect();
+      headObserver?.disconnect();
     };
   }, [locale, pathname]);
 

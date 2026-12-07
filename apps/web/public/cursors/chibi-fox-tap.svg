@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
+  <defs>
+    <linearGradient id="foxFurTap" x1="16" y1="6" x2="16" y2="27" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F79452" />
+      <stop offset="65%" stop-color="#E67134" />
+      <stop offset="100%" stop-color="#CC5522" />
+    </linearGradient>
+    <linearGradient id="beanieRustTap" x1="12" y1="2" x2="26" y2="14" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#DA5E32" />
+      <stop offset="60%" stop-color="#BF4520" />
+      <stop offset="100%" stop-color="#8F2E12" />
+    </linearGradient>
+  </defs>
+
+  <!-- Crisp light outer halo for Light & Dark Mode pop -->
+  <g stroke="#FFF8F0" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" fill="none">
+    <path d="M5.2 14.8 C3.7 9.8 3.5 5.2 4.6 4.2 C5.8 3.2 9.8 5.8 12.6 9.8 Z" />
+    <path d="M26.8 14.8 C28.2 10.0 28.4 5.5 27.3 4.5 C26.2 3.5 22.3 5.8 19.6 9.6 Z" />
+    <path d="M12.2 8.4 C14.1 3.4 19.4 2.7 23.0 5.4 C24.9 6.8 26.2 9.1 26.6 11.6 Z" />
+    <path d="M11.2 8.3 C16.0 8.0 21.8 9.9 26.9 13.8 C27.4 14.2 27.6 15.0 27.0 15.6 C26.4 16.1 25.6 15.9 25.0 15.4 C20.5 11.9 15.5 10.4 11.2 10.6 C10.4 10.6 10.0 10.0 10.1 9.3 C10.2 8.7 10.6 8.3 11.2 8.3 Z" />
+    <path d="M6.4 16.6 C6.4 11.0 10.6 8.2 16 8.2 C21.4 8.2 25.6 11.0 25.6 16.6 L27.6 19.8 L25.1 21.5 C24.1 26.0 20.6 29.0 16 29.0 C11.4 29.0 7.9 26.0 6.9 21.5 L4.4 19.8 Z" />
+  </g>
+
+  <!-- Left pointed ear (hotspot stays at 4,4 for zero jump on tap!) -->
+  <path
+    d="M5.6 15.0 C3.7 9.8 3.5 5.2 4.6 4.2 C5.8 3.2 9.9 5.9 12.8 10.1 Z"
+    fill="url(#foxFurTap)"
+    stroke="#231917"
+    stroke-width="1.35"
+    stroke-linejoin="round"
+  />
+  <path d="M6.6 13.0 C5.5 9.6 5.4 6.9 6.0 6.3 C6.7 5.8 9.0 7.7 10.6 10.4 Z" fill="#FFF3E2" />
+
+  <!-- Right pointed ear -->
+  <path
+    d="M26.4 15.0 C28.2 10.0 28.4 5.5 27.3 4.5 C26.2 3.5 22.2 5.9 19.4 9.9 Z"
+    fill="url(#foxFurTap)"
+    stroke="#231917"
+    stroke-width="1.35"
+    stroke-linejoin="round"
+  />
+  <path d="M25.4 13.0 C26.4 9.8 26.5 7.1 25.9 6.6 C25.3 6.0 23.1 7.8 21.5 10.3 Z" fill="#FFF3E2" />
+
+  <!-- Main chibi head -->
+  <path
+    d="M6.4 16.6 C6.4 11.0 10.6 8.2 16 8.2 C21.4 8.2 25.6 11.0 25.6 16.6 L27.6 19.8 L25.1 21.5 C24.1 26.0 20.6 29.0 16 29.0 C11.4 29.0 7.9 26.0 6.9 21.5 L4.4 19.8 Z"
+    fill="url(#foxFurTap)"
+    stroke="#231917"
+    stroke-width="1.35"
+    stroke-linejoin="round"
+  />
+
+  <!-- Cream cheeks & muzzle -->
+  <path
+    d="M5.4 20.0 C7.6 20.8 9.8 21.9 11.7 21.6 C13.2 21.4 14.6 21.9 16 21.9 C17.4 21.9 18.8 21.4 20.3 21.6 C22.2 21.9 24.4 20.8 26.6 20.0 L25.0 21.6 C24.0 25.8 20.5 28.4 16 28.4 C11.5 28.4 8.0 25.8 7.0 21.6 Z"
+    fill="#FFF3E2"
+  />
+  <path
+    d="M4.4 19.8 L6.9 21.5 C7.9 26.0 11.4 29.0 16 29.0 C20.6 29.0 24.1 26.0 25.1 21.5 L27.6 19.8"
+    stroke="#231917"
+    stroke-width="1.35"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    fill="none"
+  />
+
+  <!-- Rust-knit beanie -->
+  <path
+    d="M12.2 8.4 C14.1 3.4 19.4 2.7 23.0 5.4 C24.9 6.8 26.2 9.1 26.6 11.6 Z"
+    fill="url(#beanieRustTap)"
+    stroke="#231917"
+    stroke-width="1.25"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M11.2 8.3 C16.0 8.0 21.8 9.9 26.9 13.8 C27.4 14.2 27.6 15.0 27.0 15.6 C26.4 16.1 25.6 15.9 25.0 15.4 C20.5 11.9 15.5 10.4 11.2 10.6 C10.4 10.6 10.0 10.0 10.1 9.3 C10.2 8.7 10.6 8.3 11.2 8.3 Z"
+    fill="#B23C1A"
+    stroke="#231917"
+    stroke-width="1.25"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M14.3 8.6 L13.8 10.5 M17.7 9.2 L17.0 11.2 M21.0 10.4 L20.1 12.3 M24.0 12.0 L23.0 13.9"
+    stroke="#75210B"
+    stroke-width="0.95"
+    stroke-linecap="round"
+  />
+  <path
+    d="M12.2 10.7 L13.5 12.9 L15.2 11.4 L15.8 13.3"
+    stroke="#231917"
+    stroke-width="1.05"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    fill="#F28B49"
+  />
+
+  <!-- Rosy happy blush cheeks -->
+  <ellipse cx="9.2" cy="22.4" rx="1.8" ry="1.0" fill="#FF8A7A" opacity="0.65" />
+  <ellipse cx="22.8" cy="22.4" rx="1.8" ry="1.0" fill="#FF8A7A" opacity="0.65" />
+
+  <!-- Left glossy sparkle eye + Right happy winking eye! -->
+  <ellipse cx="11.5" cy="19.3" rx="2.4" ry="2.6" fill="#1B2136" />
+  <circle cx="10.7" cy="18.3" r="1.0" fill="#FFFFFF" />
+  <circle cx="12.3" cy="20.4" r="0.45" fill="#FDE68A" />
+
+  <path
+    d="M18.3 19.7 Q20.5 17.0 22.8 19.7"
+    stroke="#1B2136"
+    stroke-width="1.9"
+    stroke-linecap="round"
+    fill="none"
+  />
+
+  <!-- Cute nose & open joyful smile -->
+  <ellipse cx="16" cy="23.0" rx="1.45" ry="0.95" fill="#1B2136" />
+  <circle cx="15.6" cy="22.7" r="0.35" fill="#FFFFFF" opacity="0.9" />
+  <path
+    d="M14.1 24.8 Q16 27.6 17.9 24.8 Z"
+    fill="#F46B5E"
+    stroke="#231917"
+    stroke-width="0.95"
+    stroke-linejoin="round"
+  />
+
+  <!-- Twinkling golden tap sparkles -->
+  <path
+    d="M27.8 13.4 L28.5 15.1 L30.2 15.8 L28.5 16.5 L27.8 18.2 L27.1 16.5 L25.4 15.8 L27.1 15.1 Z"
+    fill="#FFD166"
+    stroke="#231917"
+    stroke-width="0.7"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M3.5 13.7 L4.1 15.0 L5.4 15.6 L4.1 16.2 L3.5 17.5 L2.9 16.2 L1.6 15.6 L2.9 15.0 Z"
+    fill="#FFD166"
+    stroke="#231917"
+    stroke-width="0.65"
+    stroke-linejoin="round"
+  />
+</svg>

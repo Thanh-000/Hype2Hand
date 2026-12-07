@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight, Gift, Sparkles } from "lucide-react";
 import { formatMoney, type BlindboxViewModel } from "@/lib/format";
@@ -248,15 +249,15 @@ export function BlindboxSpotlightCarousel({
                   }`}
               >
                 {/* Full-bleed high-contrast product photo */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <Image
                   src={box.image}
                   alt={box.name}
+                  fill
+                  sizes="(max-width: 640px) 284px, 336px"
+                  quality={75}
+                  priority={mode === "select" && idx === 0}
                   draggable={false}
-                  loading={mode === "select" ? "eager" : "lazy"}
-                  fetchPriority={mode === "select" && idx === 0 ? "high" : "auto"}
-                  decoding="async"
-                  className={`h-full w-full object-cover transition-transform duration-700 ease-out ${isCenter ? "scale-[1.03]" : "scale-100 group-hover:scale-105"
+                  className={`object-cover transition-transform duration-700 ease-out ${isCenter ? "scale-[1.03]" : "scale-100 group-hover:scale-105"
                     }`}
                 />
 

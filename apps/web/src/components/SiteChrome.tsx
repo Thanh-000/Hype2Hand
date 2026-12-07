@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -32,11 +33,84 @@ import { useTheme } from "@/lib/theme";
 import { FREE_SHIPPING_THRESHOLD, formatMoney } from "@/lib/format";
 import { BrandLockup, BrandMark, SmartPhoto } from "@/components/BrandMark";
 import { BilingualRuntime } from "@/components/BilingualRuntime";
-import { StarfieldNight } from "@/components/StarfieldNight";
+import { DynamicCursorController } from "@/components/DynamicCursorController";
 
-const NAV_ITEMS = [
-  { href: "/blindbox", vi: "Blindbox", en: "Blindbox" },
-  { href: "/auctions", vi: "Đấu giá", en: "Auctions" },
+const DynamicHypeFoxCompanion = dynamic(
+  () =>
+    import("@/components/mascot/HypeFoxCompanion").then(
+      (mod) => mod.HypeFoxCompanion
+    ),
+  { ssr: false }
+);
+
+const DynamicStarfieldNight = dynamic(
+  () =>
+    import("@/components/StarfieldNight").then((mod) => mod.StarfieldNight),
+  { ssr: false }
+);
+
+function DeferredHypeFox() {
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    let timer = 0;
+    let idleId = 0;
+
+    const mount = () => {
+      if (!cancelled) setReady(true);
+    };
+
+    const schedule = () => {
+      const ric = (
+        window as Window & {
+          requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+        }
+      ).requestIdleCallback;
+      if (typeof ric === "function") {
+        idleId = ric(mount, { timeout: 600 });
+      } else {
+        timer = window.setTimeout(mount, 220);
+      }
+    };
+
+    const onLoad = () => {
+      timer = window.setTimeout(schedule, 140);
+    };
+
+    if (document.readyState === "complete") {
+      onLoad();
+    } else {
+      window.addEventListener("load", onLoad, { once: true });
+    }
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener("load", onLoad);
+      if (timer) window.clearTimeout(timer);
+      const cic = (
+        window as Window & { cancelIdleCallback?: (id: number) => void }
+      ).cancelIdleCallback;
+      if (idleId && typeof cic === "function") cic(idleId);
+    };
+  }, []);
+
+  return ready ? <DynamicHypeFoxCompanion /> : null;
+}
+
+function LazyStarfieldNight() {
+  const { theme } = useTheme();
+  return theme === "dark" ? <DynamicStarfieldNight /> : null;
+}
+
+const NAV_ITEMS: Array<{
+  href: string;
+  vi: string;
+  en: string;
+  cursor?: "mascot" | "gavel";
+}> = [
+  { href: "/blindbox", vi: "Blindbox", en: "Blindbox", cursor: "mascot" },
+  { href: "/auctions", vi: "Đấu giá", en: "Auctions", cursor: "gavel" },
   { href: "/marketplace", vi: "Sàn đồ cũ", en: "Marketplace" },
   { href: "/journal", vi: "Tạp chí", en: "Journal" },
   { href: "/policies", vi: "An toàn & Chính sách", en: "Trust & Safety" },
@@ -50,8 +124,9 @@ export function StoreShell({ children }: { children: ReactNode }) {
     return (
       <div className="relative min-h-dvh text-ink">
         <div className="h2h-holo-backdrop opacity-75" aria-hidden="true" />
-        <StarfieldNight />
+        <LazyStarfieldNight />
         <BilingualRuntime />
+        <DynamicCursorController />
         <div id="main-content" tabIndex={-1} className="relative z-10">
           {children}
         </div>
@@ -62,8 +137,9 @@ export function StoreShell({ children }: { children: ReactNode }) {
   return (
     <div className="relative flex min-h-dvh flex-col text-ink">
       <div className="h2h-holo-backdrop" aria-hidden="true" />
-      <StarfieldNight />
+      <LazyStarfieldNight />
       <BilingualRuntime />
+      <DynamicCursorController />
       <div className="relative z-10 flex min-h-dvh flex-col">
         <SiteHeader />
         <main id="main-content" tabIndex={-1} className="flex-1 pb-20 md:pb-0">
@@ -71,6 +147,7 @@ export function StoreShell({ children }: { children: ReactNode }) {
         </main>
         <SiteFooter />
         <MobileBottomNav />
+        <DeferredHypeFox />
         <CartDrawer />
       </div>
     </div>
@@ -83,7 +160,7 @@ function SiteHeader() {
   const { token, user, openAuth, logout } = useAuth();
   const { totalCount, openDrawer } = useCart();
   const { locale, setLocale, t } = useLocale();
-  const { theme, toggleTheme } = useTheme();
+  const { theme, toggleTheme, preloadTransition } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchText, setSearchText] = useState("");
@@ -161,6 +238,7 @@ function SiteHeader() {
               <Link
                 key={item.href}
                 href={item.href}
+                data-cursor={item.cursor}
                 aria-current={active ? "page" : undefined}
                 className={`h2h-nav-link inline-flex min-h-11 items-center rounded-md px-2 text-sm font-medium whitespace-nowrap transition-colors xl:px-3 xl:text-[15px] ${
                   active ? "text-rust" : "text-ink hover:text-rust"
@@ -211,6 +289,8 @@ function SiteHeader() {
             type="button"
             data-no-translate="true"
             onClick={toggleTheme}
+            onMouseEnter={preloadTransition}
+            onFocus={preloadTransition}
             aria-pressed={theme === "dark"}
             aria-label={
               theme === "dark"
@@ -432,6 +512,7 @@ function SiteHeader() {
                 <Link
                   key={item.href}
                   href={item.href}
+                  data-cursor={item.cursor}
                   onClick={() => setMenuOpen(false)}
                   aria-current={active ? "page" : undefined}
                   className={`flex min-h-12 items-center rounded-lg px-3 text-base font-medium ${
@@ -525,6 +606,7 @@ function CartDrawer() {
               <div className="mt-6 flex flex-col gap-2">
                 <Link
                   href="/blindbox"
+                  data-cursor="mascot"
                   onClick={closeDrawer}
                   className="h2h-btn inline-flex min-h-11 items-center justify-center rounded-lg bg-rust px-4 text-sm font-medium text-paper hover:bg-rust-hover"
                 >
@@ -662,12 +744,12 @@ function SiteFooter() {
             <h3 className="text-base font-semibold text-paper">Khám phá</h3>
             <ul className="mt-3 space-y-2 text-sm text-paper/80">
               <li>
-                <Link href="/blindbox" className="inline-flex min-h-10 items-center hover:text-paper hover:underline underline-offset-4">
+                <Link href="/blindbox" data-cursor="mascot" className="inline-flex min-h-10 items-center hover:text-paper hover:underline underline-offset-4">
                   Blindbox đồ cũ tuyển chọn
                 </Link>
               </li>
               <li>
-                <Link href="/auctions" className="inline-flex min-h-10 items-center hover:text-paper hover:underline underline-offset-4">
+                <Link href="/auctions" data-cursor="gavel" className="inline-flex min-h-10 items-center hover:text-paper hover:underline underline-offset-4">
                   Phòng đấu giá C2C
                 </Link>
               </li>
@@ -718,11 +800,11 @@ function SiteFooter() {
 function MobileBottomNav() {
   const pathname = usePathname();
   const links = [
-    { href: "/", label: "Trang chủ", Icon: Home },
-    { href: "/blindbox", label: "Blindbox", Icon: Box },
-    { href: "/auctions", label: "Đấu giá", Icon: Gavel },
-    { href: "/marketplace", label: "Đồ cũ", Icon: ShoppingBag },
-    { href: "/journal", label: "Tạp chí", Icon: BookOpen },
+    { href: "/", label: "Trang chủ", Icon: Home, cursor: undefined },
+    { href: "/blindbox", label: "Blindbox", Icon: Box, cursor: "mascot" as const },
+    { href: "/auctions", label: "Đấu giá", Icon: Gavel, cursor: "gavel" as const },
+    { href: "/marketplace", label: "Đồ cũ", Icon: ShoppingBag, cursor: undefined },
+    { href: "/journal", label: "Tạp chí", Icon: BookOpen, cursor: undefined },
   ];
 
   return (
@@ -730,12 +812,13 @@ function MobileBottomNav() {
       aria-label="Điều hướng nhanh di động"
       className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-ink/12 bg-surface/75 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
     >
-      {links.map(({ href, label, Icon }) => {
+      {links.map(({ href, label, Icon, cursor }) => {
         const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
         return (
           <Link
             key={href}
             href={href}
+            data-cursor={cursor}
             aria-current={active ? "page" : undefined}
             className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 text-[11px] min-[360px]:text-xs font-medium leading-tight whitespace-nowrap ${
               active ? "text-rust" : "text-ink"

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { startTransition, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -432,14 +433,15 @@ export function AuctionRingCarousel3D({
           {ROOM_CURATION_META.map((meta, idx) => {
             const isActive = idx === activeRoomIndex % ROOM_CURATION_META.length;
             return (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <Image
                 key={meta.image}
                 src={meta.image}
                 alt=""
-                loading="eager"
-                decoding="async"
-                className={`absolute inset-0 h-full w-full object-cover blur-[8px] saturate-[1.4] brightness-[0.78] transition-opacity duration-1000 ease-in-out will-change-[opacity] ${
+                fill
+                sizes="(max-width: 640px) 226px, 262px"
+                quality={70}
+                priority={idx === 0}
+                className={`object-cover blur-[8px] saturate-[1.4] brightness-[0.78] transition-opacity duration-1000 ease-in-out will-change-[opacity] ${
                   isActive ? "opacity-100" : "opacity-[0.005]"
                 }`}
                 draggable={false}
@@ -523,13 +525,14 @@ export function AuctionRingCarousel3D({
               >
                 {/* Full-Bleed Editorial Hero Photo Top Half */}
                 <div className="relative h-[132px] w-full shrink-0 overflow-hidden bg-ink/20 sm:h-[148px]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <Image
                     src={meta.image}
                     alt={`${meta.theme} — ${room.title}`}
-                    loading="eager"
-                    decoding="async"
-                    className="h-full w-full object-cover"
+                    fill
+                    sizes="(max-width: 640px) 226px, 262px"
+                    quality={70}
+                    priority={isFront}
+                    className="object-cover"
                     draggable={false}
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-black/20" />

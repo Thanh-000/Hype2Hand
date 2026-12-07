@@ -1,31 +1,29 @@
-/* Design Tokens - Auto-generated */
-/* Do not edit directly - modify tokens.json instead */
+/* Hype2Hand Unified Design Tokens (Light Editorial + Starry Night Dark) */
+/* Source of truth: apps/web/src/app/styles.css & design-system/hype2hand/UNIFIED_TASTE_PROMAX_SPEC.md */
 
-/* === PRIMITIVES === */
 :root {
+  /* Light Mode — Warm Alabaster Editorial */
+  --color-paper: #FAF9F6;
+  --color-sand: #F2F0EB;
+  --color-surface: #FFFFFF;
+  --color-ink: #2D3142;
+  --color-muted: #4E515F;
+  --color-rust: #BF4520;
+  --color-rust-hover: #9E3616;
+  --color-live: #FF784F;
+  --color-verified: #1B7F5C;
+  --color-verified-soft: #E4F1E9;
+  --color-verified-ink: #145D45;
+  --color-danger: #B91C1C;
+  --color-danger-soft: #FEF2F2;
 
-}
+  /* Typography */
+  --font-display: "Bricolage Grotesque", "Be Vietnam Pro", sans-serif;
+  --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-/* === SEMANTIC === */
-:root {
-  --color-primary: #2563EB;
-  --color-on-primary: #FFFFFF;
-  --color-secondary: #3B82F6;
-  --color-on-secondary: #000000;
-  --color-accent: #16A34A;
-  --color-on-accent: #000000;
-  --color-background: #EFF6FF;
-  --color-foreground: #1E40AF;
-  --color-card: #FFFFFF;
-  --color-card-foreground: #1E40AF;
-  --color-muted: #E9EFF8;
-  --color-muted-foreground: #475569;
-  --color-border: #BFDBFE;
-  --color-destructive: #DC2626;
-  --color-on-destructive: #FFFFFF;
-  --color-ring: #2563EB;
-  --font-heading: "Atkinson Hyperlegible", sans-serif;
-  --font-body: "Atkinson Hyperlegible", sans-serif;
+  /* Motion & Spacing */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --space-xs: 4px;
   --space-sm: 8px;
   --space-md: 16px;
@@ -35,7 +33,19 @@
   --space-3xl: 64px;
 }
 
-/* === COMPONENTS === */
-:root {
-
+html[data-theme="dark"] {
+  /* Dark Mode — Starry Night Violet-Blue */
+  --color-paper: #0A0F24;
+  --color-sand: #151C40;
+  --color-surface: #121838;
+  --color-ink: #EEF2FF;
+  --color-muted: #A6B4DF;
+  --color-rust: #7E82FF;
+  --color-rust-hover: #6366F1;
+  --color-live: #38BDF8;
+  --color-verified: #34D399;
+  --color-verified-soft: #10323B;
+  --color-verified-ink: #6EE7B7;
+  --color-danger: #FB7185;
+  --color-danger-soft: #3A1529;
 }

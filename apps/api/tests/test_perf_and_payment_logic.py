@@ -1,16 +1,22 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from uuid import UUID
 
+import json
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, inspect, select, text
+from sqlalchemy import create_engine, event, inspect, select, text
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import Session
 
 import app.db.models  # noqa: F401
-from app.core.cache import PRIVATE_NO_STORE_CACHE_CONTROL, PUBLIC_CATALOG_CACHE_CONTROL
+from app.core.cache import (
+    PRIVATE_NO_STORE_CACHE_CONTROL,
+    PUBLIC_CATALOG_CACHE_CONTROL,
+    PUBLIC_STATIC_CACHE_CONTROL,
+)
 from app.core.reservations import release_expired_reservations
 from app.core.shipping import calculate_shipping_minor
 from app.db.base import Base
@@ -852,3 +858,174 @@ def test_auction_order_expiry_sweeper_and_3_role_rbac_matrix(seeded_perf_env):
     # Attempting to pay expired auction order via wallet fails with 409
     client.post("/api/v1/wallet/topup", headers=buyer_h, json={"amount_minor": min_bid + 100_000})
     assert client.post(f"/api/v1/auctions/orders/{order_id}/pay-wallet", headers=buyer_h).status_code == 409
+
+
+def test_serverless_hmac_session_fallback_and_atomic_direct_checkout(seeded_perf_env, monkeypatch):
+    """Verify cross-Lambda signed session fallback and atomic 1-request direct checkout for Blindbox & Shopping."""
+    client, engine = seeded_perf_env
+
+    # 1. Register a buyer and verify token works normally
+    buyer_id, buyer_h = _register_and_auth(client, "atomic-buyer@example.test", "Atomic Buyer")
+    assert client.get("/api/v1/auth/me", headers=buyer_h).status_code == 200
+
+    # 2. Simulate Vercel serverless cold-instance hop: wipe AuthSession + User from DB,
+    # enable VERCEL=1 (without DATABASE_URL), and verify HMAC-signed token rehydrates cleanly!
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    with Session(engine) as db:
+        db.execute(text("DELETE FROM auth_sessions WHERE user_id = :uid"), {"uid": buyer_id.replace("-", "")})
+        db.execute(text("DELETE FROM users WHERE id = :uid"), {"uid": buyer_id.replace("-", "")})
+        db.commit()
+
+    me_after_hop = client.get("/api/v1/auth/me", headers=buyer_h)
+    assert me_after_hop.status_code == 200, me_after_hop.text
+    assert me_after_hop.json()["user_id"] == buyer_id
+    assert me_after_hop.json()["email"] == "atomic-buyer@example.test"
+
+    # Tampered token must still be rejected with 401
+    bad_h = {"Authorization": buyer_h["Authorization"] + "0"}
+    assert client.get("/api/v1/auth/me", headers=bad_h).status_code == 401
+
+    # 3. Atomic Blindbox direct-checkout: insufficient wallet rolls back cleanly (zero orphan orders / stock loss)
+    bb_list = client.get("/api/v1/blindboxes").json()["items"]
+    sku = bb_list[0]["skus"][0]
+    sku_id = sku["id"]
+    initial_bb_qty = sku["available_quantity"]
+    shipping = {"full_name": "Atomic Buyer", "phone": "0912345678", "address": "144 Xuan Thuy, Ha Noi"}
+
+    fail_wallet_bb = client.post(
+        "/api/v1/blindboxes/direct-checkout",
+        headers=buyer_h,
+        json={"items": [{"sku_id": sku_id, "quantity": 1}], "shipping_address": shipping, "payment_method": "wallet"},
+    )
+    assert fail_wallet_bb.status_code == 409
+    assert client.get("/api/v1/blindboxes").json()["items"][0]["skus"][0]["available_quantity"] == initial_bb_qty
+
+    # COD direct-checkout succeeds atomically in 1 request, deducts stock, and grants Free Session Pass
+    ok_cod_bb = client.post(
+        "/api/v1/blindboxes/direct-checkout",
+        headers=buyer_h,
+        json={"items": [{"sku_id": sku_id, "quantity": 1}], "shipping_address": shipping, "payment_method": "cod"},
+    )
+    assert ok_cod_bb.status_code == 201, ok_cod_bb.text
+    cod_data = ok_cod_bb.json()
+    assert cod_data["status"] == "confirmed"
+    assert cod_data["payment_status"] == "due_on_delivery"
+    assert cod_data["total_minor"] == cod_data["subtotal_minor"] + calculate_shipping_minor(cod_data["subtotal_minor"])
+    assert client.get("/api/v1/blindboxes").json()["items"][0]["skus"][0]["available_quantity"] == initial_bb_qty - 1
+
+    # Top up wallet and run Blindbox + Marketplace direct-checkout via wallet & bank_transfer
+    topup = client.post("/api/v1/wallet/topup", headers=buyer_h, json={"amount_minor": 2_000_000})
+    assert topup.status_code == 200
+    assert topup.json()["session_passes"] >= 1
+
+    ok_wallet_bb = client.post(
+        "/api/v1/blindboxes/direct-checkout",
+        headers=buyer_h,
+        json={"items": [{"sku_id": sku_id, "quantity": 1}], "shipping_address": shipping, "payment_method": "wallet"},
+    )
+    assert ok_wallet_bb.status_code == 201, ok_wallet_bb.text
+    assert ok_wallet_bb.json()["payment_status"] == "paid"
+
+    mp_items = client.get("/api/v1/shopping/products", params={"limit": 3}).json()["items"]
+    prod = next(p for p in mp_items if p["available_quantity"] >= 2)
+    prod_id = prod["id"]
+    initial_mp_qty = prod["available_quantity"]
+
+    ok_mp_cod = client.post(
+        "/api/v1/shopping/direct-checkout",
+        headers=buyer_h,
+        json={"items": [{"product_id": prod_id, "quantity": 1}], "shipping_address": shipping, "payment_method": "cod"},
+    )
+    assert ok_mp_cod.status_code == 201, ok_mp_cod.text
+    assert ok_mp_cod.json()["payment_status"] == "due_on_delivery"
+
+    ok_mp_wallet = client.post(
+        "/api/v1/shopping/direct-checkout",
+        headers=buyer_h,
+        json={"items": [{"product_id": prod_id, "quantity": 1}], "shipping_address": shipping, "payment_method": "wallet"},
+    )
+    assert ok_mp_wallet.status_code == 201, ok_mp_wallet.text
+    assert ok_mp_wallet.json()["payment_status"] == "paid"
+    assert client.get(f"/api/v1/shopping/products/{prod_id}").json()["available_quantity"] == initial_mp_qty - 2
+
+    # Logout still revokes token cleanly
+    assert client.post("/api/v1/auth/logout", headers=buyer_h).status_code == 204
+    assert client.get("/api/v1/auth/me", headers=buyer_h).status_code == 401
+
+
+def test_etag_304_public_catalog_and_query_budgets(seeded_perf_env):
+    """Verify CDN cache headers, weak ETag/304 revalidation, 1-query warm bootstrap, and SQL query budgets."""
+    client, engine = seeded_perf_env
+    _, buyer_h = _register_and_auth(client, "budget-buyer@example.test", "Budget Buyer")
+    # Create wallet once so read path exercises warm existing-wallet single query
+    assert client.get("/api/v1/wallet", headers=buyer_h).status_code == 200
+
+    # 1. Public static & catalog endpoints emit ETag + public Cache-Control and return 304 on If-None-Match
+    for path, expected_cc in (
+        ("/api/v1/blindboxes", PUBLIC_CATALOG_CACHE_CONTROL),
+        ("/api/v1/shopping/products?limit=24", PUBLIC_CATALOG_CACHE_CONTROL),
+        ("/api/v1/journal", PUBLIC_CATALOG_CACHE_CONTROL),
+        ("/api/v1/shopping/categories", PUBLIC_STATIC_CACHE_CONTROL),
+        ("/api/v1/categories", PUBLIC_STATIC_CACHE_CONTROL),
+        ("/api/v1/blindboxes/cards/catalog", PUBLIC_STATIC_CACHE_CONTROL),
+        ("/api/v1", PUBLIC_STATIC_CACHE_CONTROL),
+    ):
+        first = client.get(path, headers={"Accept-Encoding": "gzip"})
+        assert first.status_code == 200, f"{path}: {first.text}"
+        assert first.headers.get("cache-control") == expected_cc, path
+        etag = first.headers.get("etag")
+        assert etag and etag.startswith('W/"'), f"Expected weak ETag on {path}, got {etag!r}"
+
+        revalidated = client.get(path, headers={"If-None-Match": etag, "Accept-Encoding": "gzip"})
+        assert revalidated.status_code == 304, f"Expected 304 on {path}, got {revalidated.status_code}"
+        assert revalidated.content == b""
+        assert revalidated.headers.get("etag") == etag
+        assert revalidated.headers.get("cache-control") == expected_cc
+
+    # Non-cacheable endpoints must NEVER emit ETag
+    for path, headers in (
+        ("/api/v1/auctions/rooms", None),
+        ("/api/v1/auth/me", buyer_h),
+        ("/api/v1/wallet", buyer_h),
+    ):
+        res = client.get(path, headers=headers)
+        assert res.status_code == 200
+        assert res.headers.get("cache-control") == PRIVATE_NO_STORE_CACHE_CONTROL
+        assert res.headers.get("etag") is None
+
+    # 2. Verify SQL query budgets on hot endpoints and 1-query warm bootstrap fast-path
+    query_count = 0
+
+    def _count_queries(*_args):
+        nonlocal query_count
+        query_count += 1
+
+    event.listen(engine, "before_cursor_execute", _count_queries)
+    try:
+        query_count = 0
+        assert bootstrap_demo_database(engine) == {"seeded": False, "already_ready": True}
+        assert query_count == 1, f"Expected 1-query warm bootstrap fast-path, got {query_count}"
+
+        budgets = [
+            ("/api/v1/blindboxes", None, 1),
+            ("/api/v1/shopping/categories", None, 1),
+            ("/api/v1/shopping/products?limit=24", None, 3),
+            ("/api/v1/journal", None, 1),
+            ("/api/v1/auctions/rooms", None, 1),
+            ("/api/v1/auctions?limit=20", None, 2),
+            ("/api/v1/auth/me", buyer_h, 1),
+            ("/api/v1/wallet", buyer_h, 2),
+        ]
+        for path, headers, max_queries in budgets:
+            query_count = 0
+            resp = client.get(path, headers=headers)
+            assert resp.status_code == 200, f"{path}: {resp.text}"
+            assert query_count <= max_queries, f"{path}: expected <={max_queries} SQL queries, got {query_count}"
+    finally:
+        event.remove(engine, "before_cursor_execute", _count_queries)
+
+    # 3. Verify Vercel production config pins sin1 (same region as Neon Postgres) and omits demo.db bloat
+    vercel_cfg = json.loads((Path(__file__).resolve().parents[1] / "vercel.json").read_text(encoding="utf-8"))
+    assert vercel_cfg.get("regions") == ["sin1"]
+    assert "includeFiles" not in vercel_cfg.get("functions", {}).get("app/main.py", {})

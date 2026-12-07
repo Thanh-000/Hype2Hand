@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
+  <defs>
+    <linearGradient id="gavelWoodHit" x1="5" y1="6" x2="21" y2="15" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F7B15C" />
+      <stop offset="50%" stop-color="#D96528" />
+      <stop offset="100%" stop-color="#9E3313" />
+    </linearGradient>
+    <linearGradient id="gavelHandleHit" x1="11" y1="13" x2="15" y2="29" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EB9248" />
+      <stop offset="55%" stop-color="#BF4520" />
+      <stop offset="100%" stop-color="#782610" />
+    </linearGradient>
+    <linearGradient id="gavelGoldHit" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF0A8" />
+      <stop offset="55%" stop-color="#F0AC3E" />
+      <stop offset="100%" stop-color="#B56A14" />
+    </linearGradient>
+  </defs>
+
+  <!-- Strike impact sparks around hotspot (6, 6) -->
+  <g stroke="#FFF8F0" stroke-width="2.4" stroke-linecap="round">
+    <path d="M5.6 2.2 L6.3 4.8" />
+    <path d="M2.0 5.6 L4.6 6.7" />
+    <path d="M2.4 10.9 L4.8 9.6" />
+  </g>
+  <g stroke="#FF784F" stroke-width="1.5" stroke-linecap="round">
+    <path d="M5.6 2.2 L6.3 4.8" />
+    <path d="M2.0 5.6 L4.6 6.7" />
+    <path d="M2.4 10.9 L4.8 9.6" />
+  </g>
+  <circle cx="9.6" cy="3.8" r="1.2" fill="#FFD166" stroke="#1C1F2E" stroke-width="0.7" />
+
+  <!-- Struck gavel swung down-left cleanly with strike face hitting near (6, 6) -->
+  <g transform="translate(1.2 0.4) rotate(-50 13 11.5)">
+    <g stroke="#FFF8F0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path d="M11.4 13.4 L10.9 27.2 C10.85 28.5 11.8 29.4 13 29.4 C14.2 29.4 15.15 28.5 15.1 27.2 L14.6 13.4 Z" />
+      <rect x="6.8" y="6.1" width="12.4" height="7.4" rx="1.6" />
+      <rect x="4.6" y="5.1" width="2.8" height="9.4" rx="1.2" />
+      <rect x="18.6" y="5.1" width="2.8" height="9.4" rx="1.2" />
+    </g>
+
+    <path
+      d="M11.4 13.4 L10.9 27.2 C10.85 28.5 11.8 29.4 13 29.4 C14.2 29.4 15.15 28.5 15.1 27.2 L14.6 13.4 Z"
+      fill="url(#gavelHandleHit)"
+      stroke="#1C1F2E"
+      stroke-width="1.4"
+      stroke-linejoin="round"
+    />
+    <rect x="11.2" y="13.5" width="3.6" height="2.4" rx="0.7" fill="url(#gavelGoldHit)" stroke="#1C1F2E" stroke-width="1.1" />
+    <path d="M12.3 17.5 L12.1 26.4" stroke="#FFE0B5" stroke-width="0.9" stroke-linecap="round" opacity="0.8" />
+
+    <rect
+      x="6.8"
+      y="6.1"
+      width="12.4"
+      height="7.4"
+      rx="1.6"
+      fill="url(#gavelWoodHit)"
+      stroke="#1C1F2E"
+      stroke-width="1.4"
+    />
+    <path d="M8.5 7.9 H17.5" stroke="#FFEBBE" stroke-width="1.1" stroke-linecap="round" opacity="0.9" />
+    <rect x="11.8" y="6.1" width="2.4" height="7.4" fill="url(#gavelGoldHit)" stroke="#1C1F2E" stroke-width="1.05" />
+
+    <rect
+      x="4.6"
+      y="5.1"
+      width="2.8"
+      height="9.4"
+      rx="1.2"
+      fill="url(#gavelGoldHit)"
+      stroke="#1C1F2E"
+      stroke-width="1.4"
+    />
+    <rect
+      x="18.6"
+      y="5.1"
+      width="2.8"
+      height="9.4"
+      rx="1.2"
+      fill="url(#gavelGoldHit)"
+      stroke="#1C1F2E"
+      stroke-width="1.4"
+    />
+  </g>
+</svg>

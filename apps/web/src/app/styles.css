@@ -216,21 +216,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-@keyframes h2h-enter {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.h2h-enter {
-  animation: h2h-enter 440ms var(--ease-out-expo) both;
-}
-
 @keyframes h2h-shimmer {
   0% {
     background-position: 200% 0;
@@ -374,7 +359,6 @@ html[data-theme="dark"] .h2h-skeleton {
 @media (prefers-reduced-motion: reduce) {
   .h2h-holo-backdrop::before,
   .h2h-holo-backdrop::after,
-  .h2h-enter,
   .h2h-skeleton {
     animation: none;
   }
@@ -602,4 +586,137 @@ html.h2h-theme-transitioning .h2h-holo-backdrop::before,
 html.h2h-theme-transitioning .h2h-holo-backdrop::after,
 html.h2h-theme-transitioning .h2h-hero-cta::after {
   animation-play-state: paused !important;
+}
+
+/* ========================================================================== */
+/* 3-State Dynamic Custom Cursor System (Desktop Fine Pointer Only)           */
+/* State 1 (normal): OS default cursor on Home/Marketplace/Journal/Policies   */
+/* State 2 (auction): Gavel on /auctions & any auction link/card/trigger      */
+/* State 3 (blindbox): Chibi HypeFox on /blindbox & any blindbox link/card    */
+/* ========================================================================== */
+@keyframes h2h-cursor-gavel-tap {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(0.975);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :root {
+    --h2h-cursor-gavel-zone: url("/cursors/gavel.svg") 6 6, url("/cursors/gavel.png") 6 6, auto;
+    --h2h-cursor-gavel-link: url("/cursors/gavel.svg") 6 6, url("/cursors/gavel.png") 6 6, pointer;
+    --h2h-cursor-gavel-hit: url("/cursors/gavel-hit.svg") 6 6, url("/cursors/gavel-hit.png") 6 6, pointer;
+    --h2h-cursor-mascot-zone: url("/cursors/chibi-fox.svg") 4 4, url("/cursors/chibi-fox.png") 4 4, auto;
+    --h2h-cursor-mascot-link: url("/cursors/chibi-fox.svg") 4 4, url("/cursors/chibi-fox.png") 4 4, pointer;
+    --h2h-cursor-mascot-tap: url("/cursors/chibi-fox-tap.svg") 4 4, url("/cursors/chibi-fox-tap.png") 4 4, pointer;
+  }
+
+  /* State 2: Auction Gavel everywhere inside /auctions (lobby & rooms) */
+  html[data-cursor-zone="auction"],
+  html[data-cursor-zone="auction"] *,
+  html[data-cursor-zone="auction"] *::before,
+  html[data-cursor-zone="auction"] *::after {
+    cursor: var(--h2h-cursor-gavel-zone);
+  }
+
+  html[data-cursor-zone="auction"]:active,
+  html[data-cursor-zone="auction"]:active *,
+  html[data-cursor-zone="auction"] *:active {
+    cursor: var(--h2h-cursor-gavel-hit);
+  }
+
+  /* State 3: Blindbox Chibi HypeFox everywhere inside /blindbox */
+  html[data-cursor-zone="blindbox"],
+  html[data-cursor-zone="blindbox"] *,
+  html[data-cursor-zone="blindbox"] *::before,
+  html[data-cursor-zone="blindbox"] *::after {
+    cursor: var(--h2h-cursor-mascot-zone);
+  }
+
+  html[data-cursor-zone="blindbox"]:active,
+  html[data-cursor-zone="blindbox"]:active *,
+  html[data-cursor-zone="blindbox"] *:active {
+    cursor: var(--h2h-cursor-mascot-tap);
+  }
+
+  /* Cross-site Auction triggers: nav links, buttons, cards & [data-cursor="gavel"] */
+  html a[href^="/auctions"],
+  html a[href^="/auctions"] *,
+  html [data-cursor="gavel"],
+  html [data-cursor="gavel"] * {
+    cursor: var(--h2h-cursor-gavel-link);
+  }
+
+  html a[href^="/auctions"]:active,
+  html a[href^="/auctions"]:active *,
+  html[data-cursor-zone] a[href^="/auctions"]:active,
+  html[data-cursor-zone] a[href^="/auctions"]:active *,
+  html [data-cursor="gavel"]:active,
+  html [data-cursor="gavel"]:active *,
+  html[data-cursor-zone] [data-cursor="gavel"]:active,
+  html[data-cursor-zone] [data-cursor="gavel"]:active * {
+    cursor: var(--h2h-cursor-gavel-hit);
+  }
+
+  /* Cross-site Blindbox triggers: nav links, spotlight cards, buttons & [data-cursor="mascot"] */
+  html a[href^="/blindbox"],
+  html a[href^="/blindbox"] *,
+  html [data-cursor="mascot"],
+  html [data-cursor="mascot"] *,
+  html .group:has(> .h2h-photo-overlay a[href^="/blindbox"]),
+  html .group:has(> .h2h-photo-overlay a[href^="/blindbox"]) * {
+    cursor: var(--h2h-cursor-mascot-link);
+  }
+
+  html a[href^="/blindbox"]:active,
+  html a[href^="/blindbox"]:active *,
+  html[data-cursor-zone] a[href^="/blindbox"]:active,
+  html[data-cursor-zone] a[href^="/blindbox"]:active *,
+  html [data-cursor="mascot"]:active,
+  html [data-cursor="mascot"]:active *,
+  html[data-cursor-zone] [data-cursor="mascot"]:active,
+  html[data-cursor-zone] [data-cursor="mascot"]:active *,
+  html .group:has(> .h2h-photo-overlay a[href^="/blindbox"]):active,
+  html .group:has(> .h2h-photo-overlay a[href^="/blindbox"]):active * {
+    cursor: var(--h2h-cursor-mascot-tap);
+  }
+
+  /* Explicit opt-out back to OS normal cursor when needed */
+  html[data-cursor-zone] [data-cursor="normal"],
+  html[data-cursor-zone] [data-cursor="normal"] * {
+    cursor: auto;
+  }
+
+  /* Preserve text I-beam cursor on typing controls across themed zones & triggers */
+  html:is([data-cursor-zone="auction"], [data-cursor-zone="blindbox"]) :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
+    textarea,
+    [contenteditable="true"],
+    [contenteditable=""]
+  ),
+  html:is([data-cursor-zone="auction"], [data-cursor-zone="blindbox"]):active :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
+    textarea,
+    [contenteditable="true"],
+    [contenteditable=""]
+  ),
+  html :is([data-cursor="gavel"], [data-cursor="mascot"]) :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
+    textarea,
+    [contenteditable="true"],
+    [contenteditable=""]
+  ) {
+    cursor: text;
+  }
+
+  /* Keep disabled controls communicating non-interactivity */
+  html[data-cursor-zone="auction"] :is(button:disabled, input:disabled, [aria-disabled="true"]),
+  html[data-cursor-zone="blindbox"] :is(button:disabled, input:disabled, [aria-disabled="true"]) {
+    cursor: not-allowed;
+  }
 }

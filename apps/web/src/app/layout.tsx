@@ -22,7 +22,7 @@ const beVietnamPro = Be_Vietnam_Pro({
 
 const bricolageGrotesque = Bricolage_Grotesque({
   subsets: ["latin", "vietnamese"],
-  weight: ["500", "600", "700"],
+  weight: ["600", "700"],
   display: "swap",
   preload: true,
   variable: "--font-bricolage",
@@ -53,7 +53,11 @@ export const metadata: Metadata = {
   },
   description:
     "Nền tảng mua bán đồ cũ đã kiểm định 12 bước tại Việt Nam: Blindbox tuyển chọn công khai tỷ lệ và sàn đấu giá C2C bảo vệ bằng Escrow 48 giờ.",
-  icons: { icon: "/favicon.svg" },
+  icons: {
+    icon: [{ url: "/favicon.svg?v=2", type: "image/svg+xml" }],
+    shortcut: [{ url: "/favicon.svg?v=2", type: "image/svg+xml" }],
+    apple: [{ url: "/apple-icon.png?v=2", sizes: "180x180", type: "image/png" }],
+  },
   openGraph: {
     type: "website",
     locale: "vi_VN",

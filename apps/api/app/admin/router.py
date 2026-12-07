@@ -190,7 +190,26 @@ def admin_overview(
         for lot_status, cnt in lot_status_counts.items()
         if lot_status in ("queued", "bidding", "awaiting_product_deposit")
     )
-    auction_bids_total = int(db.execute(select(func.count(Bid.id))).scalar_one() or 0)
+
+    # Combined single-round-trip scalar KPIs (bids, reviews, subscribers, and admin counts)
+    scalar_cols = [
+        select(func.count(Bid.id)).scalar_subquery(),
+        select(func.avg(RecommerceReview.stars)).scalar_subquery(),
+        select(func.count(RecommerceReview.id)).scalar_subquery(),
+        select(func.count(JournalSubscription.id)).scalar_subquery(),
+    ]
+    if is_admin:
+        scalar_cols.extend([
+            select(func.count(User.id)).scalar_subquery(),
+            select(func.count(AuditEvent.id)).scalar_subquery(),
+        ])
+    scalar_row = db.execute(select(*scalar_cols)).one()
+    auction_bids_total = int(scalar_row[0] or 0)
+    marketplace_avg_rating = round(float(scalar_row[1] or 0.0), 2)
+    marketplace_review_count = int(scalar_row[2] or 0)
+    journal_subscribers = int(scalar_row[3] or 0)
+    total_users: int | None = int(scalar_row[4] or 0) if is_admin else None
+    total_audit_events: int | None = int(scalar_row[5] or 0) if is_admin else None
 
     ao_status_rows = db.execute(
         select(
@@ -319,40 +338,32 @@ def admin_overview(
         round(weighted_cond_total / weighted_cond_count, 2) if weighted_cond_count > 0 else 0.0
     )
 
-    avg_rating_val, review_count_val = db.execute(
-        select(func.avg(RecommerceReview.stars), func.count(RecommerceReview.id))
-    ).one()
-    marketplace_avg_rating = round(float(avg_rating_val or 0.0), 2)
-    marketplace_review_count = int(review_count_val or 0)
-
-    # 7. Journal stats & post summary (bulk queries)
-    journal_posts_rows = db.execute(
-        select(JournalPost)
+    # 7. Journal stats & post summary (single joined query)
+    likes_sq = (
+        select(JournalPostLike.post_id.label("post_id"), func.count(JournalPostLike.id).label("cnt"))
+        .group_by(JournalPostLike.post_id)
+        .subquery()
+    )
+    comments_sq = (
+        select(JournalComment.post_id.label("post_id"), func.count(JournalComment.id).label("cnt"))
+        .group_by(JournalComment.post_id)
+        .subquery()
+    )
+    journal_rows = db.execute(
+        select(
+            JournalPost,
+            func.coalesce(likes_sq.c.cnt, 0),
+            func.coalesce(comments_sq.c.cnt, 0),
+        )
+        .outerjoin(likes_sq, likes_sq.c.post_id == JournalPost.id)
+        .outerjoin(comments_sq, comments_sq.c.post_id == JournalPost.id)
         .where(JournalPost.status == "published")
         .order_by(JournalPost.published_at.desc(), JournalPost.created_at.desc())
-    ).scalars().all()
-    journal_post_ids = [post.id for post in journal_posts_rows]
-    likes_by_post = dict(
-        db.execute(
-            select(JournalPostLike.post_id, func.count(JournalPostLike.id))
-            .where(JournalPostLike.post_id.in_(journal_post_ids))
-            .group_by(JournalPostLike.post_id)
-        ).all()
-    ) if journal_post_ids else {}
-    comments_by_post = dict(
-        db.execute(
-            select(JournalComment.post_id, func.count(JournalComment.id))
-            .where(JournalComment.post_id.in_(journal_post_ids))
-            .group_by(JournalComment.post_id)
-        ).all()
-    ) if journal_post_ids else {}
-    journal_subscribers = int(
-        db.execute(select(func.count(JournalSubscription.id))).scalar_one() or 0
-    )
-    journal_posts_count = len(journal_posts_rows)
-    journal_views = sum(int(post.view_count or 0) for post in journal_posts_rows)
-    journal_likes = sum(int(likes_by_post.get(post.id, 0)) for post in journal_posts_rows)
-    journal_comments = sum(int(comments_by_post.get(post.id, 0)) for post in journal_posts_rows)
+    ).all()
+    journal_posts_count = len(journal_rows)
+    journal_views = sum(int(post.view_count or 0) for post, _, _ in journal_rows)
+    journal_likes = sum(int(like_cnt or 0) for _, like_cnt, _ in journal_rows)
+    journal_comments = sum(int(comment_cnt or 0) for _, _, comment_cnt in journal_rows)
     journal_summary = [
         {
             "id": str(post.id),
@@ -360,19 +371,12 @@ def admin_overview(
             "title": post.title,
             "image_url": post.image_url,
             "view_count": int(post.view_count or 0),
-            "like_count": int(likes_by_post.get(post.id, 0)),
-            "comment_count": int(comments_by_post.get(post.id, 0)),
+            "like_count": int(like_cnt or 0),
+            "comment_count": int(comment_cnt or 0),
             "published_at": _iso_utc(post.published_at),
         }
-        for post in journal_posts_rows
+        for post, like_cnt, comment_cnt in journal_rows
     ]
-
-    # 8. Admin-only governance counts (strictly None for non-ADMIN roles)
-    total_users: int | None = None
-    total_audit_events: int | None = None
-    if is_admin:
-        total_users = int(db.execute(select(func.count(User.id))).scalar_one() or 0)
-        total_audit_events = int(db.execute(select(func.count(AuditEvent.id))).scalar_one() or 0)
 
     revenue_by_channel = [
         {

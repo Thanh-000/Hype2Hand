@@ -15,52 +15,130 @@ import {
   listAuctions,
   listBlindboxes,
   listShoppingCategories,
+  primePublicApiCache,
 } from "@/lib/api";
 import {
   formatMoney,
   mapBlindbox,
   type BlindboxViewModel,
 } from "@/lib/format";
-import type { AuctionRoom, AuctionSummary, ShoppingCategory } from "@/lib/types";
+import type {
+  AuctionListResponse,
+  AuctionRoom,
+  AuctionSummary,
+  BlindboxListResponse,
+  BlindboxProduct,
+  ShoppingCategory,
+} from "@/lib/types";
 import { Blindbox3DViewer } from "@/components/three/Blindbox3DStageLoader";
 import { BlindboxSpotlightCarousel } from "@/components/ui/BlindboxSpotlightCarousel";
 import { CollectorCard3D } from "@/components/ui/CollectorCard3D";
 
-export function HomeView({ journal }: { journal: ReactNode }) {
-  const [boxes, setBoxes] = useState<BlindboxViewModel[]>([]);
-  const [rooms, setRooms] = useState<AuctionRoom[]>([]);
-  const [auctions, setAuctions] = useState<AuctionSummary[]>([]);
-  const [categories, setCategories] = useState<ShoppingCategory[]>([]);
-  const [loading, setLoading] = useState(true);
+function sortAndMapBlindboxes(items: BlindboxProduct[]): BlindboxViewModel[] {
+  return [...items]
+    .sort(
+      (a, b) =>
+        Number((a.randomness_disclosure?.display_order as number | undefined) ?? 999) -
+        Number((b.randomness_disclosure?.display_order as number | undefined) ?? 999)
+    )
+    .map(mapBlindbox);
+}
+
+export interface HomeViewProps {
+  journal: ReactNode;
+  initialBlindboxes?: BlindboxListResponse | null;
+  initialRooms?: { items: AuctionRoom[]; limit: number; offset: number } | null;
+  initialAuctions?: AuctionListResponse | null;
+  initialCategories?: { items: ShoppingCategory[] } | null;
+}
+
+export function HomeView({
+  journal,
+  initialBlindboxes,
+  initialRooms,
+  initialAuctions,
+  initialCategories,
+}: HomeViewProps) {
+  const hasServerBlindboxes = Boolean(initialBlindboxes?.items?.length);
+  const hasServerRooms = Boolean(initialRooms?.items?.length);
+  const hasServerAuctions = Boolean(initialAuctions?.items?.length);
+  const hasServerCategories = Boolean(initialCategories?.items?.length);
+
+  const [boxes, setBoxes] = useState<BlindboxViewModel[]>(() =>
+    hasServerBlindboxes ? sortAndMapBlindboxes(initialBlindboxes!.items) : []
+  );
+  const [rooms, setRooms] = useState<AuctionRoom[]>(() =>
+    hasServerRooms ? initialRooms!.items : []
+  );
+  const [auctions, setAuctions] = useState<AuctionSummary[]>(() =>
+    hasServerAuctions ? initialAuctions!.items : []
+  );
+  const [categories, setCategories] = useState<ShoppingCategory[]>(() =>
+    hasServerCategories ? initialCategories!.items : []
+  );
+  const [loading, setLoading] = useState(!hasServerBlindboxes);
 
   useEffect(() => {
+    // Seed client SWR cache from ISR prefetched payloads for 0ms navigation to subpages
+    if (initialBlindboxes?.items?.length) {
+      primePublicApiCache("/api/v1/blindboxes", initialBlindboxes, {
+        limit: 20,
+        offset: 0,
+      });
+    }
+    if (initialRooms?.items?.length) {
+      primePublicApiCache("/api/v1/auctions/rooms", initialRooms);
+    }
+    if (initialAuctions?.items?.length) {
+      primePublicApiCache("/api/v1/auctions", initialAuctions, {
+        limit: 8,
+        offset: 0,
+      });
+    }
+    if (initialCategories?.items?.length) {
+      primePublicApiCache("/api/v1/shopping/categories", initialCategories);
+    }
+
+    if (
+      hasServerBlindboxes &&
+      hasServerRooms &&
+      hasServerAuctions &&
+      hasServerCategories
+    ) {
+      return;
+    }
+
     let active = true;
     const load = async () => {
       const [bbRes, roomRes, aucRes, catRes] = await Promise.allSettled([
-        listBlindboxes({ limit: 20, offset: 0 }),
-        listAuctionRooms(),
-        listAuctions({ limit: 8, offset: 0 }),
-        listShoppingCategories(),
+        hasServerBlindboxes ? Promise.resolve(null) : listBlindboxes({ limit: 20, offset: 0 }),
+        hasServerRooms ? Promise.resolve(null) : listAuctionRooms(),
+        hasServerAuctions ? Promise.resolve(null) : listAuctions({ limit: 8, offset: 0 }),
+        hasServerCategories ? Promise.resolve(null) : listShoppingCategories(),
       ]);
       if (!active) return;
-      if (bbRes.status === "fulfilled") {
-        const sorted = [...bbRes.value.items].sort(
-          (a, b) =>
-            Number((a.randomness_disclosure?.display_order as number | undefined) ?? 999) -
-            Number((b.randomness_disclosure?.display_order as number | undefined) ?? 999)
-        );
-        setBoxes(sorted.map(mapBlindbox));
+      if (bbRes.status === "fulfilled" && bbRes.value) {
+        setBoxes(sortAndMapBlindboxes(bbRes.value.items));
       }
-      if (roomRes.status === "fulfilled") setRooms(roomRes.value.items);
-      if (aucRes.status === "fulfilled") setAuctions(aucRes.value.items);
-      if (catRes.status === "fulfilled") setCategories(catRes.value.items);
+      if (roomRes.status === "fulfilled" && roomRes.value) setRooms(roomRes.value.items);
+      if (aucRes.status === "fulfilled" && aucRes.value) setAuctions(aucRes.value.items);
+      if (catRes.status === "fulfilled" && catRes.value) setCategories(catRes.value.items);
       setLoading(false);
     };
     void load();
     return () => {
       active = false;
     };
-  }, []);
+  }, [
+    initialBlindboxes,
+    initialRooms,
+    initialAuctions,
+    initialCategories,
+    hasServerBlindboxes,
+    hasServerRooms,
+    hasServerAuctions,
+    hasServerCategories,
+  ]);
 
   const liveRoom = rooms.find((r) => r.status === "live") ?? rooms[0] ?? null;
   const featuredAuction = auctions.find((a) => a.status === "live") ?? auctions[0] ?? null;
@@ -71,7 +149,7 @@ export function HomeView({ journal }: { journal: ReactNode }) {
   return (
     <>
       {/* Screen 1: Clean Editorial Hero (One section per screen, balanced split, <=2 buttons) */}
-      <section className="h2h-enter mx-auto flex max-w-7xl items-center px-3 py-6 sm:px-6 sm:py-10 lg:min-h-[calc(100svh-4rem)] lg:px-8">
+      <section className="mx-auto flex max-w-7xl items-center px-3 py-6 sm:px-6 sm:py-10 lg:min-h-[calc(100svh-4rem)] lg:px-8">
         <div className="grid w-full items-center gap-6 sm:gap-8 lg:grid-cols-[1fr_1.06fr] lg:gap-12">
           <div className="min-w-0 max-w-xl">
             <p className="inline-flex items-center gap-2 text-xs font-medium text-rust sm:text-sm">

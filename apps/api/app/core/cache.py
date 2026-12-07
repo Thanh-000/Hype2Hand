@@ -6,7 +6,8 @@ from functools import lru_cache
 from typing import Any
 
 
-PUBLIC_CATALOG_CACHE_CONTROL = "public, max-age=30, stale-while-revalidate=120"
+PUBLIC_CATALOG_CACHE_CONTROL = "public, max-age=30, s-maxage=60, stale-while-revalidate=300"
+PUBLIC_STATIC_CACHE_CONTROL = "public, max-age=60, s-maxage=300, stale-while-revalidate=600"
 PRIVATE_NO_STORE_CACHE_CONTROL = "no-store"
 
 

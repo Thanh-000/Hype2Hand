@@ -6,7 +6,7 @@ This document defines an MVP architecture for the Part 3.2 working e-commerce pr
 
 The standalone workflow diagrams are maintained in [HYPE2HAND_USER_FLOWS_FINAL.md](HYPE2HAND_USER_FLOWS_FINAL.md) to keep business flows distinct from this system architecture document.
 
-The relational schema, ER diagrams, constraints, and transaction boundaries are maintained separately in [HYPE2HAND_DATABASE_ERD.md](HYPE2HAND_DATABASE_ERD.md). The initial 34-table schema is implemented in ORM models and migration `0001_h2h_initial`, applied to the Render PostgreSQL database, and checked against metadata with no reported schema drift.
+The relational schema, ER diagrams, constraints, and transaction boundaries are maintained separately in [HYPE2HAND_DATABASE_ERD.md](HYPE2HAND_DATABASE_ERD.md). The schema (56 relational tables across 9 Alembic migrations) is implemented in SQLAlchemy 2 ORM models, deployed on Neon PostgreSQL (`sin1`), and automatically bootstrapped/seeded when `AUTO_BOOTSTRAP_DEMO_DB=true`.
 
 ### Business areas
 
@@ -17,9 +17,9 @@ The relational schema, ER diagrams, constraints, and transaction boundaries are 
 
 ### Decision status
 
-- **Confirmed by project owner:** Hype2Hand has the two areas above; web presence and UI/UX are in scope; deployment direction is Vercel for frontend and Render for backend; GitHub Desktop will push code to GitHub.
-- **Implemented architecture:** React/Next.js frontend on Vercel, Python/FastAPI modular backend on Render, PostgreSQL as authoritative storage, Auth/RBAC, Blindbox checkout/payment simulation, auction bid/settlement, seller/moderator/operator workflows, and an optional fail-open Redis cache adapter.
-- **Public deployment verified:** `https://ecommerce-seven-tau-47.vercel.app/` is assigned as a Vercel Production domain and served the storefront, Blindbox catalog, and auction listings in browser verification on 2026-12-03. The Render API readiness endpoint also returned ready during the deployment checks. The preview URL remains protected by Vercel SSO; this is intentional and does not make the Production domain private.
+- **Confirmed architecture:** Hype2Hand spans B2C Verified Blindbox and C2C Sequential Live Auctions + Re-commerce; deployment uses Vercel for both Next.js 16 frontend (`https://hype2hand-web.vercel.app`) and FastAPI serverless backend (`https://hype2hand-api.vercel.app`) backed by Neon PostgreSQL (`sin1`), plus a full-stack Docker container (`Dockerfile`).
+- **Implemented stack:** Next.js 16 (App Router) + Tailwind CSS v4 + Three.js PBR frontend on Vercel, Python/FastAPI modular backend on Vercel Serverless (`sin1`), Neon PostgreSQL as authoritative storage, PBKDF2-SHA256 Auth/RBAC (3 staff roles), row-locked H²H Wallet & Blindbox/Marketplace checkout, sequential auction room bid/settlement engine, and an optional fail-open Redis cache adapter.
+- **Public deployment verified:** `https://hype2hand-web.vercel.app` and `https://hype2hand-api.vercel.app` serve the live bilingual (VI/EN), dual-theme (Light Editorial / Starry Night Dark) storefront, 3D Blindbox studio, live auction rooms, Policies Center, and 3-role RBAC Admin Operations Console.
 - **Payment decision:** use clearly labeled simulation for the coursework MVP; real/sandbox payment is not selected.
 - **Open policy decisions:** payment deadline and non-payment consequences for auction winners; cancellation/returns/refund rules; auction anti-sniping and listing moderation rules; courier and image-storage provider.
 
@@ -55,7 +55,7 @@ flowchart LR
         Web --- AdminUI
     end
 
-    subgraph Render[Backend deployment - Render]
+    subgraph Backend[Backend deployment - Vercel Serverless API]
         API[FastAPI REST API]
         Identity[Identity, sessions, role and permission checks]
         Blindbox[Blindbox catalog, inventory, cart and shop orders]
@@ -105,12 +105,12 @@ flowchart LR
 
 ### Deployment and maintainability notes
 
-- Use one frontend project on Vercel and one FastAPI service on Render for the MVP. Keep the frontend as a client of versioned API contracts, not coupled to database structures.
-- Run scheduled auction-close/payment-expiry/reminder jobs through a controlled worker/scheduler using the same backend domain services. The job must be idempotent and record its outcome; a browser countdown never closes an auction.
+- Deploy one Next.js frontend project (`apps/web`) and one FastAPI serverless API project (`apps/api`) on Vercel co-located with Neon PostgreSQL in `sin1` (or run both inside the single full-stack `Dockerfile`). Keep the frontend as a client of versioned API contracts, not coupled to database structures.
+- Run scheduled auction-close/payment-expiry/reminder jobs through the room read-advancement hook and/or controlled scheduler (`AUCTION_SCHEDULER_ENABLED=true` on long-lived containers) using the same backend domain services. Jobs must be idempotent; a browser countdown never closes an auction.
 - Store uploaded images in object storage and keep only their URLs/metadata in PostgreSQL. Do not rely on an ephemeral application filesystem for uploaded files.
 - Separate local, preview, and production environment variables. Never commit secrets, payment credentials, or personal data.
-- GitHub pushes may trigger Vercel/Render deployments after each service is connected to the repository and configured to deploy the intended branch.
-- Vercel Root Directory must be `apps/web`, Framework Preset `Next.js`, and Output Directory override disabled (automatic Next.js default). Use the Production domain for public access; preview deployment URLs can require Vercel authentication under Deployment Protection.
+- GitHub pushes can trigger Vercel deployments once connected to the repository.
+- Vercel Root Directory must be `apps/web` for the storefront and `apps/api` for the FastAPI backend. Use the Production domains (`https://hype2hand-web.vercel.app`, `https://hype2hand-api.vercel.app`) for public access.
 
 ## 4. Role and Permission Boundary
 
@@ -454,7 +454,7 @@ Use pagination and stable IDs; return explicit domain state and permitted next a
 | Auction timing, bid step and anti-sniping | Determines bid validation and scheduler | Confirm rules before building auction close behavior |
 | C2C shipment fee, dispatch deadline and dispute evidence | Determines checkout total and seller fulfillment | Define MVP assumptions and disclose them at item detail/checkout |
 | Payment mode | Affects implementation, secrets and deployment | **Confirmed for MVP:** clearly labeled simulated payment; sandbox/live payment is not selected |
-| Database/media services | Affects deployment and cost | Verify Render/Vercel-compatible provider/account constraints |
+| Database/media services | Affects deployment and cost | Verify Vercel/Neon PostgreSQL-compatible provider/account constraints |
 
 ## 17. Verification Checklist
 
@@ -472,5 +472,5 @@ Use pagination and stable IDs; return explicit domain state and permitted next a
 ## 18. Readiness
 
 - **Design and implementation:** The architecture has been implemented as a coursework MVP. Backend tests, schema drift check, frontend lint/build, local checkout/bid browser flows, and public production storefront/catalog loading have been verified.
-- **Deployment caveat:** The public Vercel Production domain is reachable; preview URLs remain protected. Exact Vercel/Render deployed commit hashes and production account/checkout/bid flows still require verification in provider logs and controlled end-to-end testing.
-- **Handoff:** Suitable for continuing integration and coursework evidence. Do not enable real payments, sanctions, refunds, or unapproved auction policy until rules and provider behavior are confirmed.
+- **Deployment status:** Production storefront (`https://hype2hand-web.vercel.app`) and API (`https://hype2hand-api.vercel.app`) are live on Vercel with Neon PostgreSQL (`sin1`); preview deployments remain protected.
+- **Handoff:** Suitable for portfolio showcase, verification, and ongoing production iteration. Payment gateway integration (VietQR/MoMo/3DS) remains clearly labeled simulation until live merchant onboarding is completed.

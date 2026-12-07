@@ -5,6 +5,12 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { Box, Eye, Image as ImageIcon, PackageOpen, RotateCcw, Sparkles } from "lucide-react";
 import { SmartPhoto } from "@/components/BrandMark";
+import { useLocale } from "@/lib/i18n";
+import {
+  getCachedEnTranslator,
+  loadEnTranslator,
+  type EnTranslateFn,
+} from "@/lib/enTranslatorLoader";
 
 export interface Blindbox3DProps {
   title?: string;
@@ -184,9 +190,11 @@ function createDesignerBoxTextures(
   // Compact single-line series label + price on the sleek dark navy lower band
   fctx.textAlign = "left";
   fctx.fillStyle = "#FAF9F6";
-  fctx.font = "600 23px system-ui, -apple-system, sans-serif";
-  const shortTitle = title.length > 19 ? `${title.slice(0, 18)}…` : title;
-  fctx.fillText(shortTitle, 36, size - 37);
+  const fontPx = title.length > 20 ? 19 : 22;
+  fctx.font = `600 ${fontPx}px system-ui, -apple-system, sans-serif`;
+  const maxChars = title.length > 20 ? 27 : 21;
+  const shortTitle = title.length > maxChars ? `${title.slice(0, maxChars - 1)}…` : title;
+  fctx.fillText(shortTitle, 36, size - 37, 292);
 
   fctx.textAlign = "right";
   fctx.fillStyle = "#F5C97B";
@@ -271,6 +279,29 @@ export function Blindbox3DStage({
   compact = false,
   defaultOpen = false,
 }: Blindbox3DProps) {
+  const { locale } = useLocale();
+  const [enTranslator, setEnTranslator] = useState<EnTranslateFn | null>(() =>
+    getCachedEnTranslator()
+  );
+
+  useEffect(() => {
+    if (locale !== "en" || enTranslator) return;
+    let active = true;
+    void loadEnTranslator()
+      .then((fn) => {
+        if (active) setEnTranslator(() => fn);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [locale, enTranslator]);
+
+  const waitingForEnDict = locale === "en" && !enTranslator;
+  const displayTitle = locale === "en" && enTranslator ? enTranslator(title) : title;
+  const displayPriceLabel =
+    locale === "en" && enTranslator ? enTranslator(priceLabel) : priceLabel;
+
   const containerRef = useRef<HTMLDivElement>(null);
   const hotspotRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
@@ -298,7 +329,7 @@ export function Blindbox3DStage({
   }, [isOpen, showHotspots]);
 
   useEffect(() => {
-    if (staticMode || webglFailed) return;
+    if (staticMode || webglFailed || waitingForEnDict) return;
     const container = containerRef.current;
     if (!container) return;
 
@@ -359,7 +390,7 @@ export function Blindbox3DStage({
     rimLight.position.set(-4.5, 3.2, -3.8);
     scene.add(rimLight);
 
-    const textures = createDesignerBoxTextures(title, priceLabel, accentHex, isLowEnd);
+    const textures = createDesignerBoxTextures(displayTitle, displayPriceLabel, accentHex, isLowEnd);
     let loadedMascotTex: THREE.Texture | null = null;
     let disposed = false;
 
@@ -887,7 +918,7 @@ export function Blindbox3DStage({
         container.removeChild(renderer.domElement);
       }
     };
-  }, [title, priceLabel, accentHex, mascotCardImage, staticMode, webglFailed]);
+  }, [displayTitle, displayPriceLabel, accentHex, mascotCardImage, staticMode, webglFailed, waitingForEnDict]);
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     draggingRef.current = true;
@@ -996,7 +1027,11 @@ export function Blindbox3DStage({
         ref={containerRef}
         role="application"
         tabIndex={0}
-        aria-label={`Mô hình 3D tương tác hộp ${title}. Kéo chuột hoặc dùng phím mũi tên để xoay 360 độ, nhấn Space để mở hoặc đóng nắp hộp, nhấn R để đặt lại góc nhìn.`}
+        aria-label={
+          locale === "en"
+            ? `Interactive 3D model of ${displayTitle} box. Drag or use arrow keys to rotate 360 degrees, press Space to open or close the lid, press R to reset the view.`
+            : `Mô hình 3D tương tác hộp ${title}. Kéo chuột hoặc dùng phím mũi tên để xoay 360 độ, nhấn Space để mở hoặc đóng nắp hộp, nhấn R để đặt lại góc nhìn.`
+        }
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}

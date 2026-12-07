@@ -13,7 +13,9 @@ const nextConfig: NextConfig = {
     optimizePackageImports: ["lucide-react"],
   },
   images: {
-    qualities: [75, 85, 90],
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 2592000,
+    qualities: [70, 75, 85, 90],
     remotePatterns: [
       { protocol: "https", hostname: "images.unsplash.com" },
       { protocol: "https", hostname: "*.onrender.com" },
@@ -26,25 +28,18 @@ const nextConfig: NextConfig = {
     ],
   },
   async headers() {
+    const immutableHeaders = [
+      {
+        key: "Cache-Control",
+        value: "public, max-age=31536000, immutable",
+      },
+    ];
     return [
-      {
-        source: "/images/:path*",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "public, max-age=31536000, immutable",
-          },
-        ],
-      },
-      {
-        source: "/h2h-hero.png",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "public, max-age=31536000, immutable",
-          },
-        ],
-      },
+      { source: "/images/:path*", headers: immutableHeaders },
+      { source: "/cursors/:path*", headers: immutableHeaders },
+      { source: "/h2h-hero.png", headers: immutableHeaders },
+      { source: "/favicon.svg", headers: immutableHeaders },
+      { source: "/apple-icon.png", headers: immutableHeaders },
     ];
   },
   async rewrites() {

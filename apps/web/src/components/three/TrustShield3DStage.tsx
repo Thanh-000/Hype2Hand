@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -685,10 +686,12 @@ export function TrustShield3DStage() {
       {/* Live 3D WebGL Canvas (fallback to HypeFox Inspector artwork if WebGL unavailable) */}
       {webglFailed ? (
         <div className="flex h-[320px] items-center justify-center p-6">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <Image
             src="/images/mascot/card-normal.jpg"
             alt="Linh vật HypeFox kiểm định 12 bước"
+            width={240}
+            height={320}
+            quality={75}
             className="h-full w-auto rounded-2xl object-cover shadow-lg"
           />
         </div>

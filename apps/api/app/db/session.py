@@ -64,11 +64,15 @@ def get_engine() -> Engine:
             connect_args={"check_same_thread": False},
         )
         return configure_sqlite_pragmas(engine)
+    is_vercel = bool(os.getenv("VERCEL"))
     return create_engine(
         url,
         pool_pre_ping=True,
-        pool_size=5,
-        max_overflow=5,
+        pool_size=2 if is_vercel else 5,
+        max_overflow=3 if is_vercel else 5,
+        pool_recycle=240,
+        pool_timeout=15,
+        connect_args={"connect_timeout": 10},
     )
 
 

@@ -4,17 +4,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, CheckCircle2, ShieldCheck, ShoppingBag } from "lucide-react";
 import {
-  addBlindboxCartItem,
-  addShoppingCartItem,
-  checkoutBlindbox,
-  checkoutShopping,
-  confirmBlindboxCodOrder,
-  confirmShoppingOrder,
-  createBlindboxCart,
+  directCheckoutBlindbox,
+  directCheckoutShopping,
   getWallet,
-  payBlindboxWithWallet,
-  payShoppingWithWallet,
-  simulateBlindboxPayment,
 } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useCart } from "@/lib/cart";
@@ -32,12 +24,12 @@ interface CreatedReceipt {
 
 export default function CheckoutPage() {
   const { token, user, openAuth } = useAuth();
-  const { items, subtotal, shippingMinor, grandTotal, clearKind } = useCart();
+  const { items, subtotal, shippingMinor, grandTotal, hasMixedKinds, clearKind } = useCart();
 
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentChoice>("wallet");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentChoice>("cod");
   const [walletBalance, setWalletBalance] = useState<number | null>(null);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -45,6 +37,8 @@ export default function CheckoutPage() {
   const [busy, setBusy] = useState(false);
   const [receipts, setReceipts] = useState<CreatedReceipt[]>([]);
   const errorSummaryRef = useRef<HTMLDivElement>(null);
+
+  const activeErrorCount = Object.values(errors).filter(Boolean).length;
 
   useEffect(() => {
     if (user?.display_name && !fullName) {
@@ -57,18 +51,36 @@ export default function CheckoutPage() {
       setWalletBalance(null);
       return;
     }
+    setServerError((prev) =>
+      prev.includes("đăng nhập") ? "" : prev
+    );
     getWallet(token)
       .then((w) => setWalletBalance(w.balance_minor))
       .catch(() => undefined);
   }, [token]);
+
+  const updateFieldError = (field: "fullName" | "phone" | "address", message: string) => {
+    setErrors((prev) => {
+      if (!message) {
+        if (!(field in prev)) return prev;
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      }
+      return { ...prev, [field]: message };
+    });
+  };
 
   const validateField = (field: "fullName" | "phone" | "address", value: string): string => {
     const trimmed = value.trim();
     if (field === "fullName" && trimmed.length < 2) {
       return "Nhập họ và tên người nhận (tối thiểu 2 ký tự).";
     }
-    if (field === "phone" && !/^[0-9+\s.-]{8,15}$/.test(trimmed)) {
-      return "Nhập số điện thoại hợp lệ từ 8 đến 15 chữ số.";
+    if (field === "phone") {
+      const digits = trimmed.replace(/\D/g, "");
+      if (!/^[0-9+\s().-]+$/.test(trimmed) || digits.length < 9 || digits.length > 15) {
+        return "Nhập số điện thoại hợp lệ từ 9 đến 15 chữ số.";
+      }
     }
     if (field === "address" && trimmed.length < 8) {
       return "Nhập địa chỉ nhận hàng rõ ràng (đường, phường/quận, thành phố).";
@@ -120,26 +132,14 @@ export default function CheckoutPage() {
       const created: CreatedReceipt[] = [];
 
       if (blindboxItems.length > 0) {
-        const cartSession = await createBlindboxCart();
-        for (const row of blindboxItems) {
-          await addBlindboxCartItem(cartSession.cart_id, cartSession.guest_token, {
+        const order = await directCheckoutBlindbox(token, {
+          items: blindboxItems.map((row) => ({
             sku_id: row.id,
             quantity: row.quantity,
-          });
-        }
-        const order = await checkoutBlindbox(token, {
-          cart_id: cartSession.cart_id,
-          guest_token: cartSession.guest_token,
+          })),
           shipping_address: shippingPayload,
           payment_method: paymentMethod,
         });
-        if (paymentMethod === "wallet") {
-          await payBlindboxWithWallet(token, order.order_id);
-        } else if (paymentMethod === "cod") {
-          await confirmBlindboxCodOrder(token, order.order_id);
-        } else {
-          await simulateBlindboxPayment(token, order.payment_attempt_id, { result: "success" });
-        }
         created.push({
           orderNumber: order.order_number,
           kindLabel: "Đơn Blindbox B2C",
@@ -150,26 +150,14 @@ export default function CheckoutPage() {
       }
 
       if (usedItems.length > 0) {
-        const cartSession = await createBlindboxCart();
-        for (const row of usedItems) {
-          await addShoppingCartItem({
-            cart_id: cartSession.cart_id,
-            guest_token: cartSession.guest_token,
+        const order = await directCheckoutShopping(token, {
+          items: usedItems.map((row) => ({
             product_id: row.id,
             quantity: row.quantity,
-          });
-        }
-        const order = await checkoutShopping(token, {
-          cart_id: cartSession.cart_id,
-          guest_token: cartSession.guest_token,
+          })),
           shipping_address: shippingPayload,
           payment_method: paymentMethod,
         });
-        if (paymentMethod === "wallet") {
-          await payShoppingWithWallet(token, order.order_id);
-        } else {
-          await confirmShoppingOrder(token, order.order_id);
-        }
         created.push({
           orderNumber: order.order_number,
           kindLabel: "Đơn Sàn đồ cũ",
@@ -177,6 +165,12 @@ export default function CheckoutPage() {
           paymentStatus: paymentMethod === "cod" ? "Thanh toán khi nhận hàng" : "Đã thanh toán",
         });
         clearKind("used");
+      }
+
+      if (paymentMethod === "wallet") {
+        getWallet(token)
+          .then((w) => setWalletBalance(w.balance_minor))
+          .catch(() => undefined);
       }
 
       setReceipts(created);
@@ -276,7 +270,7 @@ export default function CheckoutPage() {
         <form onSubmit={handleSubmit} noValidate className="mt-6 grid gap-6 sm:mt-8 sm:gap-8 lg:grid-cols-[1.15fr_0.85fr]">
           <div className="min-w-0 space-y-5 rounded-2xl border border-ink/12 bg-surface p-4 sm:space-y-6 sm:p-8">
             {/* Focusable Error Summary (WCAG 2.2 AA + UI/UX Pro Max) */}
-            {Object.keys(errors).length > 0 && (
+            {activeErrorCount > 0 && (
               <div
                 ref={errorSummaryRef}
                 role="alert"
@@ -334,17 +328,12 @@ export default function CheckoutPage() {
                   aria-invalid={Boolean(errors.fullName)}
                   aria-describedby={errors.fullName ? "checkout-name-err" : undefined}
                   onBlur={() => {
-                    const msg = validateField("fullName", fullName);
-                    setErrors((prev) => ({ ...prev, fullName: msg }));
+                    updateFieldError("fullName", validateField("fullName", fullName));
                   }}
                   onChange={(e) => {
                     setFullName(e.target.value);
                     if (errors.fullName && !validateField("fullName", e.target.value)) {
-                      setErrors((prev) => {
-                        const next = { ...prev };
-                        delete next.fullName;
-                        return next;
-                      });
+                      updateFieldError("fullName", "");
                     }
                   }}
                   className="mt-1.5 block min-h-12 w-full rounded-lg border border-ink/25 bg-paper px-4 text-base text-ink"
@@ -370,17 +359,12 @@ export default function CheckoutPage() {
                   aria-invalid={Boolean(errors.phone)}
                   aria-describedby={errors.phone ? "checkout-phone-err" : undefined}
                   onBlur={() => {
-                    const msg = validateField("phone", phone);
-                    setErrors((prev) => ({ ...prev, phone: msg }));
+                    updateFieldError("phone", validateField("phone", phone));
                   }}
                   onChange={(e) => {
                     setPhone(e.target.value);
                     if (errors.phone && !validateField("phone", e.target.value)) {
-                      setErrors((prev) => {
-                        const next = { ...prev };
-                        delete next.phone;
-                        return next;
-                      });
+                      updateFieldError("phone", "");
                     }
                   }}
                   className="mt-1.5 block min-h-12 w-full rounded-lg border border-ink/25 bg-paper px-4 text-base text-ink"
@@ -405,17 +389,12 @@ export default function CheckoutPage() {
                   aria-invalid={Boolean(errors.address)}
                   aria-describedby={errors.address ? "checkout-address-err" : undefined}
                   onBlur={() => {
-                    const msg = validateField("address", address);
-                    setErrors((prev) => ({ ...prev, address: msg }));
+                    updateFieldError("address", validateField("address", address));
                   }}
                   onChange={(e) => {
                     setAddress(e.target.value);
                     if (errors.address && !validateField("address", e.target.value)) {
-                      setErrors((prev) => {
-                        const next = { ...prev };
-                        delete next.address;
-                        return next;
-                      });
+                      updateFieldError("address", "");
                     }
                   }}
                   className="mt-1.5 block min-h-12 w-full rounded-lg border border-ink/25 bg-paper px-4 text-base text-ink"
@@ -438,7 +417,10 @@ export default function CheckoutPage() {
                   name="paymentMethod"
                   value="wallet"
                   checked={paymentMethod === "wallet"}
-                  onChange={() => setPaymentMethod("wallet")}
+                  onChange={() => {
+                    setPaymentMethod("wallet");
+                    setServerError("");
+                  }}
                   className="mt-1 shrink-0"
                 />
                 <div className="min-w-0">
@@ -447,7 +429,9 @@ export default function CheckoutPage() {
                   </p>
                   <p className="text-xs text-muted sm:text-sm">
                     {walletBalance !== null
-                      ? `Số dư khả dụng: ${formatMoney(walletBalance)}`
+                      ? walletBalance >= grandTotal
+                        ? `Số dư khả dụng: ${formatMoney(walletBalance)} (đủ thanh toán ngay)`
+                        : `Số dư khả dụng: ${formatMoney(walletBalance)} (chưa đủ — có thể nạp tại Tài khoản hoặc chọn COD / VietQR)`
                       : "Đăng nhập để kiểm tra số dư ví của bạn."}
                   </p>
                 </div>
@@ -459,7 +443,10 @@ export default function CheckoutPage() {
                   name="paymentMethod"
                   value="cod"
                   checked={paymentMethod === "cod"}
-                  onChange={() => setPaymentMethod("cod")}
+                  onChange={() => {
+                    setPaymentMethod("cod");
+                    setServerError("");
+                  }}
                   className="mt-1 shrink-0"
                 />
                 <div className="min-w-0">
@@ -478,7 +465,10 @@ export default function CheckoutPage() {
                   name="paymentMethod"
                   value="bank_transfer"
                   checked={paymentMethod === "bank_transfer"}
-                  onChange={() => setPaymentMethod("bank_transfer")}
+                  onChange={() => {
+                    setPaymentMethod("bank_transfer");
+                    setServerError("");
+                  }}
                   className="mt-1 shrink-0"
                 />
                 <div className="min-w-0">
@@ -522,7 +512,9 @@ export default function CheckoutPage() {
                 <dd className="shrink-0 font-mono font-medium tabular-nums">{formatMoney(subtotal)}</dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-muted">Phí vận chuyển</dt>
+                <dt className="text-muted">
+                  {hasMixedKinds ? "Phí vận chuyển (2 đơn tách riêng)" : "Phí vận chuyển"}
+                </dt>
                 <dd className="shrink-0 font-mono font-medium tabular-nums">
                   {shippingMinor === 0 ? "Miễn phí (> 500k)" : formatMoney(shippingMinor)}
                 </dd>

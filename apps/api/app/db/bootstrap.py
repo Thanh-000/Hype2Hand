@@ -4,16 +4,12 @@ import logging
 import sys
 from pathlib import Path
 
-from sqlalchemy import Engine, func, inspect, select, text
+from sqlalchemy import Engine, bindparam, inspect, text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 import app.db.models  # noqa: F401 - register all SQLAlchemy tables
 from app.db.base import Base
-from app.db.models.blindbox import BlindboxProduct, CollectorCardSet, ShopOrder
-from app.db.models.identity import Role
-from app.db.models.marketplace import AuctionRoom, RecommerceProduct
-from app.db.models.operations import AuditEvent
-from app.db.models.storefront import JournalPost
 from app.db.session import get_engine
 
 
@@ -110,48 +106,157 @@ PERFORMANCE_INDEX_DEFINITIONS: tuple[tuple[str, str, str], ...] = (
         "CREATE INDEX IF NOT EXISTS ix_audit_events_entity_action_occurred "
         "ON audit_events (entity_type, action_code, entity_id, occurred_at)",
     ),
+    # recommerce_reviews rating breakdown index-only scan
+    (
+        "recommerce_reviews",
+        "ix_recommerce_reviews_product_stars",
+        "CREATE INDEX IF NOT EXISTS ix_recommerce_reviews_product_stars "
+        "ON recommerce_reviews (product_id, stars)",
+    ),
+    # journal_post_likes user lookup (/api/v1/journal/liked)
+    (
+        "journal_post_likes",
+        "ix_journal_post_likes_user_post",
+        "CREATE INDEX IF NOT EXISTS ix_journal_post_likes_user_post "
+        "ON journal_post_likes (user_id, post_id)",
+    ),
+    # auction_rooms public listing sort (ORDER BY starts_at DESC)
+    (
+        "auction_rooms",
+        "ix_auction_rooms_starts_at",
+        "CREATE INDEX IF NOT EXISTS ix_auction_rooms_starts_at "
+        "ON auction_rooms (starts_at DESC)",
+    ),
 )
+
+_PERFORMANCE_INDEX_NAMES: tuple[str, ...] = tuple(
+    index_name for _table, index_name, _ddl in PERFORMANCE_INDEX_DEFINITIONS
+)
+
+
+def _fetch_existing_perf_indexes(connection, dialect_name: str) -> set[str] | None:
+    if dialect_name == "postgresql":
+        stmt = text(
+            "SELECT indexname FROM pg_indexes "
+            "WHERE schemaname = current_schema() AND indexname IN :idx_names"
+        ).bindparams(bindparam("idx_names", expanding=True))
+        rows = connection.execute(stmt, {"idx_names": list(_PERFORMANCE_INDEX_NAMES)}).scalars().all()
+        return set(rows)
+    if dialect_name == "sqlite":
+        stmt = text(
+            "SELECT name FROM sqlite_master WHERE type = 'index' AND name IN :idx_names"
+        ).bindparams(bindparam("idx_names", expanding=True))
+        rows = connection.execute(stmt, {"idx_names": list(_PERFORMANCE_INDEX_NAMES)}).scalars().all()
+        return set(rows)
+    return None
 
 
 def ensure_performance_indexes(engine: Engine | None = None) -> int:
     """Idempotently create composite performance indexes on hot tables without breaking Alembic."""
     target_engine = engine or get_engine()
+    dialect_name = target_engine.dialect.name
+    with target_engine.connect() as read_conn:
+        existing_indexes = _fetch_existing_perf_indexes(read_conn, dialect_name)
+    if existing_indexes is not None and len(existing_indexes) == len(_PERFORMANCE_INDEX_NAMES):
+        return len(PERFORMANCE_INDEX_DEFINITIONS)
+
     applied = 0
     with target_engine.begin() as connection:
         existing_tables = set(inspect(connection).get_table_names())
-        for table_name, _index_name, ddl in PERFORMANCE_INDEX_DEFINITIONS:
+        for table_name, index_name, ddl in PERFORMANCE_INDEX_DEFINITIONS:
             if table_name in existing_tables:
-                connection.execute(text(ddl))
+                if existing_indexes is None or index_name not in existing_indexes:
+                    connection.execute(text(ddl))
                 applied += 1
     return applied
 
 
-def _is_demo_data_ready(db: Session) -> bool:
-    active_blindboxes = db.execute(
-        select(func.count()).select_from(BlindboxProduct).where(BlindboxProduct.status == "active")
-    ).scalar_one()
-    recommerce_count = db.execute(select(func.count()).select_from(RecommerceProduct)).scalar_one()
-    room_count = db.execute(select(func.count()).select_from(AuctionRoom)).scalar_one()
-    journal_count = db.execute(select(func.count()).select_from(JournalPost)).scalar_one()
-    role_count = db.execute(select(func.count()).select_from(Role)).scalar_one()
-    card_set_count = db.execute(select(func.count()).select_from(CollectorCardSet)).scalar_one()
-    shop_order_count = db.execute(select(func.count()).select_from(ShopOrder)).scalar_one()
-    audit_event_count = db.execute(select(func.count()).select_from(AuditEvent)).scalar_one()
+def _is_bootstrapped_fast(engine: Engine) -> bool:
+    """Single-query cold-start probe checking tables, demo data, and performance indexes."""
+    dialect_name = engine.dialect.name
+    if dialect_name == "postgresql":
+        idx_subquery = (
+            "SELECT COUNT(*) FROM pg_indexes "
+            "WHERE schemaname = current_schema() AND indexname IN :idx_names"
+        )
+        tbl_subquery = (
+            "SELECT COUNT(*) FROM information_schema.tables "
+            "WHERE table_schema = current_schema() AND table_type = 'BASE TABLE'"
+        )
+    elif dialect_name == "sqlite":
+        idx_subquery = (
+            "SELECT COUNT(*) FROM sqlite_master "
+            "WHERE type = 'index' AND name IN :idx_names"
+        )
+        tbl_subquery = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+    else:
+        return False
+
+    probe_sql = text(
+        "SELECT "
+        "(SELECT COUNT(*) FROM blindbox_products WHERE status = 'active'), "
+        "(SELECT COUNT(*) FROM recommerce_products), "
+        "(SELECT COUNT(*) FROM auction_rooms), "
+        "(SELECT COUNT(*) FROM journal_posts), "
+        "(SELECT COUNT(*) FROM roles), "
+        "(SELECT COUNT(*) FROM collector_card_sets), "
+        "(SELECT COUNT(*) FROM shop_orders), "
+        "(SELECT COUNT(*) FROM audit_events), "
+        f"({idx_subquery}), "
+        f"({tbl_subquery})"
+    ).bindparams(bindparam("idx_names", expanding=True))
+    try:
+        with engine.connect() as conn:
+            row = conn.execute(probe_sql, {"idx_names": list(_PERFORMANCE_INDEX_NAMES)}).one()
+    except SQLAlchemyError:
+        return False
+
     return (
-        active_blindboxes >= 5
-        and recommerce_count >= 200
-        and room_count >= 5
-        and journal_count >= 5
-        and role_count >= 3
-        and card_set_count >= 1
-        and shop_order_count >= 5
-        and audit_event_count >= 6
+        int(row[0]) >= 5
+        and int(row[1]) >= 200
+        and int(row[2]) >= 5
+        and int(row[3]) >= 5
+        and int(row[4]) >= 3
+        and int(row[5]) >= 1
+        and int(row[6]) >= 5
+        and int(row[7]) >= 6
+        and int(row[8]) >= len(_PERFORMANCE_INDEX_NAMES)
+        and int(row[9]) >= len(Base.metadata.tables)
+    )
+
+
+def _is_demo_data_ready(db: Session) -> bool:
+    row = db.execute(
+        text(
+            "SELECT "
+            "(SELECT COUNT(*) FROM blindbox_products WHERE status = 'active'), "
+            "(SELECT COUNT(*) FROM recommerce_products), "
+            "(SELECT COUNT(*) FROM auction_rooms), "
+            "(SELECT COUNT(*) FROM journal_posts), "
+            "(SELECT COUNT(*) FROM roles), "
+            "(SELECT COUNT(*) FROM collector_card_sets), "
+            "(SELECT COUNT(*) FROM shop_orders), "
+            "(SELECT COUNT(*) FROM audit_events)"
+        )
+    ).one()
+    return (
+        int(row[0]) >= 5
+        and int(row[1]) >= 200
+        and int(row[2]) >= 5
+        and int(row[3]) >= 5
+        and int(row[4]) >= 3
+        and int(row[5]) >= 1
+        and int(row[6]) >= 5
+        and int(row[7]) >= 6
     )
 
 
 def bootstrap_demo_database(engine: Engine | None = None, *, force: bool = False) -> dict[str, int | bool]:
     """Ensure schema exists and idempotently seed demo catalog/accounts on fresh deployments."""
     target_engine = engine or get_engine()
+    if not force and _is_bootstrapped_fast(target_engine):
+        return {"seeded": False, "already_ready": True}
+
     Base.metadata.create_all(target_engine)
     ensure_performance_indexes(target_engine)
 

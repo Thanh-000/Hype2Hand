@@ -11,7 +11,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.cache import PUBLIC_CATALOG_CACHE_CONTROL
+from app.core.cache import PUBLIC_CATALOG_CACHE_CONTROL, PUBLIC_STATIC_CACHE_CONTROL
 
 from app.db.models.blindbox import Cart, Category
 from app.db.models.identity import SellerProfile, User
@@ -58,6 +58,17 @@ class ReviewRequest(BaseModel):
     comment: str = Field(min_length=2, max_length=4000)
 
 
+class DirectShoppingCheckoutItem(BaseModel):
+    product_id: uuid.UUID
+    quantity: int = Field(default=1, ge=1, le=50)
+
+
+class DirectShoppingCheckoutRequest(BaseModel):
+    items: list[DirectShoppingCheckoutItem] = Field(min_length=1, max_length=50)
+    shipping_address: dict[str, object]
+    payment_method: str = Field(default="cod", pattern="^(cod|bank_transfer|wallet)$")
+
+
 def _get_guest_cart(db: Session, cart_id: uuid.UUID, guest_token: str, *, for_update: bool = False) -> Cart:
     token_hash = hashlib.sha256(guest_token.encode()).hexdigest()
     query = select(Cart).where(Cart.id == cart_id)
@@ -69,22 +80,31 @@ def _get_guest_cart(db: Session, cart_id: uuid.UUID, guest_token: str, *, for_up
     return cart
 
 
-def _product_payload(db: Session, product: RecommerceProduct, include_reviews: bool = False) -> dict[str, object]:
-    category = db.get(Category, product.category_id)
-    seller = db.get(SellerProfile, product.seller_profile_id)
+def _product_payload(
+    db: Session,
+    product: RecommerceProduct,
+    include_reviews: bool = False,
+    *,
+    category: Category | None = None,
+    seller: SellerProfile | None = None,
+) -> dict[str, object]:
+    if category is None:
+        category = db.get(Category, product.category_id)
+    if seller is None:
+        seller = db.get(SellerProfile, product.seller_profile_id)
     images = db.execute(
         select(RecommerceProductImage).where(RecommerceProductImage.product_id == product.id)
         .order_by(RecommerceProductImage.sort_order)
     ).scalars().all()
-    rating, review_count = db.execute(
-        select(func.avg(RecommerceReview.stars), func.count(RecommerceReview.id))
-        .where(RecommerceReview.product_id == product.id)
-    ).one()
-    rating_counts = dict(db.execute(
+    rating_rows = db.execute(
         select(RecommerceReview.stars, func.count(RecommerceReview.id))
         .where(RecommerceReview.product_id == product.id)
         .group_by(RecommerceReview.stars)
-    ).all())
+    ).all()
+    rating_counts = {str(star): int(count) for star, count in rating_rows}
+    review_count = sum(int(count) for _star, count in rating_rows)
+    weighted_sum = sum(int(star) * int(count) for star, count in rating_rows)
+    rating_avg = (weighted_sum / review_count) if review_count > 0 else 0.0
     result: dict[str, object] = {
         "id": str(product.id), "title": product.title, "slug": product.slug,
         "description": product.description, "condition_code": product.condition_code,
@@ -96,8 +116,8 @@ def _product_payload(db: Session, product: RecommerceProduct, include_reviews: b
         "category_slug": category.slug if category else None,
         "seller_name": seller.seller_name if seller else "H2H Seller",
         "images": [{"url": image.image_url, "alt": image.alt_text} for image in images],
-        "rating_average": round(float(rating or 0), 1), "review_count": int(review_count or 0),
-        "rating_counts": {str(star): int(count) for star, count in rating_counts.items()},
+        "rating_average": round(rating_avg, 1), "review_count": review_count,
+        "rating_counts": rating_counts,
     }
     if include_reviews:
         reviews = db.execute(
@@ -114,21 +134,28 @@ def _product_payload(db: Session, product: RecommerceProduct, include_reviews: b
     return result
 
 
-def _product_payloads_bulk(db: Session, products: list[RecommerceProduct]) -> list[dict[str, object]]:
+def _product_payloads_bulk(
+    db: Session,
+    products: list[RecommerceProduct],
+    *,
+    categories: dict[uuid.UUID, Category] | None = None,
+    sellers: dict[uuid.UUID, SellerProfile] | None = None,
+) -> list[dict[str, object]]:
     if not products:
         return []
     product_ids = [p.id for p in products]
-    category_ids = list({p.category_id for p in products})
-    seller_ids = list({p.seller_profile_id for p in products})
-
-    categories = {
-        row.id: row
-        for row in db.execute(select(Category).where(Category.id.in_(category_ids))).scalars().all()
-    }
-    sellers = {
-        row.id: row
-        for row in db.execute(select(SellerProfile).where(SellerProfile.id.in_(seller_ids))).scalars().all()
-    }
+    if categories is None:
+        category_ids = list({p.category_id for p in products})
+        categories = {
+            row.id: row
+            for row in db.execute(select(Category).where(Category.id.in_(category_ids))).scalars().all()
+        }
+    if sellers is None:
+        seller_ids = list({p.seller_profile_id for p in products})
+        sellers = {
+            row.id: row
+            for row in db.execute(select(SellerProfile).where(SellerProfile.id.in_(seller_ids))).scalars().all()
+        }
     images_by_product: dict[uuid.UUID, list[RecommerceProductImage]] = {pid: [] for pid in product_ids}
     for img in db.execute(
         select(RecommerceProductImage)
@@ -179,7 +206,8 @@ def _product_payloads_bulk(db: Session, products: list[RecommerceProduct]) -> li
 
 
 @router.get("/categories")
-def list_shopping_categories(db: Session = Depends(get_session)):
+def list_shopping_categories(response: Response, db: Session = Depends(get_session)):
+    response.headers["Cache-Control"] = PUBLIC_STATIC_CACHE_CONTROL
     categories = db.execute(
         select(Category.id, Category.name, Category.slug, func.count(RecommerceProduct.id))
         .join(RecommerceProduct, RecommerceProduct.category_id == Category.id)
@@ -214,15 +242,15 @@ def list_shopping_products(
         term = f"%{search.strip()}%"
         base_filters.append(RecommerceProduct.title.ilike(term))
 
-    total = db.execute(
-        select(func.count(RecommerceProduct.id))
-        .join(Category, Category.id == RecommerceProduct.category_id)
-        .where(*base_filters)
-    ).scalar_one()
-
     query = (
-        select(RecommerceProduct)
+        select(
+            RecommerceProduct,
+            Category,
+            SellerProfile,
+            func.count(RecommerceProduct.id).over().label("total_count"),
+        )
         .join(Category, Category.id == RecommerceProduct.category_id)
+        .outerjoin(SellerProfile, SellerProfile.id == RecommerceProduct.seller_profile_id)
         .where(*base_filters)
     )
     if sort == "price_asc":
@@ -248,16 +276,46 @@ def list_shopping_products(
         )
     else:
         ordering = (RecommerceProduct.published_at.desc().nullslast(), RecommerceProduct.created_at.desc())
-    products = db.execute(query.order_by(*ordering).limit(limit).offset(offset)).scalars().all()
-    return {"items": _product_payloads_bulk(db, products), "total": total, "limit": limit, "offset": offset, "sort": sort}
+
+    rows = db.execute(query.order_by(*ordering).limit(limit).offset(offset)).all()
+    if rows:
+        total = int(rows[0][3])
+    elif offset == 0:
+        total = 0
+    else:
+        total = int(
+            db.execute(
+                select(func.count(RecommerceProduct.id))
+                .join(Category, Category.id == RecommerceProduct.category_id)
+                .where(*base_filters)
+            ).scalar_one()
+        )
+
+    products = [row[0] for row in rows]
+    categories_map = {row[1].id: row[1] for row in rows if row[1] is not None}
+    sellers_map = {row[2].id: row[2] for row in rows if row[2] is not None}
+    return {
+        "items": _product_payloads_bulk(db, products, categories=categories_map, sellers=sellers_map),
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+        "sort": sort,
+    }
 
 
 @router.get("/products/{product_id}")
-def get_shopping_product(product_id: uuid.UUID, db: Session = Depends(get_session)):
-    product = db.get(RecommerceProduct, product_id)
-    if product is None or product.status != "active":
+def get_shopping_product(product_id: uuid.UUID, response: Response, db: Session = Depends(get_session)):
+    row = db.execute(
+        select(RecommerceProduct, Category, SellerProfile)
+        .outerjoin(Category, Category.id == RecommerceProduct.category_id)
+        .outerjoin(SellerProfile, SellerProfile.id == RecommerceProduct.seller_profile_id)
+        .where(RecommerceProduct.id == product_id, RecommerceProduct.status == "active")
+    ).one_or_none()
+    if row is None:
         raise HTTPException(status_code=404, detail="Product not found")
-    return _product_payload(db, product, include_reviews=True)
+    product, category, seller = row
+    response.headers["Cache-Control"] = PUBLIC_CATALOG_CACHE_CONTROL
+    return _product_payload(db, product, include_reviews=True, category=category, seller=seller)
 
 
 @router.post("/cart/items", status_code=status.HTTP_201_CREATED)
@@ -517,36 +575,162 @@ def pay_shopping_order_with_wallet(order_id: uuid.UUID, current: CurrentUser = D
     return {"order_id": str(order.id), "order_number": order.order_number, "order_status": order.status, "payment_status": order.payment_status, "payment_method": "wallet"}
 
 
+@router.post("/direct-checkout", status_code=status.HTTP_201_CREATED)
+def direct_checkout_shopping(
+    payload: DirectShoppingCheckoutRequest,
+    current: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_session),
+):
+    """Atomic 1-request C2C Marketplace checkout + payment/COD confirmation safe across serverless instances."""
+    qty_by_product: dict[uuid.UUID, int] = {}
+    for row in payload.items:
+        qty_by_product[row.product_id] = qty_by_product.get(row.product_id, 0) + row.quantity
+
+    try:
+        now = datetime.now(timezone.utc)
+        subtotal = 0
+        locked_products: list[tuple[RecommerceProduct, int]] = []
+
+        for product_id in sorted(qty_by_product.keys(), key=str):
+            qty = qty_by_product[product_id]
+            product = db.execute(
+                select(RecommerceProduct).where(RecommerceProduct.id == product_id).with_for_update()
+            ).scalar_one_or_none()
+            if product is None or product.status != "active":
+                raise HTTPException(status_code=409, detail="Một sản phẩm trên sàn đồ cũ không còn khả dụng")
+            if qty > product.stock_quantity - product.reserved_quantity:
+                raise HTTPException(status_code=409, detail=f"Số lượng tồn kho không đủ cho {product.title}")
+            subtotal += product.price_minor * qty
+            locked_products.append((product, qty))
+
+        shipping_minor = calculate_shipping_minor(subtotal)
+        total_minor = subtotal + shipping_minor
+
+        if payload.payment_method == "cod":
+            order_status = "confirmed"
+            payment_status = "due_on_delivery"
+            attempt_status = "pending"
+            paid_at = None
+        else:
+            order_status = "paid"
+            payment_status = "paid"
+            attempt_status = "succeeded"
+            paid_at = now
+
+        order = RecommerceOrder(
+            order_number=f"H2H-RC-{now.strftime('%Y%m%d')}-{secrets.token_hex(4).upper()}",
+            buyer_user_id=current.user.id,
+            status=order_status,
+            payment_status=payment_status,
+            payment_method=payload.payment_method,
+            currency_code="VND",
+            subtotal_minor=subtotal,
+            shipping_minor=shipping_minor,
+            total_minor=total_minor,
+            shipping_address_snapshot=payload.shipping_address,
+            payment_due_at=now + timedelta(minutes=30),
+            paid_at=paid_at,
+        )
+        db.add(order)
+        db.flush()
+
+        if payload.payment_method == "wallet":
+            debit(
+                db,
+                current.user.id,
+                total_minor,
+                transaction_type="purchase",
+                description=f"Thanh toán đơn đồ cũ {order.order_number}",
+                reference_type="recommerce_order",
+                reference_id=order.id,
+            )
+
+        for product, qty in locked_products:
+            db.add(RecommerceOrderItem(
+                order_id=order.id,
+                product_id=product.id,
+                product_title_snapshot=product.title,
+                condition_snapshot=product.condition_code,
+                unit_price_minor=product.price_minor,
+                quantity=qty,
+                line_total_minor=product.price_minor * qty,
+            ))
+            product.stock_quantity -= qty
+
+        attempt = PaymentAttempt(
+            recommerce_order_id=order.id,
+            attempt_number=1,
+            provider_code="WALLET" if payload.payment_method == "wallet" else "SIMULATED",
+            status=attempt_status,
+            confirmed_at=paid_at,
+            amount_minor=total_minor,
+            currency_code="VND",
+            idempotency_key=f"h2h-recommerce-{order.id}-1",
+        )
+        db.add(attempt)
+        db.commit()
+        return {
+            "order_id": str(order.id),
+            "order_number": order.order_number,
+            "order_status": order.status,
+            "status": order.status,
+            "payment_status": order.payment_status,
+            "payment_method": order.payment_method,
+            "subtotal_minor": order.subtotal_minor,
+            "shipping_minor": order.shipping_minor,
+            "total_minor": order.total_minor,
+            "currency_code": order.currency_code,
+            "payment_attempt_id": str(attempt.id),
+        }
+    except HTTPException:
+        db.rollback()
+        raise
+
+
 @router.get("/products/{product_id}/reviews")
 def list_product_reviews(
     product_id: uuid.UUID,
+    response: Response,
     stars: int | None = Query(default=None, ge=1, le=5),
     limit: int = Query(default=30, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_session),
 ):
-    product = db.get(RecommerceProduct, product_id)
-    if product is None:
+    exists_id = db.execute(
+        select(RecommerceProduct.id).where(RecommerceProduct.id == product_id)
+    ).scalar_one_or_none()
+    if exists_id is None:
         raise HTTPException(status_code=404, detail="Product not found")
-    aggregate = db.execute(select(func.avg(RecommerceReview.stars), func.count(RecommerceReview.id)).where(RecommerceReview.product_id == product.id)).one()
-    counts = dict(db.execute(
+    response.headers["Cache-Control"] = PUBLIC_CATALOG_CACHE_CONTROL
+    count_rows = db.execute(
         select(RecommerceReview.stars, func.count(RecommerceReview.id))
-        .where(RecommerceReview.product_id == product.id)
+        .where(RecommerceReview.product_id == product_id)
         .group_by(RecommerceReview.stars)
-    ).all())
-    query = select(RecommerceReview, User.display_name).join(User, User.id == RecommerceReview.buyer_user_id).where(
-        RecommerceReview.product_id == product.id
+    ).all()
+    counts = {int(star): int(cnt) for star, cnt in count_rows}
+    total_count = sum(counts.values())
+    weighted_sum = sum(star * cnt for star, cnt in counts.items())
+    average = round(weighted_sum / total_count, 1) if total_count > 0 else 0.0
+    filtered_count = counts.get(stars, 0) if stars is not None else total_count
+    query = (
+        select(RecommerceReview, User.display_name)
+        .join(User, User.id == RecommerceReview.buyer_user_id)
+        .where(RecommerceReview.product_id == product_id)
     )
-    count_query = select(func.count(RecommerceReview.id)).where(RecommerceReview.product_id == product.id)
     if stars is not None:
         query = query.where(RecommerceReview.stars == stars)
-        count_query = count_query.where(RecommerceReview.stars == stars)
     rows = db.execute(query.order_by(RecommerceReview.created_at.desc()).limit(limit).offset(offset)).all()
-    filtered_count = int(db.execute(count_query).scalar_one())
-    return {"average": round(float(aggregate[0] or 0), 1), "count": int(aggregate[1] or 0), "filtered_count": filtered_count, "stars": stars, "star_counts": {str(star): int(count) for star, count in counts.items()}, "items": [
-        {"id": str(review.id), "stars": review.stars, "comment": review.comment, "buyer_name": name, "created_at": review.created_at.isoformat()}
-        for review, name in rows
-    ]}
+    return {
+        "average": average,
+        "count": total_count,
+        "filtered_count": filtered_count,
+        "stars": stars,
+        "star_counts": {str(star): cnt for star, cnt in counts.items()},
+        "items": [
+            {"id": str(review.id), "stars": review.stars, "comment": review.comment, "buyer_name": name, "created_at": review.created_at.isoformat()}
+            for review, name in rows
+        ],
+    }
 
 
 @router.post("/products/{product_id}/reviews", status_code=status.HTTP_201_CREATED)

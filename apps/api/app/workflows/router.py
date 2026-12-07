@@ -3,12 +3,12 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.cache import get_cache
+from app.core.cache import PUBLIC_STATIC_CACHE_CONTROL, get_cache
 from app.core.reservations import release_expired_reservations
 from app.db.models.auction import AuctionListing, ListingReview
 from app.db.models.blindbox import BlindboxProduct, BlindboxSku, Category, ShopInventory, ShopOrder, ShopOrderItem
@@ -266,7 +266,8 @@ def shop_operator_orders(current: CurrentUser = Depends(require_role("SHOP_OPERA
 
 
 @router.get("/categories")
-def list_categories(db: Session = Depends(get_session)):
+def list_categories(response: Response, db: Session = Depends(get_session)):
+    response.headers["Cache-Control"] = PUBLIC_STATIC_CACHE_CONTROL
     categories = db.execute(
         select(Category).where(Category.is_active == True).order_by(Category.name)
     ).scalars().all()

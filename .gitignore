@@ -1,37 +1,72 @@
 # Dependencies & JavaScript build outputs
 node_modules/
 .next/
-.vercel/
 out/
 dist/
 build/
 coverage/
 .turbo/
+.cache/
 *.tsbuildinfo
+next-env.d.ts
 
-# Local SQLite databases
+# Vercel deployment & project link metadata
+.vercel/
+**/.vercel/
+
+# Local SQLite databases & WAL artifacts
 *.db
+*.db-shm
+*.db-wal
 *.sqlite
 *.sqlite3
 
-# Python environments, bytecode, and caches
+# Python virtualenvs, bytecode, and tool caches
 .venv/
 venv/
+ENV/
 __pycache__/
 *.py[cod]
+*$py.class
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.coverage
+htmlcov/
 
-# Environment secrets
+# Environment secrets & keys (keep .env.example templates tracked)
 .env
 .env.*
 !.env.example
+!**/.env.example
+*.pem
+*.key
+
+# Playwright, test artifacts, and debug logs
+playwright-report/
+test-results/
+blob-report/
+.playwright/
+*.trace.zip
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+logs/
+*.tmp
+.tmp-*
+_tmp_*
+
+# Local academic coursework archive & generated agent notes
+report-personal/
+apps/web/AGENTS.md
 
 # Editor & OS files
 .vscode/
+.idea/
 .DS_Store
 Thumbs.db
+Desktop.ini
 *.swp
 *.swo
-apps/web/AGENTS.md
+*~

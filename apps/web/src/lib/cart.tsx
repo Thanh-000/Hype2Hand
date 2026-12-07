@@ -34,6 +34,7 @@ interface CartContextValue {
   subtotal: number;
   shippingMinor: number;
   grandTotal: number;
+  hasMixedKinds: boolean;
   openDrawer: () => void;
   closeDrawer: () => void;
   addItem: (entry: Omit<CartEntry, "key" | "quantity">, quantity?: number) => void;
@@ -137,11 +138,26 @@ export function CartProvider({ children }: { children: ReactNode }) {
     () => items.reduce((sum, item) => sum + item.quantity, 0),
     [items]
   );
-  const subtotal = useMemo(
-    () => items.reduce((sum, item) => sum + item.priceMinor * item.quantity, 0),
+  const blindboxSubtotal = useMemo(
+    () =>
+      items
+        .filter((item) => item.kind === "blindbox")
+        .reduce((sum, item) => sum + item.priceMinor * item.quantity, 0),
     [items]
   );
-  const shippingMinor = useMemo(() => calculateShipping(subtotal), [subtotal]);
+  const usedSubtotal = useMemo(
+    () =>
+      items
+        .filter((item) => item.kind === "used")
+        .reduce((sum, item) => sum + item.priceMinor * item.quantity, 0),
+    [items]
+  );
+  const subtotal = blindboxSubtotal + usedSubtotal;
+  const hasMixedKinds = blindboxSubtotal > 0 && usedSubtotal > 0;
+  const shippingMinor = useMemo(
+    () => calculateShipping(blindboxSubtotal) + calculateShipping(usedSubtotal),
+    [blindboxSubtotal, usedSubtotal]
+  );
   const grandTotal = subtotal + shippingMinor;
 
   const value = useMemo(
@@ -153,6 +169,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       subtotal,
       shippingMinor,
       grandTotal,
+      hasMixedKinds,
       openDrawer,
       closeDrawer,
       addItem,
@@ -168,6 +185,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       subtotal,
       shippingMinor,
       grandTotal,
+      hasMixedKinds,
       openDrawer,
       closeDrawer,
       addItem,

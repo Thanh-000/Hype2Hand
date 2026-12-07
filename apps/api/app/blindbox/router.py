@@ -7,10 +7,10 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import case, select
 from sqlalchemy.orm import Session
 
-from app.core.cache import PUBLIC_CATALOG_CACHE_CONTROL, get_cache
+from app.core.cache import PUBLIC_CATALOG_CACHE_CONTROL, PUBLIC_STATIC_CACHE_CONTROL, get_cache
 from app.core.shipping import calculate_shipping_minor
 from app.db.models.blindbox import (
     BlindboxProduct,
@@ -60,6 +60,17 @@ class SimulatePaymentRequest(BaseModel):
     result: str = Field(pattern="^(success|failed|pending)$")
 
 
+class DirectBlindboxCheckoutItem(BaseModel):
+    sku_id: uuid.UUID
+    quantity: int = Field(default=1, ge=1, le=99)
+
+
+class DirectBlindboxCheckoutRequest(BaseModel):
+    items: list[DirectBlindboxCheckoutItem] = Field(min_length=1, max_length=30)
+    shipping_address: dict[str, object]
+    payment_method: str = Field(default="cod", pattern="^(cod|bank_transfer|wallet)$")
+
+
 def _display_order(product: BlindboxProduct) -> int:
     disclosure = product.randomness_disclosure
     if isinstance(disclosure, dict):
@@ -84,39 +95,35 @@ def list_products(
     if cached is not None:
         return cached
 
-    result = db.execute(
-        select(BlindboxProduct, Category)
+    joined_rows = db.execute(
+        select(BlindboxProduct, Category, BlindboxSku, ShopInventory)
         .join(Category, Category.id == BlindboxProduct.category_id)
+        .outerjoin(BlindboxSku, BlindboxSku.product_id == BlindboxProduct.id)
+        .outerjoin(ShopInventory, ShopInventory.sku_id == BlindboxSku.id)
         .where(BlindboxProduct.status == "active")
-    )
-    rows = result.all()
-    rows.sort(key=lambda row: (_display_order(row[0]), row[0].title))
-    rows = rows[offset : offset + limit]
-    product_ids = [product.id for product, _ in rows]
-    skus_by_product: dict[uuid.UUID, list[BlindboxSku]] = {pid: [] for pid in product_ids}
-    all_sku_ids: list[uuid.UUID] = []
-    if product_ids:
-        for sku in db.execute(
-            select(BlindboxSku)
-            .where(BlindboxSku.product_id.in_(product_ids))
-            .order_by(BlindboxSku.product_id, BlindboxSku.sku_code)
-        ).scalars().all():
-            skus_by_product[sku.product_id].append(sku)
-            all_sku_ids.append(sku.id)
-    inventories_by_sku = {
-        inv.sku_id: inv
-        for inv in db.execute(
-            select(ShopInventory).where(ShopInventory.sku_id.in_(all_sku_ids))
-        ).scalars().all()
-    } if all_sku_ids else {}
+        .order_by(BlindboxProduct.id, BlindboxSku.sku_code)
+    ).all()
+
+    products_by_id: dict[uuid.UUID, tuple[BlindboxProduct, Category, list[tuple[BlindboxSku, ShopInventory | None]]]] = {}
+    for product, category, sku, inventory in joined_rows:
+        entry = products_by_id.get(product.id)
+        if entry is None:
+            entry = (product, category, [])
+            products_by_id[product.id] = entry
+        if sku is not None:
+            entry[2].append((sku, inventory))
+
+    ordered_products = sorted(
+        products_by_id.values(),
+        key=lambda item: (_display_order(item[0]), item[0].title),
+    )[offset : offset + limit]
 
     output = []
-    for product, category in rows:
+    for product, category, sku_entries in ordered_products:
         sku_output = []
-        for sku in skus_by_product.get(product.id, []):
-            inventory = inventories_by_sku.get(sku.id)
+        for sku, inventory in sku_entries:
             available = None
-            if inventory:
+            if inventory is not None:
                 available = max(inventory.on_hand_qty - inventory.reserved_qty, 0)
             sku_output.append({
                 "id": str(sku.id), "sku_code": sku.sku_code,
@@ -134,9 +141,9 @@ def list_products(
             "randomness_disclosure": product.randomness_disclosure,
             "skus": sku_output,
         })
-    response = {"items": output, "limit": limit, "offset": offset}
-    cache.set_json(cache_key, response, ttl_seconds=30)
-    return response
+    payload = {"items": output, "limit": limit, "offset": offset}
+    cache.set_json(cache_key, payload, ttl_seconds=30)
+    return payload
 
 
 @router.post("/carts", response_model=CreateCartResponse, status_code=status.HTTP_201_CREATED)
@@ -601,21 +608,173 @@ def pay_blindbox_order_with_wallet(
     }
 
 
+@router.post("/direct-checkout", status_code=status.HTTP_201_CREATED)
+def direct_checkout_blindbox(
+    payload: DirectBlindboxCheckoutRequest,
+    current: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_session),
+):
+    """Atomic 1-request Blindbox checkout + payment/COD confirmation safe across serverless instances."""
+    qty_by_sku: dict[uuid.UUID, int] = {}
+    for row in payload.items:
+        qty_by_sku[row.sku_id] = qty_by_sku.get(row.sku_id, 0) + row.quantity
+
+    try:
+        now = datetime.now(timezone.utc)
+        subtotal = 0
+        currency = "VND"
+        locked_lines: list[tuple[BlindboxSku, BlindboxProduct, ShopInventory, int]] = []
+
+        for sku_id in sorted(qty_by_sku.keys(), key=str):
+            qty = qty_by_sku[sku_id]
+            sku = db.execute(
+                select(BlindboxSku).where(BlindboxSku.id == sku_id).with_for_update()
+            ).scalar_one_or_none()
+            if sku is None or sku.status != "active":
+                raise HTTPException(status_code=409, detail="Sản phẩm Blindbox không còn khả dụng")
+            inventory = db.execute(
+                select(ShopInventory).where(ShopInventory.sku_id == sku.id).with_for_update()
+            ).scalar_one_or_none()
+            if inventory is None:
+                raise HTTPException(status_code=409, detail="Không tìm thấy dữ liệu tồn kho")
+            available = inventory.on_hand_qty - inventory.reserved_qty
+            if qty > available:
+                raise HTTPException(status_code=409, detail="Số lượng tồn kho Blindbox không đủ", headers={"X-SKU-ID": str(sku.id)})
+            product = db.get(BlindboxProduct, sku.product_id)
+            if product is None:
+                raise HTTPException(status_code=409, detail="Không tìm thấy thông tin sản phẩm")
+            subtotal += sku.price_minor * qty
+            locked_lines.append((sku, product, inventory, qty))
+
+        shipping_minor = calculate_shipping_minor(subtotal)
+        total_minor = subtotal + shipping_minor
+        order_number = f"H2H-{now.strftime('%Y%m%d')}-{secrets.token_hex(4).upper()}"
+
+        if payload.payment_method == "cod":
+            order_status = "confirmed"
+            payment_status = "due_on_delivery"
+            attempt_status = "pending"
+            confirmed_at = None
+            movement_reason = "COD confirmed; collection due on delivery"
+        elif payload.payment_method == "wallet":
+            order_status = "paid"
+            payment_status = "paid"
+            attempt_status = "succeeded"
+            confirmed_at = now
+            movement_reason = "Paid with H2H wallet"
+        else:
+            order_status = "paid"
+            payment_status = "paid"
+            attempt_status = "succeeded"
+            confirmed_at = now
+            movement_reason = "Verified simulated VietQR payment"
+
+        order = ShopOrder(
+            order_number=order_number,
+            buyer_user_id=current.user.id,
+            status=order_status,
+            payment_status=payment_status,
+            currency_code=currency,
+            subtotal_minor=subtotal,
+            shipping_minor=shipping_minor,
+            discount_minor=0,
+            total_minor=total_minor,
+            shipping_address_snapshot=payload.shipping_address,
+            policy_snapshot={
+                "randomness_disclosure_version": "mvp-v1",
+                "payment_method": payload.payment_method,
+                "payment_mode": "wallet" if payload.payment_method == "wallet" else ("cod" if payload.payment_method == "cod" else "simulated_bank_transfer"),
+                "bank_transfer_requires_admin_confirmation": payload.payment_method == "bank_transfer",
+                "cod_requires_delivery_confirmation": payload.payment_method == "cod",
+            },
+            payment_due_at=now + timedelta(minutes=30),
+        )
+        db.add(order)
+        db.flush()
+
+        if payload.payment_method == "wallet":
+            debit(
+                db,
+                current.user.id,
+                total_minor,
+                transaction_type="purchase",
+                description=f"Thanh toán đơn Blindbox {order.order_number}",
+                reference_type="shop_order",
+                reference_id=order.id,
+            )
+
+        for sku, product, inventory, qty in locked_lines:
+            db.add(ShopOrderItem(
+                shop_order_id=order.id,
+                sku_id=sku.id,
+                product_title_snapshot=product.title,
+                sku_code_snapshot=sku.sku_code,
+                randomness_disclosure_snapshot=str(product.randomness_disclosure or {}),
+                unit_price_minor=sku.price_minor,
+                quantity=qty,
+                line_total_minor=sku.price_minor * qty,
+                currency_code=sku.currency_code,
+            ))
+            inventory.on_hand_qty -= qty
+            inventory.version += 1
+            db.add(InventoryMovement(
+                sku_id=sku.id,
+                movement_type="SALE",
+                quantity_delta=-qty,
+                reference_type="SHOP_ORDER",
+                reference_id=order.id,
+                reason=movement_reason,
+            ))
+
+        attempt = PaymentAttempt(
+            shop_order_id=order.id,
+            attempt_number=1,
+            provider_code="WALLET" if payload.payment_method == "wallet" else "SIMULATED",
+            provider_intent_id=None,
+            status=attempt_status,
+            confirmed_at=confirmed_at,
+            amount_minor=total_minor,
+            currency_code=currency,
+            idempotency_key=f"h2h-{order.id}-1",
+        )
+        db.add(attempt)
+        db.flush()
+
+        if payment_status == "paid":
+            allocate_collector_cards(db, order)
+        _grant_pass_once(db, current.user.id, order.id)
+
+        db.commit()
+        get_cache().delete_prefix("blindbox:catalog:")
+        return {
+            "order_id": str(order.id),
+            "order_number": order.order_number,
+            "order_status": order.status,
+            "status": order.status,
+            "payment_status": order.payment_status,
+            "payment_method": payload.payment_method,
+            "subtotal_minor": order.subtotal_minor,
+            "shipping_minor": order.shipping_minor,
+            "total_minor": order.total_minor,
+            "currency_code": order.currency_code,
+            "payment_attempt_id": str(attempt.id),
+        }
+    except HTTPException:
+        db.rollback()
+        raise
+
+
 def _get_active_collector_card_set(db: Session) -> CollectorCardSet | None:
     """Return the active collector card set, preferring h2h-lucky-64 then h2h-yugioh-64."""
-    for slug in ("h2h-lucky-64", "h2h-yugioh-64"):
-        card_set = db.execute(
-            select(CollectorCardSet).where(
-                CollectorCardSet.slug == slug,
-                CollectorCardSet.status == "active",
-            )
-        ).scalar_one_or_none()
-        if card_set is not None:
-            return card_set
+    priority = case(
+        (CollectorCardSet.slug == "h2h-lucky-64", 0),
+        (CollectorCardSet.slug == "h2h-yugioh-64", 1),
+        else_=2,
+    )
     return db.execute(
         select(CollectorCardSet)
         .where(CollectorCardSet.status == "active")
-        .order_by(CollectorCardSet.created_at.desc())
+        .order_by(priority.asc(), CollectorCardSet.created_at.desc())
         .limit(1)
     ).scalar_one_or_none()
 
@@ -645,7 +804,8 @@ def list_collector_collection(current: CurrentUser = Depends(get_current_user), 
 
 
 @router.get("/cards/catalog", summary="List the 64-card collector catalog")
-def list_collector_catalog(db: Session = Depends(get_session)):
+def list_collector_catalog(response: Response, db: Session = Depends(get_session)):
+    response.headers["Cache-Control"] = PUBLIC_STATIC_CACHE_CONTROL
     card_set = _get_active_collector_card_set(db)
     if card_set is None:
         return {"items": [], "count": 0}

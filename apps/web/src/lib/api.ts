@@ -217,6 +217,7 @@ const PUBLIC_CATALOG_PATTERNS: RegExp[] = [
   /^\/api\/v1\/shopping\/products$/,
   /^\/api\/v1\/shopping\/products\/[^/]+$/,
   /^\/api\/v1\/shopping\/products\/[^/]+\/reviews$/,
+  /^\/api\/v1\/auctions$/,
   /^\/api\/v1\/auctions\/rooms$/,
   /^\/api\/v1\/journal$/,
   /^\/api\/v1\/storefront\/journal$/,
@@ -269,6 +270,23 @@ export function clearPublicApiCache(): void {
   catalogCacheEpoch += 1;
   getResponseCache.clear();
   inFlightGetRequests.clear();
+}
+
+/**
+ * Seeds the in-memory public catalog SWR cache from SSR/ISR prefetched data
+ * so subsequent client-side route transitions render instantly with 0 network wait.
+ */
+export function primePublicApiCache(
+  path: string,
+  data: unknown,
+  query?: Record<string, string | number | undefined | null>
+): void {
+  if (typeof window === "undefined") return;
+  if (!isPublicCatalogCacheable(path, "GET")) return;
+  const cacheKey = `${getApiBaseUrl()}${path}${buildQueryString(query)}`;
+  if (!getResponseCache.has(cacheKey)) {
+    setCatalogCacheEntry(cacheKey, path, data);
+  }
 }
 
 function invalidateCatalogCacheForMutation(path: string): void {
@@ -423,7 +441,7 @@ async function apiRequest<T>(path: string, options: RequestOptions = {}): Promis
     const sharedPromise = executeFetch<T>(url, {
       method: "GET",
       headers,
-      cache: cache ?? "no-store",
+      cache: cache ?? "default",
     })
       .then((data) => {
         if (requestEpoch === catalogCacheEpoch) {
@@ -520,7 +538,6 @@ export function listBlindboxes(
   return apiRequest<BlindboxListResponse>("/api/v1/blindboxes", {
     query: { limit: params?.limit, offset: params?.offset },
     signal,
-    cache: "no-store",
   });
 }
 
@@ -570,7 +587,7 @@ export function checkoutBlindbox(token: string, payload: CheckoutRequest) {
 export function listCollectorCatalog(signal?: AbortSignal) {
   return apiRequest<CollectorCatalogResponse>(
     "/api/v1/blindboxes/cards/catalog",
-    { signal, cache: "no-store" }
+    { signal }
   );
 }
 
@@ -603,6 +620,33 @@ export function confirmBlindboxCodOrder(token: string, orderId: string) {
   );
 }
 
+export function directCheckoutBlindbox(
+  token: string,
+  payload: {
+    items: { sku_id: string; quantity: number }[];
+    shipping_address: Record<string, unknown>;
+    payment_method: "cod" | "bank_transfer" | "wallet";
+  }
+) {
+  return apiRequest<{
+    order_id: string;
+    order_number: string;
+    order_status: string;
+    status: string;
+    payment_status: string;
+    payment_method: string;
+    subtotal_minor: number;
+    shipping_minor: number;
+    total_minor: number;
+    currency_code: string;
+    payment_attempt_id: string;
+  }>("/api/v1/blindboxes/direct-checkout", {
+    method: "POST",
+    token,
+    body: payload,
+  });
+}
+
 /* -------------------------------------------------------------------------- */
 /* Auctions                                                                   */
 /* -------------------------------------------------------------------------- */
@@ -614,7 +658,6 @@ export function listAuctions(
   return apiRequest<AuctionListResponse>("/api/v1/auctions", {
     query: { limit: params?.limit, offset: params?.offset },
     signal,
-    cache: "no-store",
   });
 }
 
@@ -798,26 +841,24 @@ export function checkAdminAuthorization(token: string, signal?: AbortSignal) {
 /* -------------------------------------------------------------------------- */
 
 export function listShoppingCategories(signal?: AbortSignal) {
-  return apiRequest<{ items: ShoppingCategory[] }>("/api/v1/shopping/categories", { signal, cache: "no-store" });
+  return apiRequest<{ items: ShoppingCategory[] }>("/api/v1/shopping/categories", { signal });
 }
 
 export function listShoppingProducts(params?: { category?: string; min_price?: number; max_price?: number; search?: string; sort?: "newest" | "price_asc" | "price_desc" | "rating"; limit?: number; offset?: number }, signal?: AbortSignal) {
   return apiRequest<ShoppingProductListResponse>("/api/v1/shopping/products", {
     query: params,
     signal,
-    cache: "no-store",
   });
 }
 
 export function getShoppingProduct(productId: string, signal?: AbortSignal) {
-  return apiRequest<RecommerceProduct>(`/api/v1/shopping/products/${encodeURIComponent(productId)}`, { signal, cache: "no-store" });
+  return apiRequest<RecommerceProduct>(`/api/v1/shopping/products/${encodeURIComponent(productId)}`, { signal });
 }
 
 export function listShoppingProductReviews(productId: string, params?: { stars?: number; limit?: number; offset?: number }, signal?: AbortSignal) {
   return apiRequest<ShoppingReviewListResponse>(`/api/v1/shopping/products/${encodeURIComponent(productId)}/reviews`, {
     query: params,
     signal,
-    cache: "no-store",
   });
 }
 
@@ -853,12 +894,39 @@ export function confirmShoppingOrder(token: string, orderId: string) {
   );
 }
 
+export function directCheckoutShopping(
+  token: string,
+  payload: {
+    items: { product_id: string; quantity: number }[];
+    shipping_address: Record<string, unknown>;
+    payment_method: "cod" | "bank_transfer" | "wallet";
+  }
+) {
+  return apiRequest<{
+    order_id: string;
+    order_number: string;
+    order_status: string;
+    status: string;
+    payment_status: string;
+    payment_method: string;
+    subtotal_minor: number;
+    shipping_minor: number;
+    total_minor: number;
+    currency_code: string;
+    payment_attempt_id: string;
+  }>("/api/v1/shopping/direct-checkout", {
+    method: "POST",
+    token,
+    body: payload,
+  });
+}
+
 export function createShoppingReview(token: string, productId: string, payload: { stars: number; comment: string }) {
   return apiRequest<RecommerceReview>(`/api/v1/shopping/products/${encodeURIComponent(productId)}/reviews`, { method: "POST", token, body: payload });
 }
 
 export function listAuctionRooms(signal?: AbortSignal) {
-  return apiRequest<{ items: AuctionRoom[]; limit: number; offset: number }>("/api/v1/auctions/rooms", { signal, cache: "no-store" });
+  return apiRequest<{ items: AuctionRoom[]; limit: number; offset: number }>("/api/v1/auctions/rooms", { signal });
 }
 
 export function getAuctionRoom(roomId: string, signal?: AbortSignal) {
@@ -896,14 +964,14 @@ export function getMyAuctionRoomParticipation(token: string, roomId: string) {
 export function listJournal(params?: { limit?: number; offset?: number }, signal?: AbortSignal) {
   return apiRequest<{ items: JournalPost[]; limit: number; offset: number }>(
     "/api/v1/journal",
-    { query: params, signal, cache: "no-store" },
+    { query: params, signal },
   );
 }
 
 export function listJournalComments(postId: string, signal?: AbortSignal) {
   return apiRequest<JournalCommentListResponse>(
     `/api/v1/journal/${encodeURIComponent(postId)}/comments`,
-    { signal, cache: "no-store" },
+    { signal },
   );
 }
 

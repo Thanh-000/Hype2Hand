@@ -1,17 +1,18 @@
 import asyncio
 from contextlib import asynccontextmanager
+import hashlib
 import logging
 import os
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from sqlalchemy.exc import SQLAlchemyError
-from starlette.datastructures import MutableHeaders
+from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app.core.cache import PRIVATE_NO_STORE_CACHE_CONTROL
+from app.core.cache import PRIVATE_NO_STORE_CACHE_CONTROL, PUBLIC_STATIC_CACHE_CONTROL
 from app.db.bootstrap import bootstrap_demo_database, ensure_performance_indexes
 from app.db.session import check_database_connection, get_engine, get_session
 from app.blindbox.router import router as blindbox_router
@@ -39,8 +40,23 @@ def _should_auto_bootstrap(application: FastAPI) -> bool:
     return True
 
 
+def _etag_matches(if_none_match: str | None, etag: str) -> bool:
+    if not if_none_match:
+        return False
+    target = etag.strip()
+    target_value = target[2:] if target.startswith("W/") else target
+    for raw_candidate in if_none_match.split(","):
+        candidate = raw_candidate.strip()
+        if candidate == "*":
+            return True
+        candidate_value = candidate[2:] if candidate.startswith("W/") else candidate
+        if candidate_value == target_value:
+            return True
+    return False
+
+
 class NoStoreDefaultCacheMiddleware:
-    """Default all non-catalog API responses to Cache-Control: no-store."""
+    """Default all non-catalog API responses to no-store, and attach weak ETags to public catalog GETs."""
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
@@ -51,13 +67,72 @@ class NoStoreDefaultCacheMiddleware:
             return
 
         method = scope.get("method", "GET").upper()
+        if_none_match = Headers(scope=scope).get("if-none-match") if method == "GET" else None
+        buffering_public_get = False
+        buffered_start: Message | None = None
+        body_chunks: list[bytes] = []
 
         async def send_wrapper(message: Message) -> None:
-            if message["type"] == "http.response.start":
+            nonlocal buffering_public_get, buffered_start
+            msg_type = message["type"]
+            if msg_type == "http.response.start":
                 headers = MutableHeaders(scope=message)
                 status_code = int(message.get("status", 200))
-                if method != "GET" or status_code >= 400 or "cache-control" not in headers:
+                cache_control = headers.get("cache-control")
+                if method != "GET" or status_code >= 400 or cache_control is None:
                     headers["Cache-Control"] = PRIVATE_NO_STORE_CACHE_CONTROL
+                    await send(message)
+                    return
+
+                cc_lower = cache_control.lower()
+                if status_code == 200 and "public" in cc_lower and "no-store" not in cc_lower:
+                    buffering_public_get = True
+                    buffered_start = message
+                    return
+
+                await send(message)
+                return
+
+            if msg_type == "http.response.body" and buffering_public_get:
+                chunk = message.get("body", b"")
+                if chunk:
+                    body_chunks.append(chunk)
+                if message.get("more_body", False):
+                    return
+
+                full_body = b"".join(body_chunks)
+                assert buffered_start is not None
+                headers = MutableHeaders(scope=buffered_start)
+                etag = headers.get("etag")
+                if not etag:
+                    etag = f'W/"{hashlib.sha256(full_body).hexdigest()[:16]}"'
+                    headers["ETag"] = etag
+
+                if _etag_matches(if_none_match, etag):
+                    if "content-length" in headers:
+                        del headers["content-length"]
+                    if "content-type" in headers:
+                        del headers["content-type"]
+                    await send({
+                        "type": "http.response.start",
+                        "status": 304,
+                        "headers": headers.raw,
+                    })
+                    await send({
+                        "type": "http.response.body",
+                        "body": b"",
+                        "more_body": False,
+                    })
+                    return
+
+                await send(buffered_start)
+                await send({
+                    "type": "http.response.body",
+                    "body": full_body,
+                    "more_body": False,
+                })
+                return
+
             await send(message)
 
         await self.app(scope, receive, send_wrapper)
@@ -139,7 +214,8 @@ def readiness_check() -> dict[str, str]:
 
 
 @app.get("/api/v1", tags=["meta"])
-def api_root() -> dict[str, str]:
+def api_root(response: Response) -> dict[str, str]:
+    response.headers["Cache-Control"] = PUBLIC_STATIC_CACHE_CONTROL
     return {
         "name": "Hype2Hand API",
         "version": "v1",

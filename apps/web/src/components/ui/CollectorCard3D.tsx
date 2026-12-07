@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Gift, RotateCw, ShieldCheck, Sparkles, Star } from "lucide-react";
 
@@ -238,13 +239,13 @@ export function CollectorCard3D({ defaultTier = "secret" }: { defaultTier?: Card
             >
               <div className="h2h-photo-overlay relative h-full w-full overflow-hidden rounded-[18px] bg-[#1B1E2B]">
                 {/* Full-bleed Chibi HypeFox Artwork */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <Image
                   src={current.image}
                   alt={`Thẻ sưu tầm linh vật HypeFox hạng ${current.shortLabel}: ${current.title}`}
-                  loading="lazy"
-                  decoding="async"
-                  className="h-full w-full object-cover"
+                  fill
+                  sizes="312px"
+                  quality={75}
+                  className="object-cover"
                   draggable={false}
                 />
 
@@ -318,14 +319,14 @@ export function CollectorCard3D({ defaultTier = "secret" }: { defaultTier?: Card
                   </div>
 
                   <div className="mt-3 flex items-center gap-3 rounded-xl border border-ink/10 bg-surface/80 p-2.5">
-                    <div className="size-12 shrink-0 overflow-hidden rounded-lg border border-ink/15">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
+                    <div className="relative size-12 shrink-0 overflow-hidden rounded-lg border border-ink/15">
+                      <Image
                         src={current.image}
                         alt={current.title}
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-full object-cover"
+                        fill
+                        sizes="48px"
+                        quality={75}
+                        className="object-cover"
                         draggable={false}
                       />
                     </div>

@@ -62,12 +62,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [ready, setReady] = useState(false);
   const [dialog, setDialog] = useState<null | "login" | "register">(null);
+  const justAppliedTokenRef = useRef("");
 
   const refreshUser = useCallback(async () => {
     const stored = getStoredToken();
     setToken(stored);
     if (!stored) {
       setUser(null);
+      setReady(true);
+      return;
+    }
+    if (stored === justAppliedTokenRef.current) {
+      justAppliedTokenRef.current = "";
       setReady(true);
       return;
     }
@@ -125,7 +131,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           initialMode={dialog}
           onClose={closeAuth}
           onSuccess={(payload, email) => {
+            justAppliedTokenRef.current = payload.access_token;
+            setToken(payload.access_token);
             setUser(applyTokenResponse(payload, email));
+            setReady(true);
             setDialog(null);
           }}
         />

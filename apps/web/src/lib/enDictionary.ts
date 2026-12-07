@@ -30,7 +30,7 @@ const EXACT_MAP: Record<string, string> = {
   "Menu tài khoản": "Account menu",
   "Đóng menu": "Close menu",
   "Mở menu điều hướng": "Open navigation menu",
-  "Điều hướng nhanh di động": "Mobile quick navigation",
+  "Điều hướng nhanh di động": "Mobile navigation",
   "Tìm sản phẩm đồ cũ hoặc chủ đề": "Search secondhand items or themes",
   "Tìm áo khoác vintage, máy ảnh film, đồ sưu tầm…":
     "Search vintage jackets, film cameras, collectibles…",
@@ -189,7 +189,7 @@ const EXACT_MAP: Record<string, string> = {
     "Auto-shifting Blindbox spotlight — drag, click a card, or use dots to browse boxes",
   "Xem hộp Blindbox trước": "Previous Blindbox",
   "Xem hộp Blindbox tiếp theo": "Next Blindbox",
-  "Chọn nhanh hộp Blindbox": "Quick select Blindbox",
+  "Chọn nhanh hộp Blindbox": "Select Blindbox",
   "Tuyển chọn kiểm định 12 bước · kèm 01 vé đấu giá":
     "12-step verified curation · includes 01 free auction pass",
 
@@ -509,7 +509,7 @@ const EXACT_MAP: Record<string, string> = {
     "Drag horizontally or use left/right arrow keys to rotate the 3D auction ring, press Enter to enter the room",
   "Xoay sang phòng trước": "Rotate to previous room",
   "Xoay sang phòng tiếp theo": "Rotate to next room",
-  "Chọn nhanh phòng đấu giá": "Quick select auction room",
+  "Chọn nhanh phòng đấu giá": "Select auction room",
   "Gốm & Di sản": "Ceramics & Heritage",
   "Cổ vật gốm men lam, trang sức bạc & đồ sưu tầm độc bản":
     "Blue-glaze ceramics, sterling silver & heirloom finds",
@@ -533,7 +533,7 @@ const EXACT_MAP: Record<string, string> = {
   "Đang đấu trực tiếp": "Live Bidding",
   "Phiên đã kết thúc": "Session Ended",
   "Phòng sắp mở": "Opening Soon",
-  "Chuyển nhanh sang phòng đấu giá khác": "Quick switch to another auction room",
+  "Chuyển nhanh sang phòng đấu giá khác": "Switch to another auction room",
   "Đã mở cổng vé": "Entry Unlocked",
   "Danh sách 4 lô sản phẩm trong phòng đấu giá": "List of 4 sequential lots in this auction room",
   "Đang đấu": "Live",
@@ -567,11 +567,11 @@ const EXACT_MAP: Record<string, string> = {
   "Tham gia trả giá minh bạch": "Transparent Live Bidding",
   "Đăng nhập để tham gia phòng": "Sign In to Enter Room",
   "Mở khóa quyền trả giá": "Unlock Bidding Access",
-  "1. Nạp nhanh 200.000₫ vào Ví H²H": "1. Quick Top-Up 200,000₫ to H²H Wallet",
+  "1. Nạp nhanh 200.000₫ vào Ví H²H": "1. Top Up 200,000₫ to H²H Wallet",
   "Đang nạp ví…": "Topping up wallet…",
   "Đang mở phòng…": "Unlocking room…",
   "Dùng 01 Free Pass · Mở khóa ngay": "Use 01 Free Pass · Unlock Now",
-  "Chọn mức trả giá nhanh:": "Quick bid increments:",
+  "Chọn mức trả giá nhanh:": "Bid increments:",
   "● Sẵn sàng trả giá": "● Ready to Bid",
   "Mọi lượt trả giá đã xác nhận không thể rút lại. Hệ thống tự động chặn người bán tự đẩy giá.":
     "All confirmed bids are binding and cannot be retracted. Anti-shill safeguards automatically block self-bidding.",
@@ -796,7 +796,7 @@ const EXACT_MAP: Record<string, string> = {
   "Thang chấm Cond": "Cond Grading Scale",
   "Hoàn tiền & Tranh chấp": "Refunds & Disputes",
   "Bảo mật & Pháp lý": "Security & Legal",
-  "Hỏi đáp nhanh": "Quick FAQ",
+  "Hỏi đáp nhanh": "FAQ",
 
   // TrustShield3DStage
   "3D Vault · Khóa bảo chứng 48h": "3D Vault · 48h Escrow Shield",
@@ -1161,6 +1161,9 @@ const EXACT_MAP: Record<string, string> = {
     "Enter recipient full name (at least 2 characters).",
   "Nhập số điện thoại hợp lệ từ 8 đến 15 chữ số.":
     "Enter a valid phone number between 8 and 15 digits.",
+  "Nhập số điện thoại hợp lệ từ 9 đến 15 chữ số.":
+    "Enter a valid phone number between 9 and 15 digits.",
+  "Phí vận chuyển (2 đơn tách riêng)": "Shipping Fee (2 separate orders)",
   "Nhập địa chỉ nhận hàng rõ ràng (đường, phường/quận, thành phố).":
     "Enter a complete shipping address (street, district, city).",
   "Vui lòng đăng nhập để hoàn tất đơn hàng.": "Please sign in to complete your order.",
@@ -1358,7 +1361,7 @@ const EXACT_MAP: Record<string, string> = {
   "Nhập mật khẩu truy cập": "Enter access password",
   "Đang xác thực quyền…": "Verifying access…",
   "Đăng nhập cổng vận hành": "Sign In to Operations Portal",
-  "Truy cập nhanh 3 vai trò RBAC": "Quick Access · 3 RBAC Roles",
+  "Truy cập nhanh 3 vai trò RBAC": "3 RBAC Staff Roles",
   "Điền nhanh tài khoản đánh giá": "One-Click Demo Role Fill",
   "Chọn một vai trò bên dưới để tự động điền thông tin đăng nhập và trải nghiệm giao diện vận hành phân tách quyền hạn thực tế.":
     "Pick a role below to auto-fill credentials and explore each tailored, permission-scoped operations dashboard.",
@@ -2344,7 +2347,7 @@ const EXACT_MAP: Record<string, string> = {
   "0₫ tiền cọc": "0₫ deposit",
   "Cần cọc": "Deposit required:",
   "để mở khóa trả giá (hoàn 100% nếu không thắng). Nạp nhanh demo 200.000₫ vào ví trước để tiếp tục.":
-    "to unlock bidding (100% refunded if outbid). Quick top-up 200,000₫ demo to your wallet first to continue.",
+    "to unlock bidding (100% refunded if outbid). Top up 200,000₫ to your wallet first to continue.",
   "Đặt cọc": "Deposit",
   "từ Ví H²H để tham gia tất cả 4 lô trong phòng (hoàn 100% nếu không thắng).":
     "from your H²H Wallet to join all 4 lots in this room (100% refunded if outbid).",
@@ -2546,7 +2549,7 @@ const REGEX_RULES: Array<[RegExp, (...args: string[]) => string]> = [
   ],
   [
     /^Thêm nhanh\s+(.+?)\s+vào giỏ hàng$/i,
-    (_m, title) => `Quick-add ${translateViToEn(title)} to cart`,
+    (_m, title) => `Add ${translateViToEn(title)} to cart`,
   ],
   [
     /^Ảnh phóng to\s+(.+)$/i,
@@ -2692,6 +2695,14 @@ const REGEX_RULES: Array<[RegExp, (...args: string[]) => string]> = [
     (_m, orderNo) => `Paid auction balance for ${orderNo} via H²H Wallet.`,
   ],
   [
+    /^Số dư khả dụng:\s*(.+?)\s+\(đủ thanh toán ngay\)$/i,
+    (_m, amt) => `Available balance: ${amt} (sufficient for instant payment)`,
+  ],
+  [
+    /^Số dư khả dụng:\s*(.+?)\s+\(chưa đủ — có thể nạp tại Tài khoản hoặc chọn COD \/ VietQR\)$/i,
+    (_m, amt) => `Available balance: ${amt} (insufficient — top up on Account or choose COD / VietQR)`,
+  ],
+  [
     /^Số dư khả dụng:\s*(.+)$/i,
     (_m, amt) => `Available balance: ${amt}`,
   ],
@@ -2783,7 +2794,7 @@ const REGEX_RULES: Array<[RegExp, (...args: string[]) => string]> = [
   [/^Đặt tồn kho chính xác cho\s+(.+)$/i, (_m, code) => `Set exact stock count for ${code}`],
   [
     /^Nhập nhanh\s*\+(\d+)\s+hộp\s*\((.+?)\)$/i,
-    (_m, n, code) => `Quick restock +${n} ${n === "1" ? "box" : "boxes"} (${code})`,
+    (_m, n, code) => `Restock +${n} ${n === "1" ? "box" : "boxes"} (${code})`,
   ],
   [
     /^Xuất kiểm kê\s*(-?\d+)\s+hộp\s*\((.+?)\)$/i,

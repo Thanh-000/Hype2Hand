@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session
 
 from app.db.models.auction import AuctionListing, AuctionOrder, AuctionSession, Bid, ListingImage
@@ -42,15 +42,15 @@ def iso_utc(value: datetime | None) -> str | None:
 def _listing_image_urls_bulk(db: Session, listing_ids: list[uuid.UUID]) -> dict[uuid.UUID, str | None]:
     if not listing_ids:
         return {}
-    images = db.execute(
-        select(ListingImage)
+    rows = db.execute(
+        select(ListingImage.listing_id, ListingImage.image_url, ListingImage.object_key)
         .where(ListingImage.listing_id.in_(listing_ids))
         .order_by(ListingImage.listing_id, ListingImage.sort_order)
-    ).scalars().all()
+    ).all()
     urls: dict[uuid.UUID, str | None] = {}
-    for image in images:
-        if image.listing_id not in urls:
-            urls[image.listing_id] = image.image_url or image.object_key
+    for listing_id, image_url, object_key in rows:
+        if listing_id not in urls:
+            urls[listing_id] = image_url or object_key
     return urls
 
 
@@ -140,11 +140,11 @@ def _room_advance(db: Session, room: AuctionRoom, now: datetime) -> None:
     auction.ends_at = now + timedelta(seconds=room.countdown_seconds)
 
 
-def _advance_room_if_entry_ready(db: Session, room: AuctionRoom, now: datetime) -> None:
+def _advance_room_if_entry_ready(db: Session, room: AuctionRoom, now: datetime) -> bool:
     if room.status not in {"scheduled", "live"} or now < utc_datetime(room.starts_at):
-        return
+        return False
     if room.current_position > 0:
-        return
+        return False
     # The session factory disables autoflush, so a participant marked active in
     # this transaction would otherwise be invisible to the count below.
     db.flush()
@@ -155,9 +155,10 @@ def _advance_room_if_entry_ready(db: Session, room: AuctionRoom, now: datetime) 
         )
     ).scalar_one()
     if ready == 0:
-        return
+        return False
     room.status = "live"
     _room_advance(db, room, now)
+    return True
 
 
 @router.post("/rooms", status_code=status.HTTP_201_CREATED, summary="Create a sequential multi-lot auction room")
@@ -237,17 +238,21 @@ def list_auction_rooms(
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_session),
 ):
-    rooms = db.execute(
-        select(AuctionRoom).order_by(AuctionRoom.starts_at.desc()).limit(limit).offset(offset)
-    ).scalars().all()
-    room_ids = [room.id for room in rooms]
-    lot_counts = dict(
-        db.execute(
-            select(AuctionRoomLot.room_id, func.count(AuctionRoomLot.id))
-            .where(AuctionRoomLot.room_id.in_(room_ids))
-            .group_by(AuctionRoomLot.room_id)
-        ).all()
-    ) if room_ids else {}
+    lot_counts_sq = (
+        select(
+            AuctionRoomLot.room_id.label("room_id"),
+            func.count(AuctionRoomLot.id).label("lot_count"),
+        )
+        .group_by(AuctionRoomLot.room_id)
+        .subquery()
+    )
+    rows = db.execute(
+        select(AuctionRoom, func.coalesce(lot_counts_sq.c.lot_count, 0))
+        .outerjoin(lot_counts_sq, lot_counts_sq.c.room_id == AuctionRoom.id)
+        .order_by(AuctionRoom.starts_at.desc())
+        .limit(limit)
+        .offset(offset)
+    ).all()
     items = [
         {
             "room_id": str(room.id), "title": room.title, "description": room.description,
@@ -256,9 +261,9 @@ def list_auction_rooms(
             "countdown_seconds": room.countdown_seconds,
             "callout_interval_seconds": room.callout_interval_seconds,
             "starts_at": iso_utc(room.starts_at), "ends_at": iso_utc(room.ends_at),
-            "current_position": room.current_position, "lot_count": int(lot_counts.get(room.id, 0)),
+            "current_position": room.current_position, "lot_count": int(lot_count or 0),
         }
-        for room in rooms
+        for room, lot_count in rows
     ]
     return {"items": items, "limit": limit, "offset": offset}
 
@@ -270,59 +275,76 @@ def get_auction_room(room_id: uuid.UUID, db: Session = Depends(get_session)):
         raise HTTPException(status_code=404, detail="Auction room not found")
     # Read-through safety net: advance callouts and close lots even when the
     # background scheduler is disabled (single-instance demo deployments).
-    # The scheduler remains the primary driver when enabled.
-    if room.status in {"scheduled", "live"}:
-        process_auction_room_tick(db, room_id)
+    # Skip unnecessary lock/write round-trips for upcoming scheduled rooms.
+    now = datetime.now(timezone.utc)
+    if room.status == "live" or (room.status == "scheduled" and now >= utc_datetime(room.starts_at)):
+        process_auction_room_tick(db, room_id, now)
         room = db.get(AuctionRoom, room_id)
-    lots = db.execute(
-        select(AuctionRoomLot).where(AuctionRoomLot.room_id == room.id).order_by(AuctionRoomLot.position)
-    ).scalars().all()
 
-    session_ids = [lot.auction_session_id for lot in lots]
-    lot_ids = [lot.id for lot in lots]
-    sessions_by_id = {
-        s.id: s
-        for s in db.execute(select(AuctionSession).where(AuctionSession.id.in_(session_ids))).scalars().all()
-    } if session_ids else {}
-    listing_ids = [s.listing_id for s in sessions_by_id.values()]
-    listings_by_id = {
-        row.id: row
-        for row in db.execute(select(AuctionListing).where(AuctionListing.id.in_(listing_ids))).scalars().all()
-    } if listing_ids else {}
-    seller_ids = list({row.seller_profile_id for row in listings_by_id.values()})
-    sellers_by_id = {
-        row.id: row
-        for row in db.execute(select(SellerProfile).where(SellerProfile.id.in_(seller_ids))).scalars().all()
-    } if seller_ids else {}
+    lot_rows = db.execute(
+        select(AuctionRoomLot, AuctionSession, AuctionListing, SellerProfile)
+        .outerjoin(AuctionSession, AuctionSession.id == AuctionRoomLot.auction_session_id)
+        .outerjoin(AuctionListing, AuctionListing.id == AuctionSession.listing_id)
+        .outerjoin(SellerProfile, SellerProfile.id == AuctionListing.seller_profile_id)
+        .where(AuctionRoomLot.room_id == room.id)
+        .order_by(AuctionRoomLot.position)
+    ).all()
+
+    session_ids = [lot.auction_session_id for lot, *_ in lot_rows]
+    lot_ids = [lot.id for lot, *_ in lot_rows]
+    listing_ids = [listing.id for _, _, listing, _ in lot_rows if listing is not None]
     image_urls_by_listing = _listing_image_urls_bulk(db, listing_ids)
 
-    highest_by_session: dict[uuid.UUID, Bid] = {}
+    highest_by_session: dict[uuid.UUID, tuple[uuid.UUID, int]] = {}
     if session_ids:
-        for bid in db.execute(
-            select(Bid)
+        ranked_bids = (
+            select(
+                Bid.auction_session_id.label("session_id"),
+                Bid.id.label("bid_id"),
+                Bid.amount_minor.label("amount_minor"),
+                func.row_number()
+                .over(
+                    partition_by=Bid.auction_session_id,
+                    order_by=(Bid.amount_minor.desc(), Bid.sequence_number.asc()),
+                )
+                .label("rn"),
+            )
             .where(Bid.auction_session_id.in_(session_ids))
-            .order_by(Bid.auction_session_id, Bid.amount_minor.desc(), Bid.sequence_number.asc())
-        ).scalars().all():
-            if bid.auction_session_id not in highest_by_session:
-                highest_by_session[bid.auction_session_id] = bid
+            .subquery()
+        )
+        for sid, bid_id, amount_minor in db.execute(
+            select(ranked_bids.c.session_id, ranked_bids.c.bid_id, ranked_bids.c.amount_minor)
+            .where(ranked_bids.c.rn == 1)
+        ).all():
+            highest_by_session[sid] = (bid_id, int(amount_minor))
 
-    callouts_by_lot: dict[uuid.UUID, list[AuctionRoomCalloutEvent]] = {lid: [] for lid in lot_ids}
+    callouts_by_lot: dict[uuid.UUID, list[dict[str, object]]] = {lid: [] for lid in lot_ids}
     if lot_ids:
-        for ev in db.execute(
-            select(AuctionRoomCalloutEvent)
+        for room_lot_id, seq_num, callout_cnt, bid_id, amount_minor, occurred_at in db.execute(
+            select(
+                AuctionRoomCalloutEvent.room_lot_id,
+                AuctionRoomCalloutEvent.sequence_number,
+                AuctionRoomCalloutEvent.callout_count,
+                AuctionRoomCalloutEvent.bid_id,
+                AuctionRoomCalloutEvent.amount_minor,
+                AuctionRoomCalloutEvent.occurred_at,
+            )
             .where(AuctionRoomCalloutEvent.room_lot_id.in_(lot_ids))
             .order_by(AuctionRoomCalloutEvent.room_lot_id, AuctionRoomCalloutEvent.sequence_number)
-        ).scalars().all():
-            callouts_by_lot[ev.room_lot_id].append(ev)
+        ).all():
+            callouts_by_lot[room_lot_id].append({
+                "sequence_number": seq_num,
+                "callout_count": callout_cnt,
+                "bid_id": str(bid_id) if bid_id else None,
+                "amount_minor": amount_minor,
+                "occurred_at": iso_utc(occurred_at),
+            })
 
     output = []
-    for lot in lots:
-        session = sessions_by_id.get(lot.auction_session_id)
-        listing = listings_by_id.get(session.listing_id) if session else None
-        seller = sellers_by_id.get(listing.seller_profile_id) if listing else None
+    for lot, session, listing, seller in lot_rows:
         seller_name = seller.seller_name if seller else None
         highest = highest_by_session.get(lot.auction_session_id)
-        callouts = callouts_by_lot.get(lot.id, [])
+        highest_id, highest_amount = highest if highest is not None else (None, None)
         output.append({
             "room_lot_id": str(lot.id), "position": lot.position, "status": lot.status,
             "title": listing.title if listing else "Unavailable lot",
@@ -331,19 +353,13 @@ def get_auction_room(room_id: uuid.UUID, db: Session = Depends(get_session)):
             "image_url": image_urls_by_listing.get(listing.id) if listing else None,
             "seller_name": seller_name,
             "auction_session_id": str(lot.auction_session_id),
-            "current_bid_id": str(highest.id) if highest else None,
-            "current_bid_minor": highest.amount_minor if highest else None,
-            "minimum_bid_minor": (highest.amount_minor + session.minimum_increment_minor) if (highest and session) else (session.starting_bid_minor if session else 0),
+            "current_bid_id": str(highest_id) if highest_id else None,
+            "current_bid_minor": highest_amount,
+            "minimum_bid_minor": (highest_amount + session.minimum_increment_minor) if (highest_amount is not None and session) else (session.starting_bid_minor if session else 0),
             "minimum_increment_minor": session.minimum_increment_minor if session else 0,
             "callout_count": lot.callout_count,
             "callout_due_at": iso_utc(lot.callout_due_at),
-            "callouts": [{
-                "sequence_number": item.sequence_number,
-                "callout_count": item.callout_count,
-                "bid_id": str(item.bid_id) if item.bid_id else None,
-                "amount_minor": item.amount_minor,
-                "occurred_at": iso_utc(item.occurred_at),
-            } for item in callouts],
+            "callouts": callouts_by_lot.get(lot.id, []),
             "ends_at": iso_utc(session.ends_at) if session else None,
             "winner_user_id": str(lot.winner_user_id) if lot.winner_user_id else None,
             "product_deposit_minor": lot.product_deposit_minor,
@@ -554,8 +570,9 @@ def process_auction_room_tick(db: Session, room_id: uuid.UUID, now: datetime | N
     if room is None or room.status not in {"scheduled", "live"}:
         return None
     now = now or datetime.now(timezone.utc)
+    mutated = False
     if room.status == "scheduled":
-        _advance_room_if_entry_ready(db, room, now)
+        mutated = _advance_room_if_entry_ready(db, room, now)
     lot = db.execute(select(AuctionRoomLot).where(
         AuctionRoomLot.room_id == room.id,
         AuctionRoomLot.position == room.current_position,
@@ -563,38 +580,40 @@ def process_auction_room_tick(db: Session, room_id: uuid.UUID, now: datetime | N
     event = None
     if lot is not None and lot.status == "bidding" and lot.callout_due_at:
         session = db.get(AuctionSession, lot.auction_session_id)
-        sequence_number = db.execute(
-            select(func.coalesce(func.max(AuctionRoomCalloutEvent.sequence_number), 0))
-            .where(AuctionRoomCalloutEvent.room_lot_id == lot.id)
-        ).scalar_one()
-        while lot.callout_count < 3 and now >= utc_datetime(lot.callout_due_at):
-            callout_at = utc_datetime(lot.callout_due_at)
-            lot.callout_count += 1
-            highest_at_call = db.execute(
-                select(Bid).where(
-                    Bid.auction_session_id == session.id,
-                    Bid.accepted_at <= callout_at,
-                ).order_by(Bid.amount_minor.desc(), Bid.sequence_number.asc()).limit(1)
-            ).scalar_one_or_none()
-            # Increment locally: the session disables autoflush, so re-querying
-            # MAX() inside the loop would reuse the same sequence number.
-            sequence_number += 1
-            callout_amount = highest_at_call.amount_minor if highest_at_call else session.starting_bid_minor
-            db.add(AuctionRoomCalloutEvent(
-                room_lot_id=lot.id,
-                sequence_number=sequence_number,
-                callout_count=lot.callout_count,
-                bid_id=highest_at_call.id if highest_at_call else None,
-                amount_minor=callout_amount,
-                occurred_at=callout_at,
-            ))
-            event = {
-                "type": "callout",
-                "callout_count": lot.callout_count,
-                "amount_minor": callout_amount,
-                "sequence_number": sequence_number,
-            }
-            lot.callout_due_at = callout_at + timedelta(seconds=room.callout_interval_seconds)
+        if lot.callout_count < 3 and now >= utc_datetime(lot.callout_due_at):
+            sequence_number = db.execute(
+                select(func.coalesce(func.max(AuctionRoomCalloutEvent.sequence_number), 0))
+                .where(AuctionRoomCalloutEvent.room_lot_id == lot.id)
+            ).scalar_one()
+            while lot.callout_count < 3 and now >= utc_datetime(lot.callout_due_at):
+                callout_at = utc_datetime(lot.callout_due_at)
+                lot.callout_count += 1
+                highest_at_call = db.execute(
+                    select(Bid).where(
+                        Bid.auction_session_id == session.id,
+                        Bid.accepted_at <= callout_at,
+                    ).order_by(Bid.amount_minor.desc(), Bid.sequence_number.asc()).limit(1)
+                ).scalar_one_or_none()
+                # Increment locally: the session disables autoflush, so re-querying
+                # MAX() inside the loop would reuse the same sequence number.
+                sequence_number += 1
+                callout_amount = highest_at_call.amount_minor if highest_at_call else session.starting_bid_minor
+                db.add(AuctionRoomCalloutEvent(
+                    room_lot_id=lot.id,
+                    sequence_number=sequence_number,
+                    callout_count=lot.callout_count,
+                    bid_id=highest_at_call.id if highest_at_call else None,
+                    amount_minor=callout_amount,
+                    occurred_at=callout_at,
+                ))
+                event = {
+                    "type": "callout",
+                    "callout_count": lot.callout_count,
+                    "amount_minor": callout_amount,
+                    "sequence_number": sequence_number,
+                }
+                lot.callout_due_at = callout_at + timedelta(seconds=room.callout_interval_seconds)
+                mutated = True
 
         if now >= utc_datetime(session.ends_at) and lot.callout_count >= 3:
             highest = db.execute(select(Bid).where(Bid.auction_session_id == session.id)
@@ -613,8 +632,19 @@ def process_auction_room_tick(db: Session, room_id: uuid.UUID, now: datetime | N
                 session.status = "ended_with_winner"
                 session.settled_at = now
                 event = {"type": "lot_won", "callout_count": 3, "winner_user_id": str(highest.bidder_user_id), "winning_amount_minor": highest.amount_minor, "product_deposit_minor": lot.product_deposit_minor}
-    db.commit()
-    return {"room_id": str(room.id), "room_status": room.status, "current_position": room.current_position, "event": event}
+            mutated = True
+
+    result = {
+        "room_id": str(room.id),
+        "room_status": room.status,
+        "current_position": room.current_position,
+        "event": event,
+    }
+    if mutated:
+        db.commit()
+    else:
+        db.rollback()
+    return result
 
 
 @router.post("/rooms/{room_id}/lots/{position}/product-deposit/confirm")
@@ -804,47 +834,44 @@ def list_auctions(
     offset: int = Query(default=0, ge=0),
 ):
     now = datetime.now(timezone.utc)
-    result = db.execute(
-        select(AuctionSession)
+    bid_stats_sq = (
+        select(
+            Bid.auction_session_id.label("session_id"),
+            func.max(Bid.amount_minor).label("max_bid"),
+            func.count(Bid.id).label("bid_cnt"),
+        )
+        .group_by(Bid.auction_session_id)
+        .subquery()
+    )
+    in_room_exists = exists(
+        select(1).where(AuctionRoomLot.auction_session_id == AuctionSession.id)
+    )
+    rows = db.execute(
+        select(
+            AuctionSession,
+            AuctionListing,
+            SellerProfile,
+            bid_stats_sq.c.max_bid,
+            func.coalesce(bid_stats_sq.c.bid_cnt, 0),
+        )
         .join(AuctionListing, AuctionListing.id == AuctionSession.listing_id)
+        .outerjoin(SellerProfile, SellerProfile.id == AuctionListing.seller_profile_id)
+        .outerjoin(bid_stats_sq, bid_stats_sq.c.session_id == AuctionSession.id)
         .where(AuctionListing.moderation_status == "approved")
-        .where(~AuctionSession.id.in_(select(AuctionRoomLot.auction_session_id)))
+        .where(~in_room_exists)
         .order_by(AuctionSession.ends_at.asc())
         .limit(limit)
         .offset(offset)
-    )
-    sessions = result.scalars().all()
-    if not sessions:
+    ).all()
+    if not rows:
         return {"items": [], "limit": limit, "offset": offset}
 
-    session_ids = [s.id for s in sessions]
-    listing_ids = [s.listing_id for s in sessions]
-    listings_by_id = {
-        row.id: row
-        for row in db.execute(select(AuctionListing).where(AuctionListing.id.in_(listing_ids))).scalars().all()
-    }
-    seller_ids = list({row.seller_profile_id for row in listings_by_id.values()})
-    sellers_by_id = {
-        row.id: row
-        for row in db.execute(select(SellerProfile).where(SellerProfile.id.in_(seller_ids))).scalars().all()
-    } if seller_ids else {}
+    listing_ids = [listing.id for _session, listing, *_ in rows]
     image_urls_by_listing = _listing_image_urls_bulk(db, listing_ids)
 
-    bid_stats_by_session: dict[uuid.UUID, tuple[int | None, int]] = {}
-    for sid, max_bid, bid_cnt in db.execute(
-        select(Bid.auction_session_id, func.max(Bid.amount_minor), func.count(Bid.id))
-        .where(Bid.auction_session_id.in_(session_ids))
-        .group_by(Bid.auction_session_id)
-    ).all():
-        bid_stats_by_session[sid] = (max_bid, int(bid_cnt or 0))
-
     items = []
-    for session in sessions:
-        listing = listings_by_id.get(session.listing_id)
-        if listing is None:
-            continue
-        seller = sellers_by_id.get(listing.seller_profile_id)
-        highest, bid_count = bid_stats_by_session.get(session.id, (None, 0))
+    for session, listing, seller, highest, bid_cnt in rows:
+        bid_count = int(bid_cnt or 0)
         current_amount = highest if highest is not None else session.starting_bid_minor
         minimum_bid = current_amount + session.minimum_increment_minor if highest is not None else session.starting_bid_minor
 

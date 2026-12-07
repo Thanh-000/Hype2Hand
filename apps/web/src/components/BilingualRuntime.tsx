@@ -3,8 +3,11 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useLocale } from "@/lib/i18n";
-
-type TranslateFn = (raw: string) => string;
+import {
+  getCachedEnTranslator,
+  loadEnTranslator,
+  type EnTranslateFn,
+} from "@/lib/enTranslatorLoader";
 
 interface CachedTranslation {
   vi: string;
@@ -24,31 +27,6 @@ const SKIP_TEXT_ONLY_TAGS = new Set(["CODE", "PRE", "TEXTAREA"]);
 
 const TRANSLATABLE_ATTRS = ["placeholder", "aria-label", "title", "alt"] as const;
 type TranslatableAttr = (typeof TRANSLATABLE_ATTRS)[number];
-
-let cachedTranslator: TranslateFn | null = null;
-let translatorPromise: Promise<TranslateFn> | null = null;
-
-/**
- * Dynamically loads the 191 KB Vietnamese -> English dictionary chunk ONLY when
- * English mode is actually requested (0 dictionary bytes loaded or parsed in default VI mode).
- */
-function loadEnTranslator(): Promise<TranslateFn> {
-  if (cachedTranslator) {
-    return Promise.resolve(cachedTranslator);
-  }
-  if (!translatorPromise) {
-    translatorPromise = import("@/lib/enDictionary")
-      .then((mod) => {
-        cachedTranslator = mod.translateViToEn;
-        return cachedTranslator;
-      })
-      .catch((err) => {
-        translatorPromise = null;
-        throw err;
-      });
-  }
-  return translatorPromise;
-}
 
 function isThemeSwapping(): boolean {
   const cls = document.documentElement.classList;
@@ -181,7 +159,7 @@ export function BilingualRuntime() {
     const dirtyNodes = new Set<Node>();
     const dirtyAttrElements = new Set<Element>();
 
-    const startEnRuntime = (translate: TranslateFn) => {
+    const startEnRuntime = (translate: EnTranslateFn) => {
       if (cancelled || !document.body) return;
       hasTranslatedRef.current = true;
 
@@ -429,8 +407,9 @@ export function BilingualRuntime() {
       });
     };
 
-    if (cachedTranslator) {
-      startEnRuntime(cachedTranslator);
+    const cached = getCachedEnTranslator();
+    if (cached) {
+      startEnRuntime(cached);
     } else {
       void loadEnTranslator()
         .then((translate) => {

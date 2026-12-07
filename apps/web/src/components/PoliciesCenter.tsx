@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -807,13 +808,13 @@ export function PoliciesCenter() {
           {/* 3D Holographic Prism Archivist Card */}
           <TiltSurface maxTilt={6} className="rounded-2xl">
             <div className="relative h-full min-h-[220px] overflow-hidden rounded-2xl border border-paper/25 shadow-2xl sm:min-h-[260px]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Image
                 src="/images/mascot/card-ultra.jpg"
                 alt="Linh vật HypeFox Lưu Trữ Bảo Mật trong vòng lăng kính 3D"
-                loading="lazy"
-                decoding="async"
-                className="h-full w-full object-cover"
+                fill
+                sizes="(max-width: 1024px) 100vw, 35vw"
+                quality={75}
+                className="object-cover"
               />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#121524]/92 via-transparent to-transparent" />
               <div className="absolute right-4 bottom-4 left-4">

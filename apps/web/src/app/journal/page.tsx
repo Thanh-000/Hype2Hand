@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Breadcrumbs } from "@/components/BrandMark";
 import { JournalSection } from "../journal";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Tạp chí H²H — Chuyện đồ cũ & Chuẩn kiểm định",

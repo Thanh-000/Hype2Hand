@@ -16,6 +16,8 @@ from app.db.models.storefront import (
     JournalPost,
     JournalPostLike,
     JournalSubscription,
+    SessionPass,
+    UserWallet,
     WalletTransaction,
 )
 from app.db.session import get_session
@@ -46,24 +48,32 @@ def list_journal(
     db: Session = Depends(get_session),
 ):
     response.headers["Cache-Control"] = PUBLIC_CATALOG_CACHE_CONTROL
-    posts = db.execute(
-        select(JournalPost)
+    comment_sq = (
+        select(JournalComment.post_id.label("post_id"), func.count(JournalComment.id).label("cnt"))
+        .group_by(JournalComment.post_id)
+        .subquery()
+    )
+    like_sq = (
+        select(JournalPostLike.post_id.label("post_id"), func.count(JournalPostLike.id).label("cnt"))
+        .group_by(JournalPostLike.post_id)
+        .subquery()
+    )
+    subscriber_scalar = select(func.count(JournalSubscription.id)).scalar_subquery()
+    rows = db.execute(
+        select(
+            JournalPost,
+            func.coalesce(comment_sq.c.cnt, 0),
+            func.coalesce(like_sq.c.cnt, 0),
+            subscriber_scalar,
+        )
+        .outerjoin(comment_sq, comment_sq.c.post_id == JournalPost.id)
+        .outerjoin(like_sq, like_sq.c.post_id == JournalPost.id)
         .where(JournalPost.status == "published")
         .order_by(JournalPost.published_at.desc().nullslast(), JournalPost.created_at.desc())
         .limit(limit)
         .offset(offset)
-    ).scalars().all()
-    comment_counts = dict(db.execute(
-        select(JournalComment.post_id, func.count(JournalComment.id))
-        .where(JournalComment.post_id.in_([post.id for post in posts]))
-        .group_by(JournalComment.post_id)
-    ).all()) if posts else {}
-    like_counts = dict(db.execute(
-        select(JournalPostLike.post_id, func.count(JournalPostLike.id))
-        .where(JournalPostLike.post_id.in_([post.id for post in posts]))
-        .group_by(JournalPostLike.post_id)
-    ).all()) if posts else {}
-    subscriber_count = db.execute(select(func.count(JournalSubscription.id))).scalar_one()
+    ).all()
+    subscriber_count = int(rows[0][3]) if rows else _subscriber_count(db)
     return {
         "items": [
             {
@@ -73,13 +83,13 @@ def list_journal(
                 "body": post.body,
                 "image_url": post.image_url,
                 "published_at": post.published_at.isoformat() if post.published_at else None,
-                "comment_count": int(comment_counts.get(post.id, 0)),
-                "like_count": int(like_counts.get(post.id, 0)),
+                "comment_count": int(comment_cnt or 0),
+                "like_count": int(like_cnt or 0),
                 "view_count": int(post.view_count or 0),
             }
-            for post in posts
+            for post, comment_cnt, like_cnt, _sub_cnt in rows
         ],
-        "subscriber_count": int(subscriber_count),
+        "subscriber_count": subscriber_count,
         "limit": limit,
         "offset": offset,
     }
@@ -88,16 +98,20 @@ def list_journal(
 @router.get("/journal/{post_id}/comments", summary="List comments on a journal post")
 def list_journal_comments(
     post_id: uuid.UUID,
+    response: Response,
     limit: int = Query(default=50, ge=1, le=200),
     db: Session = Depends(get_session),
 ):
-    post = db.get(JournalPost, post_id)
-    if post is None or post.status != "published":
+    post_exists = db.execute(
+        select(JournalPost.id).where(JournalPost.id == post_id, JournalPost.status == "published")
+    ).scalar_one_or_none()
+    if post_exists is None:
         raise HTTPException(status_code=404, detail="Journal post not found")
+    response.headers["Cache-Control"] = PUBLIC_CATALOG_CACHE_CONTROL
     rows = db.execute(
         select(JournalComment, User.display_name)
         .join(User, User.id == JournalComment.user_id)
-        .where(JournalComment.post_id == post.id)
+        .where(JournalComment.post_id == post_id)
         .order_by(JournalComment.created_at.asc())
         .limit(limit)
     ).all()
@@ -253,14 +267,38 @@ def record_journal_view(
     return {"view_count": int(result)}
 
 
-def _wallet_payload(db: Session, user_id) -> dict[str, object]:
-    wallet = get_or_create_wallet(db, user_id)
+def _wallet_payload(db: Session, user_id, wallet: UserWallet | None = None) -> dict[str, object]:
+    if wallet is not None:
+        return {
+            "balance_minor": wallet.balance_minor,
+            "escrow_minor": wallet.escrow_minor,
+            "currency_code": wallet.currency_code,
+            "session_passes": available_pass_count(db, user_id),
+        }
+
+    pass_count_scalar = (
+        select(func.count(SessionPass.id))
+        .where(SessionPass.user_id == user_id, SessionPass.status == "available")
+        .scalar_subquery()
+    )
+    row = db.execute(
+        select(UserWallet, pass_count_scalar).where(UserWallet.user_id == user_id)
+    ).one_or_none()
+    if row is not None:
+        existing_wallet, pass_count = row
+        return {
+            "balance_minor": existing_wallet.balance_minor,
+            "escrow_minor": existing_wallet.escrow_minor,
+            "currency_code": existing_wallet.currency_code,
+            "session_passes": int(pass_count or 0),
+        }
+
+    created_wallet = get_or_create_wallet(db, user_id)
     db.commit()
-    db.refresh(wallet)
     return {
-        "balance_minor": wallet.balance_minor,
-        "escrow_minor": wallet.escrow_minor,
-        "currency_code": wallet.currency_code,
+        "balance_minor": created_wallet.balance_minor,
+        "escrow_minor": created_wallet.escrow_minor,
+        "currency_code": created_wallet.currency_code,
         "session_passes": available_pass_count(db, user_id),
     }
 
@@ -276,15 +314,23 @@ def top_up_wallet(
     current: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ):
-    credit(
+    wallet = credit(
         db,
         current.user.id,
         payload.amount_minor,
         transaction_type="topup",
         description="Nạp tiền vào Ví H²H",
     )
+    balance_minor = wallet.balance_minor
+    escrow_minor = wallet.escrow_minor
+    currency_code = wallet.currency_code
     db.commit()
-    return _wallet_payload(db, current.user.id)
+    return {
+        "balance_minor": balance_minor,
+        "escrow_minor": escrow_minor,
+        "currency_code": currency_code,
+        "session_passes": available_pass_count(db, current.user.id),
+    }
 
 
 @router.post("/wallet/withdraw", summary="Withdraw from the H2H wallet")
@@ -293,15 +339,23 @@ def withdraw_wallet(
     current: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ):
-    debit(
+    wallet = debit(
         db,
         current.user.id,
         payload.amount_minor,
         transaction_type="withdraw",
         description="Rút tiền từ Ví H²H",
     )
+    balance_minor = wallet.balance_minor
+    escrow_minor = wallet.escrow_minor
+    currency_code = wallet.currency_code
     db.commit()
-    return _wallet_payload(db, current.user.id)
+    return {
+        "balance_minor": balance_minor,
+        "escrow_minor": escrow_minor,
+        "currency_code": currency_code,
+        "session_passes": available_pass_count(db, current.user.id),
+    }
 
 
 @router.get("/wallet/transactions", summary="List wallet transactions")
